@@ -895,7 +895,8 @@ button.sidebar-section-label:focus-visible { outline-offset: calc(var(--ring-off
 .sidebar-shell > .agents-sidebar:is(.is-collapsed, .is-empty) { flex: 0 1 auto; min-height: 0; }
 
 .sidebar-shell:not(.is-agents-first) > .sidebar-split { margin-top: auto; }
-.sidebar-shell.is-agents-first > .sidebar-footer { margin-top: auto; }
+.sidebar-shell.is-agents-first > .sidebar-footer,
+.sidebar-shell.is-agents-hidden > .sidebar-footer { margin-top: auto; }
 
 .sidebar-footer-action {
   justify-content: flex-start;
