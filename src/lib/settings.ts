@@ -4,6 +4,7 @@
  */
 
 import type { TelemetrySettings } from "../../shared/telemetry.ts";
+import { sanitizeCustomCommands, type CustomCommand } from "../../shared/custom-commands.ts";
 import { MAX_PINS, mirrorPalette, SHARED_SETTING_KEYS, type SharedSettingKey } from "../../shared/preferences.ts";
 import { browserBlockedSites } from "../../shared/browser-policy.ts";
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -239,6 +240,8 @@ export interface Settings {
   agentPermissions: AgentPermissions;
   /** Settings -> Models: the model and effort each agent other than Claude Code and Codex starts with (lib/agentLaunchMode.ts) */
   agentModels: AgentModels;
+  /** Settings -> Terminal -> Custom commands: the command lines the new workspace and tab dialogs offer beside the agents (shared/custom-commands.ts) */
+  customCommands: CustomCommand[];
 }
 
 export const DIFF_STYLES = ["unified", "split"] as const;
@@ -250,7 +253,7 @@ type TelemetrySourceSettings = Omit<Settings,
   "keyBarExtras" | "keyBarItems" | "keyBarCustomItems" | "keyBarOwnKeys" | "keyBarCustomStyle" | "shortcutOverrides" | "herdrPrefixKeys" | "terminalFontFamily" | "chatFontFamily" | "uiFontFamily"
   | "quickReplies" | "agentLocks" | "lockedAgents" | "opencodeParentEnds" | "ompHeldFiles" | "restoreReplacedServer" | "agentNamedGroups" | "agentGroupNames" | "agentGroupOf" | "usageOrder" | "usageHidden" | "fileOpen" | "filesPanel" | "webLinks" | "reuseExternalLinkTab" | "builtInBrowser" | "browserBlockedSites" | "claudeLaunchMode" | "codexLaunchMode"
   | "claudeLaunchModel" | "claudeLaunchEffort" | "codexLaunchModel" | "codexLaunchEffort" | "agentBrowserTools"
-  | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels"
+  | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels" | "customCommands"
   | "followHerdrFocus" | "sidebarPeek" | "phoneInbox" | "sidebarBackgroundWorkspaces" | "codexDrag" | "memoryNotes" | "composerArtifacts" | "composerPasteSend" | "composerBtw" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarAgents" | "foldHelpers" | "pcLoad"
   | "expandThinking" | "foldWork" | "customThemes" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "terminalImages" | "terminalAttachButton"
   | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs">;
@@ -365,6 +368,7 @@ export const SETTING_SCOPE = {
   piApprovals: "shared",
   agentPermissions: "shared",
   agentModels: "shared",
+  customCommands: "shared",
   customThemes: "shared",
 } as const satisfies Record<keyof Settings, "shared" | "device">;
 
@@ -488,6 +492,7 @@ export const DEFAULT_SETTINGS: Settings = {
   piApprovals: true,
   agentPermissions: {},
   agentModels: {},
+  customCommands: [],
 };
 
 export const QUICK_REPLIES_MAX = 12;
@@ -720,6 +725,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     piApprovals: typeof record["piApprovals"] === "boolean" ? record["piApprovals"] : DEFAULT_SETTINGS.piApprovals,
     agentPermissions: sanitizeAgentPermissions(record["agentPermissions"]),
     agentModels: sanitizeAgentModels(record["agentModels"]),
+    customCommands: sanitizeCustomCommands(record["customCommands"]),
   };
 }
 

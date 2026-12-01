@@ -47,6 +47,8 @@ export interface NewSessionTarget {
   tab: { workspaceId: string; cwd: string | null } | null;
   directory: string;
   name: string;
+  /** a custom command (shared/custom-commands.ts) the PC types into the new shell, by id: the request never carries its command line */
+  commandId?: string | null;
 }
 
 /**
@@ -56,10 +58,11 @@ export interface NewSessionTarget {
 export function createRequest(target: NewSessionTarget, launch: Exclude<NewSessionLaunch, { fault: unknown }>, connection: string | null): CreateWorkspaceRequest | CreateTabRequest {
   const text = firstMessageOf(launch);
   const message = text === null ? {} : { first_message: text, ...(connection === null ? {} : { first_message_connection: connection }) };
+  const command = target.commandId ? { command_id: target.commandId } : {};
   const label = target.name.trim() || null;
   return target.tab
-    ? { workspace_id: target.tab.workspaceId, cwd: target.tab.cwd, label, agent: launch.agent, ...message }
-    : { cwd: target.directory.trim() || null, label, agent: launch.agent, ...message };
+    ? { workspace_id: target.tab.workspaceId, cwd: target.tab.cwd, label, agent: launch.agent, ...command, ...message }
+    : { cwd: target.directory.trim() || null, label, agent: launch.agent, ...command, ...message };
 }
 
 export function startNewSession<T>(guard: { run: <R>(task: () => Promise<R>) => Promise<R> | null }, request: CreateWorkspaceRequest | CreateTabRequest,

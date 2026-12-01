@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { mirrorPalette, SHARED_SETTING_KEYS, type PreferencesChange, type PreferencesPut, type SharedPreferences, type SharedSettingKey } from "../../shared/preferences.ts";
 import { ApiError, fetchPreferences, PreferencesConflictError, savePreferences } from "./api.ts";
+import { rebaseCustomCommands, sanitizeCustomCommands } from "../../shared/custom-commands.ts";
 import { rebasePreferenceList } from "./preferencesList.ts";
 import { DEFAULT_THEME } from "./themes.ts";
 import { sanitizeSettings, sharedSettings, useSettings, type Settings } from "./settings.ts";
@@ -13,6 +14,8 @@ import { currentPaneMutes, setPaneMutes, subscribePaneMutes } from "./paneMutes.
 import { currentSidebarPins, loadSharedPins, saveSharedPins, setSidebarPins, subscribeSidebarPins } from "./sidebarPins.ts";
 import { attachmentTabLabel, currentTabLabels, setTabLabels, subscribeTabLabels } from "./tabLabels.ts";
 import { userErrorMessage, type UserError } from "./userError.ts";
+
+const isStringList = (list: unknown): list is readonly string[] => Array.isArray(list) && list.every((item) => typeof item === "string");
 
 const SEND_AFTER_MS = 600;
 const RETRY_MS = 5_000;
@@ -139,8 +142,12 @@ export function takePreferences(base: Baseline, local: Local, remote: SharedPref
     const overtaken = refused !== null && key in refused.settings && same(local.settings[key], refused.settings[key]) && !same(value, base.settings[key]);
     settings[key] = value;
     if (force || !edited || overtaken) patch[key] = value;
-    else if (Array.isArray(reference) && Array.isArray(mine) && Array.isArray(value)) {
+    else if (isStringList(reference) && isStringList(mine) && isStringList(value)) {
       const merged = rebasePreferenceList(reference, mine, value);
+      if (!same(merged, mine)) patch[key] = merged;
+    } else if (key === "customCommands") {
+      // objects with ids, not strings: merged command by command, so two devices' edits of different rows both stay
+      const merged = rebaseCustomCommands(sanitizeCustomCommands(reference), sanitizeCustomCommands(mine), sanitizeCustomCommands(value));
       if (!same(merged, mine)) patch[key] = merged;
     } else if (PER_AGENT_KEYS.has(key) && isRecord(reference) && isRecord(mine) && isRecord(value)) {
       const merged = rebasePreferenceMap(reference, mine, value);
