@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useId, useRef, useState, type CSSProperties, typ
 import { ChevronDown, Plus, Terminal } from "lucide-react";
 
 import type { AgentKind } from "../../shared/protocol.ts";
+import { customCommandId } from "../../shared/custom-commands.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { nativeModalOver } from "../lib/useFocusTrap.ts";
 import { AgentMark } from "./AgentMark.tsx";
@@ -38,8 +39,9 @@ export interface AgentPickerProps {
   onChange: (kind: string) => void;
 }
 
+/** a custom command opens a shell, so it wears the shell's mark, not an agent's */
 function OptionMark({ kind }: { kind: string }) {
-  return kind ? <AgentMark agent={kind} size={16} /> : <span className="agent-picker-shell"><Terminal aria-hidden="true" /></span>;
+  return kind && customCommandId(kind) === null ? <AgentMark agent={kind} size={16} /> : <span className="agent-picker-shell"><Terminal aria-hidden="true" /></span>;
 }
 
 /**

@@ -352,4 +352,11 @@ export const SETTINGS_KO: Record<string, string> = {
   "Press Enter after it": "입력 뒤 Enter 누르기",
   "Text key": "글 키",
   "Text to type": "입력할 글",
+  "Custom commands": "사용자 정의 명령",
+  "Command lines the New workspace and New tab dialogs offer beside the agents, on every device. Choosing one opens a shell on this PC and types the command into it, as you would: for an agent started through a wrapper, an alias or an environment of your own.": "새 워크스페이스·새 탭 대화상자에서 에이전트 옆에 보여 줄 명령줄이며, 모든 기기에 적용됩니다. 고르면 이 PC에 셸을 열고 직접 입력하듯 명령을 입력합니다. 래퍼, alias, 자신의 환경으로 띄우는 에이전트에 쓰세요.",
+  "Command name {number}": "명령 이름 {number}",
+  "Command line": "명령줄",
+  "Command line {number}": "명령줄 {number}",
+  "Remove command {number}": "명령 {number} 삭제",
+  "Add command": "명령 추가",
 };
