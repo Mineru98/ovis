@@ -17,7 +17,7 @@
 
 | 켬 (기본값) | 끔 |
 | --- | --- |
-| ![설정 화면 - 스위치 켬](https://github.com/user-attachments/assets/PLACEHOLDER-settings-on) | ![설정 화면 - 스위치 끔](https://github.com/user-attachments/assets/PLACEHOLDER-settings-off) |
+| ![설정 화면 - 스위치 켬](https://github.com/user-attachments/assets/1de71ce2-e5c2-40e5-bf45-f4e77aece54f) | ![설정 화면 - 스위치 끔](https://github.com/user-attachments/assets/122e180b-d90f-4607-8b61-a43f26dd1c48) |
 
 켠 상태에서는 사이드바 아래쪽에 Agents 목록(Agents 헤더, 에이전트 행, "+4 resting")이 보이고, 스위치를 끄면 그 영역이 사라지고 설정·인박스 푸터만 아래에 남습니다. 1280x800 라이트 테마, 데모 세션이며 스위치를 실제로 눌러 찍었습니다.
 
