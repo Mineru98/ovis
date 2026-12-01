@@ -50,7 +50,6 @@ import {
   insertMentionAt,
   mentionWhole,
   type TextEdit,
-  MAX_COMPOSER_CHARS,
   mentionPlace,
   namesHiddenCommand,
   placedMention,
@@ -203,6 +202,10 @@ export function Composer({
   const mobile = useMediaQuery("(max-width: 640px), (pointer: coarse)");
   const viewOnly = role === "observe";
   const enterSends = enterSendsOn(settings, useMediaQuery("(pointer: coarse)"));
+  const maxChars = settings.composerMaxChars;
+  // read by the callbacks below, which keep their identity while the limit (Settings) changes
+  const maxCharsRef = useRef(maxChars);
+  maxCharsRef.current = maxChars;
   const holdShortcutEnabled = settings.shortcutOverrides["hold-message"] !== null;
   // the agent the pane runs, for every decision of its kind; herdr's label is the one shown
   const kind = labelledAgent(agent);
@@ -639,7 +642,7 @@ export function Composer({
     box: textareaRef,
     read: () => textRef.current,
     // a dictation that does not fit is refused whole: cutting would drop the draft after the caret
-    maxLength: MAX_COMPOSER_CHARS,
+    maxLength: maxChars,
     write: (value, at) => {
       syncPlaces(textRef.current);
       movePlaces(editBetween(placesText.current, value, { caret: at }), value);
@@ -691,14 +694,14 @@ export function Composer({
   // polite region (the status line shows it; a line that appears with its words is not announced)
   const wasFull = useRef(false);
   useEffect(() => {
-    const full = composerFull(text.length, MAX_COMPOSER_CHARS);
-    if (full && !wasFull.current) announce(t("{max}-character limit", { max: formatChars(MAX_COMPOSER_CHARS) }));
+    const full = composerFull(text.length, maxChars);
+    if (full && !wasFull.current) announce(t("{max}-character limit", { max: formatChars(maxChars) }));
     wasFull.current = full;
-  }, [announce, t, text]);
+  }, [announce, maxChars, t, text]);
 
   const setTextAndCaret = useCallback((nextText: string, nextCaret: number) => {
-    const limitedText = nextText.slice(0, MAX_COMPOSER_CHARS);
-    const clampedCaret = Math.min(nextCaret, MAX_COMPOSER_CHARS);
+    const limitedText = nextText.slice(0, maxCharsRef.current);
+    const clampedCaret = Math.min(nextCaret, maxCharsRef.current);
     syncPlaces(textRef.current);
     movePlaces(editBetween(placesText.current, limitedText, { caret: clampedCaret }), limitedText);
     textRef.current = limitedText;
@@ -755,8 +758,8 @@ export function Composer({
 
   const acceptSuggestion = useCallback(() => {
     if (viewOnly || offered === null || textRef.current !== "" || composingRef.current) return;
-    if (offered.length > MAX_COMPOSER_CHARS) {
-      setNote(t("{max}-character limit · {count} over", { max: formatChars(MAX_COMPOSER_CHARS), count: formatChars(offered.length - MAX_COMPOSER_CHARS) }));
+    if (offered.length > maxCharsRef.current) {
+      setNote(t("{max}-character limit · {count} over", { max: formatChars(maxCharsRef.current), count: formatChars(offered.length - maxCharsRef.current) }));
       return;
     }
     setTextAndCaret(offered, offered.length);
@@ -845,7 +848,7 @@ export function Composer({
           }
           return at;
         };
-        const next = insertMentionAt(text, mention, landing(place));
+        const next = insertMentionAt(text, mention, landing(place), maxCharsRef.current);
         // no room for the whole path: this attachment and the ones picked after it stay waiting, in
         // their order, Send stays off, and the next edit of the text tries again (the effect below);
         // a cut path would name a file that is not there, so the tile says how much to cut instead
@@ -1039,7 +1042,7 @@ export function Composer({
     // the pick alone, unchanged: its space only closed the menu here, and OpenCode would send `/new ` as a prompt
     const picked = carried.length === 0 && text === barePick.current && /^\/\S+ $/u.test(text);
     const message = carried.length > 0 ? messageWithComments(carried, text) : picked ? text.trimEnd() : text;
-    if (message.length > MAX_COMPOSER_CHARS) { setNote(t("Too long with the comments: remove a comment or shorten the message.")); return false; }
+    if (message.length > maxCharsRef.current) { setNote(t("Too long with the comments: remove a comment or shorten the message.")); return false; }
     const sentComments = carried;
     const sent = text;
     const sentAttachments = attachments;
@@ -1234,7 +1237,7 @@ export function Composer({
     clipboard.readText().then((clip) => {
       if (!here()) return;
       if (clip.trim().length === 0) { setNote(t("Nothing to paste: the clipboard is empty.")); return; }
-      if (clip.length > MAX_COMPOSER_CHARS) { setNote(t("The clipboard holds more than a message's {max} characters. Nothing was sent.", { max: formatChars(MAX_COMPOSER_CHARS) })); return; }
+      if (clip.length > maxCharsRef.current) { setNote(t("The clipboard holds more than a message's {max} characters. Nothing was sent.", { max: formatChars(maxCharsRef.current) })); return; }
       if (!connectedRef.current || drops.current !== pressedOn || composingRef.current || textRef.current !== ""
         || textEdits.current.count !== editsAt || attachmentsRef.current.length > 0) return;
       composerDrafts.refresh(key);
@@ -1330,10 +1333,10 @@ export function Composer({
   const onPaste = useCallback(
     (event: ClipboardEvent<HTMLTextAreaElement>) => {
       const box = event.currentTarget;
-      const over = pasteOverflow(box.value, box.selectionStart, box.selectionEnd, event.clipboardData.getData("text"), MAX_COMPOSER_CHARS);
+      const over = pasteOverflow(box.value, box.selectionStart, box.selectionEnd, event.clipboardData.getData("text"), maxCharsRef.current);
       if (over > 0) {
         // the box cuts the paste itself; the change event it fires would clear a note, so this one is kept for it
-        const cut = t("{count} characters of the paste did not fit: a message holds {max}.", { count: formatChars(over), max: formatChars(MAX_COMPOSER_CHARS) });
+        const cut = t("{count} characters of the paste did not fit: a message holds {max}.", { count: formatChars(over), max: formatChars(maxCharsRef.current) });
         pasteCutNote.current = cut;
         setNote(cut);
         setTimeout(() => { pasteCutNote.current = null; }, 0);
@@ -1371,7 +1374,7 @@ export function Composer({
   useShownCount("composer_suggestion", settings.suggestionChip && offered !== null && text === "", machineId);
   const dictating = dictation.voice.state === "starting" || dictation.voice.state === "recording";
   useEffect(() => { if (dictating) tally(() => usageCounters.paneUse("composer_voice", machineId)); }, [dictating, machineId]);
-  const hint = composerStatusHint({ uploading, connected, text, noRoom: roomless !== undefined });
+  const hint = composerStatusHint({ uploading, connected, text, max: maxChars, noRoom: roomless !== undefined });
   const paneModel = usePaneModel(paneId, agent, metadata, !viewOnly && agent !== null, agentStatus);
   const { model: shownModel, effort: shownEffort } = paneModel.shown;
   const listedModel = paneModel.state?.models.find((choice) => choice.id === shownModel);
@@ -1386,8 +1389,8 @@ export function Composer({
   const usageRecorded = usage === undefined ? null : recordedNote(usage, Date.now());
   const usageAccessible = usage === undefined ? "" : `${t("Subscription usage")}: ${usageName(usage)}, ${usageRecorded ? `${usageRecorded.join(", ")}, ` : ""}${usageDetail.replaceAll("\n", ", ")}`;
   const hintText = hint === null ? null
-    : hint === "no-room" ? t("{max}-character limit · {count} over", { max: formatChars(MAX_COMPOSER_CHARS), count: formatChars(roomless?.missing ?? 0) })
-    : hint === "near-limit" ? composerFull(text.length, MAX_COMPOSER_CHARS) ? t("{max}-character limit", { max: formatChars(MAX_COMPOSER_CHARS) }) : t("{count} characters left", { count: MAX_COMPOSER_CHARS - text.length })
+    : hint === "no-room" ? t("{max}-character limit · {count} over", { max: formatChars(maxChars), count: formatChars(roomless?.missing ?? 0) })
+    : hint === "near-limit" ? composerFull(text.length, maxChars) ? t("{max}-character limit", { max: formatChars(maxChars) }) : t("{count} characters left", { count: maxChars - text.length })
     : hint === "uploading" ? t("Uploading file…") : offlineSentence;
   const failed = note !== null && typeof note === "object" && "failure" in note ? note : null;
   const failedReason = failed === null ? null : failureReason(failed.failure);
@@ -1666,7 +1669,7 @@ export function Composer({
           }}
           className="composer-text"
           rows={1}
-          maxLength={MAX_COMPOSER_CHARS}
+          maxLength={maxChars}
           value={fieldText(text)}
           placeholder={placeholder}
           aria-label={t("Message")}

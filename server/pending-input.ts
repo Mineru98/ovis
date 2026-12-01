@@ -1,5 +1,6 @@
 import type { AgentStatus, PendingMessage } from "../shared/protocol.ts";
 import { submitNotTyped } from "../shared/submit-outcome.ts";
+import { MAX_MESSAGE_CHARS } from "../shared/launch-rules.ts";
 
 export interface PendingIdentity {
   agent: string | null;
@@ -64,7 +65,7 @@ export const MAX_PENDING_PER_OWNER = 32;
 export const MAX_PENDING_PER_PANE = 1;
 const MAX_PENDING_TOTAL = 256;
 const MAX_PENDING_DISPOSITIONS = 1024;
-const MAX_PENDING_CHARS = 20_000;
+const MAX_PENDING_CHARS = MAX_MESSAGE_CHARS;
 const CLOSED_RETENTION_MS = 60_000;
 
 export class PendingInputError extends Error {
@@ -217,7 +218,7 @@ export class PendingInputs<Owner, Lease> {
       if (previous.paneId !== paneId || previous.message.text !== text) throw new PendingInputError("invalid_submit_id", "This submit id already belongs to another message");
       return previous;
     }
-    if (!text.trim() || text.length > MAX_PENDING_CHARS) throw new PendingInputError("invalid_submit_text", "A pending message must contain text and be at most 20000 characters");
+    if (!text.trim() || text.length > MAX_PENDING_CHARS) throw new PendingInputError("invalid_submit_text", `A pending message must contain text and be at most ${MAX_PENDING_CHARS} characters`);
     const perPane = this.perPane(owner);
     const own = [...this.records.values()].filter((item) => item.owner === owner && (!perPane || item.paneId === paneId)).length;
     if (this.records.size >= MAX_PENDING_TOTAL || own >= (perPane ? MAX_PENDING_PER_PANE : MAX_PENDING_PER_OWNER)) {

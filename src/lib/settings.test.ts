@@ -777,6 +777,18 @@ it("keeps the screen wake lock off until this device explicitly enables it", () 
   expect(sanitizeSettings({ terminalWheelSpeed: "3" }).terminalWheelSpeed).toBe(1);
 });
 
+it("holds a composer message to 200000 characters until this device lowers it, never past the bridge's limit", () => {
+  expect(DEFAULT_SETTINGS.composerMaxChars).toBe(200_000);
+  expect(SETTING_SCOPE.composerMaxChars).toBe("device");
+  expect(sanitizeSettings({}).composerMaxChars).toBe(200_000);
+  expect(sanitizeSettings({ composerMaxChars: 50_000 }).composerMaxChars).toBe(50_000);
+  expect(sanitizeSettings({ composerMaxChars: 1_234.6 }).composerMaxChars).toBe(1_235);
+  expect(sanitizeSettings({ composerMaxChars: 10 }).composerMaxChars).toBe(1_000);
+  expect(sanitizeSettings({ composerMaxChars: 900_000 }).composerMaxChars).toBe(200_000);
+  expect(sanitizeSettings({ composerMaxChars: "5000" }).composerMaxChars).toBe(200_000);
+  expect(sanitizeSettings({ composerMaxChars: Number.NaN }).composerMaxChars).toBe(200_000);
+});
+
 it("keeps the suggestion chip off until this device turns it on, whatever an older version stored", () => {
   expect(sanitizeSettings({}).suggestionChip).toBe(false);
   expect(sanitizeSettings({ showSuggestionChip: true }).suggestionChip).toBe(false);

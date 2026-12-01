@@ -660,6 +660,11 @@
   text-align: end;
 }
 
+/* a limit of thousands (the composer's): room for its digits */
+.settings-stepper-value-long {
+  width: 7ch;
+}
+
 .settings-stepper-value[aria-invalid="true"] {
   color: var(--status-blocked);
 }

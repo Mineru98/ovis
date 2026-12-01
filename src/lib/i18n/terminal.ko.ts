@@ -119,6 +119,7 @@ export const TERMINAL_KO: Record<string, string> = {
   "Jump to bottom": "맨 아래로 이동",
   "Scroll failed: {reason}": "스크롤 실패: {reason}",
   "Quote in message": "메시지에 인용",
+  "Too large for the relay: sent to the agent as a text file": "릴레이로 보내기에 너무 커서 에이전트에게 텍스트 파일로 보냈습니다",
   "Added to the message draft": "메시지 초안에 추가했습니다",
   "Too long for the message draft": "메시지 초안에 넣기에는 너무 깁니다",
   "Tap Input line to paste.": "붙여넣으려면 입력창 키를 누르세요.",

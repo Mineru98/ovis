@@ -237,7 +237,7 @@ it("keeps the second-line pick point through a textarea edit that normalizes CRL
 
 it("releases Send when another tab clears and restores a full draft with a waiting image", async () => {
   await open();
-  const full = "x".repeat(20_000);
+  const full = "x".repeat(settingsModule.DEFAULT_SETTINGS.composerMaxChars);
   await type(full);
   await paste(0, "shot");
   await finish("shot");

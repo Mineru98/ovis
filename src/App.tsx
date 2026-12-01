@@ -1422,7 +1422,7 @@ export function App() {
           canPick={selectedPane !== null && !viewOnly(selectedMachineId) && selectedPaneObserving === "typing"}
           onPicked={(picked) => {
             if (selectedPane === null) return false;
-            const attached = attachPickedElement(paneStorageId(selectedMachineId, selectedPane.pane_id), picked);
+            const attached = attachPickedElement(paneStorageId(selectedMachineId, selectedPane.pane_id), picked, settings.composerMaxChars);
             if (attached) {
               if (view !== "chat") setView("chat", null);
               else setTerminalPeek(null);

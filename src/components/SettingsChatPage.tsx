@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppWindow, AudioLines, Brain, ClipboardPaste, CornerDownLeft, FileClock, FilePen, Languages, Layers, ListCollapse, MessageSquareReply, Mic, MoveHorizontal, PanelRight, Plus, Send, Sparkles, TextCursorInput, WandSparkles, WrapText, X, type LucideIcon } from "lucide-react";
+import { AppWindow, AudioLines, Brain, ClipboardPaste, CornerDownLeft, FileClock, FilePen, Languages, Layers, ListCollapse, MessageSquareReply, Mic, MoveHorizontal, PanelRight, Plus, Ruler, Send, Sparkles, TextCursorInput, WandSparkles, WrapText, X, type LucideIcon } from "lucide-react";
 
 import { FILE_OPEN_TARGETS } from "../lib/filePresentation.ts";
-import { CHAT_WIDTHS, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, enterSendsOn, useSettings, forgetPaneViews, type DictationLanguage, type VoiceButton } from "../lib/settings.ts";
+import { CHAT_WIDTHS, COMPOSER_CHARS_MIN, DEFAULT_SETTINGS, QUICK_REPLIES_MAX, QUICK_REPLY_MAX_CHARS, DICTATION_LANGUAGES, VOICE_BUTTONS, VOICE_ENGINES, enterSendsOn, useSettings, forgetPaneViews, type DictationLanguage, type VoiceButton } from "../lib/settings.ts";
 import { useLocale, useT } from "../lib/i18n.ts";
 import { FilesPanelRow } from "./FilesPanelRow.tsx";
-import { SettingsBare, Segmented, SettingsFold, SettingsGroup, SettingsRow, SettingsSelect, Toggle, useTouchPhone } from "./SettingsControls.tsx";
+import { SettingsBare, Segmented, SettingsFold, SettingsGroup, SettingsRow, SettingsSelect, Stepper, Toggle, useTouchPhone } from "./SettingsControls.tsx";
+import { MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
+import { formatChars } from "../lib/composerLength.ts";
 import { fetchVoiceStatus, saveVoiceConfig } from "../lib/api.ts";
 import type { VoiceStatus } from "../../shared/voice.ts";
 import { dictationLocale, VOICE_CONFIG_EVENT } from "../lib/voice.ts";
@@ -60,6 +62,12 @@ export function ChatPage() {
             {chip(Layers, t("Artifacts (Claude Code)"), settings.composerArtifacts, (composerArtifacts) => update({ composerArtifacts }))}
             {touch && chip(Sparkles, t("Suggestion"), settings.suggestionChip, (suggestionChip) => update({ suggestionChip }))}
           </span>
+        </SettingsRow>
+        {/* the most one message holds on this device; the PC's own limit (MAX_MESSAGE_CHARS) is the highest it goes */}
+        <SettingsRow icon={Ruler} label={t("Message length limit")} description={t("The most characters one message in the message box holds on this device. Typing and pasting stop there, and a quote or comment that would go past it is refused.")} reset={["composerMaxChars"]}>
+          <Stepper label={t("Message length limit")} value={settings.composerMaxChars} text={t("{count} characters", { count: formatChars(settings.composerMaxChars) })} min={COMPOSER_CHARS_MIN} max={MAX_MESSAGE_CHARS} increment={1_000}
+            decreaseLabel={t("Lower the message length limit")} increaseLabel={t("Raise the message length limit")} onChange={(composerMaxChars) => update({ composerMaxChars })}
+            unit={t("characters")} range={t("Enter {min}–{max} characters", { min: formatChars(COMPOSER_CHARS_MIN), max: formatChars(MAX_MESSAGE_CHARS) })} />
         </SettingsRow>
       </SettingsGroup>
 

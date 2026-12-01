@@ -36,8 +36,14 @@ export const DSH_EFFORTS = ["off", "low", "high", "max"] as const;
  */
 export const MODEL_NAME = /^[A-Za-z0-9][\w.:/-]*(?:\[[A-Za-z0-9]+\])?$/;
 
-/** the most a first message (and a queued chat message, server/core/composer.ts pendingText) may hold */
-export const MAX_FIRST_MESSAGE_CHARS = 20_000;
+/**
+ * The most one chat message may hold: a composer message, a queued chat message (server/core/composer.ts pendingText) and
+ * a create request's first message. The composer's own limit (Settings, src/lib/settings.ts) can be lower, never higher.
+ */
+export const MAX_MESSAGE_CHARS = 200_000;
+
+/** the most a prompt given as one command-line argument may hold (Codex's prompt after `--`, an agent tool's task) */
+export const MAX_PROMPT_ARGUMENT_CHARS = 20_000;
 
 /**
  * A message without the line breaks it ends in, read from its end. As a pattern (`/[\r\n]+$/`) this starts over at
@@ -61,7 +67,7 @@ export const hasNoControlCharacters = (text: string): boolean => !ARGUMENT_CONTR
 export function firstMessageFault(value: unknown, agent: unknown): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== "string") return "first_message must be a string";
-  if (value.trim() === "" || value.length > MAX_FIRST_MESSAGE_CHARS) return `first_message must contain text and be at most ${MAX_FIRST_MESSAGE_CHARS} characters`;
+  if (value.trim() === "" || value.length > MAX_MESSAGE_CHARS) return `first_message must contain text and be at most ${MAX_MESSAGE_CHARS} characters`;
   if (MESSAGE_CONTROLS.test(value)) return "first_message must not contain terminal control characters";
   if (!agent) return "first_message needs an agent to send it to";
   return null;
@@ -141,7 +147,7 @@ export function launchArgsFault(kind: string, args: readonly string[]): string |
     if (arg === "--") {
       if (kind !== "codex") break;
       const prompt = args.slice(at + 1);
-      if (prompt.length !== 1 || firstMessageFault(prompt[0], true) !== null) return "agent.args must end in one prompt after --, nonempty text of at most 20000 characters";
+      if (prompt.length !== 1 || (prompt[0]?.length ?? 0) > MAX_PROMPT_ARGUMENT_CHARS || firstMessageFault(prompt[0], true) !== null) return `agent.args must end in one prompt after --, nonempty text of at most ${MAX_PROMPT_ARGUMENT_CHARS} characters`;
       break;
     }
     const read = launchFlag(arg, LAUNCH_FLAGS[kind]);

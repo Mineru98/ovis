@@ -119,6 +119,7 @@ export const TERMINAL_ZH: Record<string, string> = {
   "Jump to bottom": "跳转到底部",
   "Scroll failed: {reason}": "滚动失败：{reason}",
   "Quote in message": "引用到消息",
+  "Too large for the relay: sent to the agent as a text file": "对中继来说太大：已作为文本文件发送给代理",
   "Added to the message draft": "已添加到消息草稿",
   "Too long for the message draft": "内容过长，无法加入消息草稿",
   "Tap Input line to paste.": "要粘贴，请先点按输入框键。",
