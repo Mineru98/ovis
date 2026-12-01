@@ -342,7 +342,7 @@ export function AppearancePage() {
       <SettingsRow icon={PanelLeft} preview={<SidebarRowsPreview rows={settings.sidebarRows} />} label={t("Sidebar rows")} description={t("One line gives each workspace and each agent in the sidebar a single line with its name; Two lines add a second line: under a workspace's name, what its pane is on, and in the Agents list, under an agent's task, its workspace. The choice applies on every device.")} wide reset={["sidebarRows"]}>
         <Segmented label={t("Sidebar rows")} value={settings.sidebarRows} onChange={(sidebarRows) => update({ sidebarRows })} options={[{ value: "one", label: t("One line") }, { value: "two", label: t("Two lines") }]} />
       </SettingsRow>
-      <SettingsRow icon={ListTree} label={t("Show the Agents list")} description={t("On this device, the sidebar shows the Agents list under the PCs list. Turn it off if you don't use it: the PCs list then takes the whole sidebar.")}>
+      <SettingsRow icon={ListTree} label={t("Show the Agents list")} description={t("On this device, the sidebar shows the Agents list. Turn it off if you don't use it: the PCs list then takes the whole sidebar.")}>
         <Toggle label={t("Show the Agents list")} checked={settings.sidebarAgents} onChange={(sidebarAgents) => update({ sidebarAgents })} />
       </SettingsRow>
       <SettingsRow icon={ArrowDownUp} label={t("Agents order")} description={t("The order of the Agents list. Waiting first puts the agents that need you on top and folds the resting ones; Workspaces keeps the workspaces' order; Activity puts an agent that needs you first, then the one that changed last; By state groups the agents by what they are doing.")} wide reset={["agentOrder", "agentGroups"]}>

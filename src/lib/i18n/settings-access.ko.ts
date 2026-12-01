@@ -9,7 +9,7 @@ export const SETTINGS_ACCESS_KO: Record<string, string> = {
   "Named agent groups": "에이전트 그룹 직접 만들기",
   "Agents under workspaces": "워크스페이스 아래에 에이전트",
   "Show the Agents list": "에이전트 목록 표시",
-  "On this device, the sidebar shows the Agents list under the PCs list. Turn it off if you don't use it: the PCs list then takes the whole sidebar.": "이 기기의 사이드바에서 PC 목록 아래에 에이전트 목록을 보여 줍니다. 쓰지 않으면 꺼 두세요. PC 목록이 사이드바 전체를 차지합니다.",
+  "On this device, the sidebar shows the Agents list. Turn it off if you don't use it: the PCs list then takes the whole sidebar.": "이 기기의 사이드바에 에이전트 목록을 보여 줍니다. 쓰지 않으면 꺼 두세요. PC 목록이 사이드바 전체를 차지합니다.",
   "Sign out of this PC": "이 PC에서 로그아웃",
   "This app": "이 앱",
   "Use the relay": "릴레이 사용",
