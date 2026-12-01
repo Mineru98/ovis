@@ -252,6 +252,19 @@ describe("saved theme migration", () => {
     expect(loadSettings().sidebarFilter).toBe(false);
   });
 
+  it("shows the Agents list until it is turned off, kept in its own key, out of an old tab's whole-record save", () => {
+    expect(loadSettings().sidebarAgents).toBe(true);
+    saveSettings({ ...loadSettings(), sidebarAgents: false });
+    expect(JSON.parse(records.get(main) ?? "{}")).not.toHaveProperty("sidebarAgents");
+    oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
+    expect(loadSettings().sidebarAgents).toBe(false);
+    expect(loadSettings().terminalFontSize).toBe(18);
+    saveSettings({ ...loadSettings(), sidebarAgents: true });
+    expect(loadSettings().sidebarAgents).toBe(true);
+    expect(sanitizeSettings({ sidebarAgents: "off" }).sidebarAgents).toBe(true);
+    expect(sanitizeSettings({ sidebarAgents: false }).sidebarAgents).toBe(false);
+  });
+
   it("keeps the PC load choice in its own key, out of an old tab's whole-record save, and unchosen until chosen", () => {
     expect(loadSettings().pcLoad).toBeNull();
     saveSettings(sanitizeSettings({ pcLoad: false }));
