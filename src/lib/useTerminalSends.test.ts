@@ -125,6 +125,14 @@ describe("a message too large for the relay (#5)", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it("sends nothing when the connection restarted while the file went up", async () => {
+    relay("relay");
+    const { send, submit, upload, deps } = setup("claude");
+    upload.mockImplementation(async () => { (deps.sessionRef.current as { epoch: number }).epoch += 1; return "/work/.ovis/message.txt"; });
+    expect(await send(long)).toMatchObject({ ok: false, code: "not_transmitted" });
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("sends it whole where the frame fits: a direct connection, or English over the relay", async () => {
     relay("native");
     const direct = setup("claude");
