@@ -1768,7 +1768,7 @@ describe("connection-owned pending input", () => {
     // a forged send over a named draft clears nothing; one under a held-copy id reserves nothing
     await refused({ text: "ls", payload: "ls\r", clear_draft: "old draft" });
     await refused({ text: "ls", payload: "ls\r", resend_id: "forged-copy" });
-    await refused({ text: "x".repeat(20_001), payload: "x".repeat(20_001) });
+    await refused({ text: "x".repeat(200_001), payload: "x".repeat(200_001) });
     await refused({ text: "x".repeat(32_769), payload: "x".repeat(32_769), typed: true });
     // an observing connection is refused for its role, forged or not
     const watcher = await f.another();
@@ -1781,7 +1781,7 @@ describe("connection-owned pending input", () => {
     f.socket.send({ type: "input", pane_id: f.pane, text: "\u001b[A" }); await f.waitBytes("\u001b[A");
     f.socket.send({ type: "input", pane_id: f.pane, text: "\u001b" }); await f.waitBytes("\u001b[A\u001b");
     let expected = "\u001b[A\u001b";
-    for (const [length, typed] of [[20_000, false], [20_001, true], [32_768, true]] as const) {
+    for (const [length, typed] of [[200_000, false], [20_001, true], [32_768, true]] as const) {
       const text = "x".repeat(length);
       f.socket.send({ type: "submit", id: ++id, pane_id: f.pane, text, payload: text, ...(typed ? { typed: true } : {}) });
       expect(await f.socket.result(id)).toMatchObject({ ok: true });

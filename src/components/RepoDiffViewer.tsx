@@ -344,7 +344,7 @@ export function RepoDiffViewer({ target, onClose, onOpenFile, keyboardActive = t
   const saveNote = (): void => {
     if (writing === null || commentsKey === null || target.paneId === null || noteText.trim() === "" || blocked !== null) return;
     const draft = composerDrafts.read(`ovis:composer-draft:${paneStorageId(target.machineId, target.paneId)}`).text;
-    if (noteOverflows(replyComments.unreserved(replyComments.read(commentsKey)), draft, writing.quote, noteText)) {
+    if (noteOverflows(replyComments.unreserved(replyComments.read(commentsKey)), draft, writing.quote, noteText, settings.composerMaxChars)) {
       setNoteError(t("This note would make your next message too long. Shorten the note or the message, or remove a waiting comment."));
       return;
     }

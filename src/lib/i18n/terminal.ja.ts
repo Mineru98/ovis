@@ -119,6 +119,7 @@ export const TERMINAL_JA: Record<string, string> = {
   "Jump to bottom": "一番下へ移動",
   "Scroll failed: {reason}": "スクロールに失敗しました: {reason}",
   "Quote in message": "メッセージに引用",
+  "Too large for the relay: sent to the agent as a text file": "リレーには大きすぎるため、エージェントにテキストファイルとして送りました",
   "Added to the message draft": "メッセージの下書きに追加しました",
   "Too long for the message draft": "メッセージの下書きには長すぎます",
   "Tap Input line to paste.": "貼り付けるには入力欄キーをタップしてください。",

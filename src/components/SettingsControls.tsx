@@ -493,9 +493,9 @@ export function typedStep(draft: string, min: number, max: number): number | nul
 
 /**
  * A valid number still in the field is kept when the field goes without a blur (a swipe or Back closing Settings),
- * and the -/+ buttons step from it (G-179).
+ * and the -/+ buttons step from it (G-179), by `increment` at a time; a typed number need not be a multiple of it.
  */
-export function Stepper({ label, value, text, min, max, decreaseLabel, increaseLabel, onChange, unit, range }: { label: string; value: number; text: string; min: number; max: number; decreaseLabel: string; increaseLabel: string; onChange: (value: number) => void; unit?: string; range?: string }) {
+export function Stepper({ label, value, text, min, max, decreaseLabel, increaseLabel, onChange, unit, range, increment = 1 }: { label: string; value: number; text: string; min: number; max: number; decreaseLabel: string; increaseLabel: string; onChange: (value: number) => void; unit?: string; range?: string; increment?: number }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);
   const rangeId = useId();
@@ -521,9 +521,9 @@ export function Stepper({ label, value, text, min, max, decreaseLabel, increaseL
   const stepper = (
     // aria-disabled at an end, not disabled: a press keeps the focus on the button instead of dropping it to the page
     <div className="settings-stepper" role="group" aria-label={label} aria-describedby={sentence}>
-      <button type="button" className="icon-button" aria-label={decreaseLabel} title={decreaseLabel} aria-disabled={current <= min || undefined} onClick={() => { if (current > min) step(-1); }}><Minus aria-hidden="true" /></button>
+      <button type="button" className="icon-button" aria-label={decreaseLabel} title={decreaseLabel} aria-disabled={current <= min || undefined} onClick={() => { if (current > min) step(-increment); }}><Minus aria-hidden="true" /></button>
       {unit === undefined ? <output aria-live="polite">{text}</output> : <span className="settings-stepper-field">
-        <input className="settings-stepper-value" type="text" inputMode="numeric" aria-label={label} title={range} value={shown}
+        <input className={String(max).length > 2 ? "settings-stepper-value settings-stepper-value-long" : "settings-stepper-value"} type="text" inputMode="numeric" aria-label={label} title={range} value={shown}
           aria-describedby={range === undefined ? undefined : rangeId}
           aria-invalid={refused || (draft !== null && typed === null) ? true : undefined} autoComplete="off" spellCheck={false}
           onChange={(event) => { setRefused(false); setDraft(event.target.value); }} onBlur={commit}
@@ -536,7 +536,7 @@ export function Stepper({ label, value, text, min, max, decreaseLabel, increaseL
         {/* the field is not announced as it changes: the size the -/+ buttons or a typed number set is */}
         <output className="visually-hidden" aria-live="polite">{text}</output>
       </span>}
-      <button type="button" className="icon-button" aria-label={increaseLabel} title={increaseLabel} aria-disabled={current >= max || undefined} onClick={() => { if (current < max) step(1); }}><Plus aria-hidden="true" /></button>
+      <button type="button" className="icon-button" aria-label={increaseLabel} title={increaseLabel} aria-disabled={current >= max || undefined} onClick={() => { if (current < max) step(increment); }}><Plus aria-hidden="true" /></button>
     </div>
   );
   if (unit === undefined || range === undefined) return stepper;

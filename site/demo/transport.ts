@@ -10,7 +10,7 @@ import { ALERT_WEBHOOK_PRESETS, type AlertWebhookSave, type AlertWebhookView } f
 import { DEFAULT_ALERTS } from "../../shared/notify-policy.ts";
 import { isAgentName } from "../../shared/agent-name.ts";
 import { skillSyntax } from "../../shared/skill-syntax.ts";
-import { firstMessageFault } from "../../shared/launch-rules.ts";
+import { firstMessageFault, MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
 import { insertTextProblem } from "../../shared/terminal-insert.ts";
 import { encodeOffer } from "../../shared/relay-offer.ts";
 import { searchPattern, searchTurns, MAX_SEARCH_QUERY, type ConversationSearchResponse } from "../../shared/conversation-search.ts";
@@ -2456,7 +2456,7 @@ class DemoSocket extends EventTarget {
           // an immediate submit's framing, as the bridge checks it (server/core/composer.ts submitFraming):
           // before a held-copy receipt is replayed or reserved, so a refusal never claims its resend id
           const body = text.replace(/\n/g, "\r");
-          const framingLimit = message.typed === true ? 32_768 : 20_000;
+          const framingLimit = message.typed === true ? 32_768 : MAX_MESSAGE_CHARS;
           const badFraming = !queued && (text.length > framingLimit || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text)
             || (message.payload !== body && message.payload !== `\u001b[200~${body}\u001b[201~`));
           const resendKey = message.resend_id === undefined ? null : JSON.stringify([message.pane_id, message.resend_id, message.resend_generation ?? 0]);
@@ -2481,7 +2481,7 @@ class DemoSocket extends EventTarget {
           else if (message.resend_id !== undefined && (typeof message.resend_id !== "string" || !message.resend_id || message.resend_id.length > 128 || queued || message.typed === true)) code = "invalid_delivery";
           else if (message.resend_generation !== undefined && (typeof message.resend_generation !== "number" || !Number.isSafeInteger(message.resend_generation) || message.resend_generation < 0 || message.resend_id === undefined)) code = "invalid_delivery";
           else if (resendKey !== null && heldCopyResends.size >= 256) code = "pending_limit";
-          else if (queued && (text.trim().length === 0 || text.length > 20_000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text))) code = "invalid_submit_text";
+          else if (queued && (text.trim().length === 0 || text.length > MAX_MESSAGE_CHARS || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text))) code = "invalid_submit_text";
           else if (badFraming) code = "invalid_submit_text";
           else if (queued) code = this.pendingTargetError(message.pane_id);
           if (code) {

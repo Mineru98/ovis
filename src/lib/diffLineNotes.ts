@@ -1,5 +1,4 @@
 import type { AgentStatus, RepoDiffFilePatch } from "../../shared/protocol.ts";
-import { MAX_COMPOSER_CHARS } from "./compose.ts";
 import type { Translate } from "./i18n.ts";
 import { messageWithComments, type ReplyComment } from "./replyComments.ts";
 import type { DiffFindLine } from "./repoDiffFind.ts";
@@ -79,9 +78,10 @@ export function lineAtRow(lines: readonly DiffFindLine[], side: "deletions" | "a
   return lines.find((line) => (side === "deletions" ? line.oldLine : line.newLine) === lineNumber) ?? null;
 }
 
-export function noteOverflows(waiting: readonly ReplyComment[], draft: string, quote: string, note: string, reserved: ReadonlySet<string> = new Set()): boolean {
+/** Whether the note would take the message past `max`, the composer limit (Settings). */
+export function noteOverflows(waiting: readonly ReplyComment[], draft: string, quote: string, note: string, max: number, reserved: ReadonlySet<string> = new Set()): boolean {
   const next = waiting.filter((item) => !reserved.has(item.id));
-  return messageWithComments([...next, { id: "", quote, comment: note.trim() }], draft).length > MAX_COMPOSER_CHARS;
+  return messageWithComments([...next, { id: "", quote, comment: note.trim() }], draft).length > max;
 }
 
 export type NoteBlock = "no-pane" | "pc-offline" | "pane-gone" | "watching" | "pane-not-open" | "observing" | "no-agent";

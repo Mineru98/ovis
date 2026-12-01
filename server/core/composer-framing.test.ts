@@ -120,15 +120,15 @@ describe("an immediate submit's paste framing", () => {
     expect(calls).toEqual([]);
   });
 
-  it("caps a chat message at 20000 characters and a typed line at 32768, refusing more before any input", async () => {
-    const accepted: Array<[boolean, number]> = [[false, 20_000], [true, 20_001], [true, 32_768]];
+  it("caps a chat message at 200000 characters and a typed line at 32768, refusing more before any input", async () => {
+    const accepted: Array<[boolean, number]> = [[false, 200_000], [true, 20_001], [true, 32_768]];
     for (const [typed, length] of accepted) {
       calls.length = 0;
       const text = "x".repeat(length);
       await submitter()("w:p1", text, text, Date.now(), typed);
       expect(calls.find((call) => call.method === "pane.send_text")?.params.text, `${length}, typed ${typed}`).toBe(text);
     }
-    for (const [typed, length] of [[false, 20_001], [true, 32_769]] as const) {
+    for (const [typed, length] of [[false, 200_001], [true, 32_769]] as const) {
       calls.length = 0;
       const text = "x".repeat(length);
       expect(await refusal(submitter()("w:p1", text, text, Date.now(), typed)), `${length}, typed ${typed}`).toBe("invalid_submit_text");
@@ -141,24 +141,24 @@ it("reads a message of line breaks that do not end it in one pass, before it ref
   // `/[\r\n]+$/` starts over at every line break of a run that does not end the text: 40,000 took 1.4 s and twice as
   // many four times that, on the server's only thread, for a frame any connection that may type can send. With the
   // pattern these take seconds each and the test times out; in one pass they take under a millisecond
-  const breaks = `${"\n".repeat(60_000)}a`;
+  const breaks = `${"\n".repeat(450_000)}a`;
   for (const typed of [false, true]) expect(() => submitFraming(breaks, breaks.replace(/\n/g, "\r"), typed)).toThrow("at most");
   expect(() => pendingText(breaks)).toThrow("at most");
-  expect(() => pendingText(`${"\r\n".repeat(30_000)}a`)).toThrow("at most");
+  expect(() => pendingText(`${"\r\n".repeat(210_000)}a`)).toThrow("at most");
   expect(submitFraming(`hi${"\r\n".repeat(50_000)}`, "hi", false)).toEqual({ text: "hi", payload: "hi" });
   expect(pendingText(`a\r\nb${"\n".repeat(50_000)}`)).toBe("a\nb");
 }, 5_000);
 
 it("refuses a message of more than twice its limit, and takes one of up to twice its limit that is short enough once read", () => {
-  for (const [typed, limit] of [[false, 20_000], [true, 32_768]] as const) {
+  for (const [typed, limit] of [[false, 200_000], [true, 32_768]] as const) {
     const most = `${"\r\n".repeat(limit - 1)}a`;
     expect(submitFraming(most, `\u001b[200~${"\r".repeat(limit - 1)}a\u001b[201~`, typed).text, `${limit}`).toBe(`${"\n".repeat(limit - 1)}a`);
     expect(() => submitFraming(`${most}\r\nb`, `\u001b[200~${"\r".repeat(limit)}b\u001b[201~`, typed), `${limit}`).toThrow(`at most ${limit}`);
     expect(() => submitFraming(`${"\n".repeat(2 * limit)}a`, `${"\r".repeat(2 * limit)}a`, typed), `${limit}`).toThrow(`at most ${limit}`);
   }
-  expect(pendingText(`${"\r\n".repeat(19_999)}a`)).toBe(`${"\n".repeat(19_999)}a`);
-  expect(() => pendingText(`${"\r\n".repeat(20_000)}a`)).toThrow("at most 20000");
-  expect(() => pendingText(`${"\n".repeat(40_000)}a`)).toThrow("at most 20000");
+  expect(pendingText(`${"\r\n".repeat(199_999)}a`)).toBe(`${"\n".repeat(199_999)}a`);
+  expect(() => pendingText(`${"\r\n".repeat(200_000)}a`)).toThrow("at most 200000");
+  expect(() => pendingText(`${"\n".repeat(400_000)}a`)).toThrow("at most 200000");
 });
 
 describe("a pending row's fault", () => {

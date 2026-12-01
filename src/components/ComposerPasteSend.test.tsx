@@ -8,7 +8,7 @@ import * as usageModule from "../lib/usage.ts";
 import * as voiceModule from "./VoiceInput.tsx";
 import * as facesModule from "../lib/fontFaces.ts";
 import { composerDrafts } from "../lib/composerDraft.ts";
-import { MAX_COMPOSER_CHARS } from "../lib/compose.ts";
+import { MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
 import { formatChars } from "../lib/composerLength.ts";
 import { paneLifetimes } from "../lib/paneLifetime.ts";
 
@@ -103,7 +103,7 @@ it("is off over a draft, and leaves the draft alone", async () => {
 it.each([
   ["a refused read", () => Promise.reject(new Error("denied")), "The clipboard could not be read. Use the keyboard's own paste in the message box."],
   ["an empty clipboard", async () => "  \n", "Nothing to paste: the clipboard is empty."],
-  ["text over the limit", async () => "x".repeat(MAX_COMPOSER_CHARS + 1), `The clipboard holds more than a message's ${formatChars(MAX_COMPOSER_CHARS)} characters. Nothing was sent.`],
+  ["text over the limit", async () => "x".repeat(MAX_MESSAGE_CHARS + 1), `The clipboard holds more than a message's ${formatChars(MAX_MESSAGE_CHARS)} characters. Nothing was sent.`],
 ])("sends nothing and says why on %s", async (_name, read, said) => {
   const sent: unknown[][] = [];
   readText = read;

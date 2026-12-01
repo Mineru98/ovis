@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test";
 
 import { skillSyntax } from "../../shared/skill-syntax.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE } from "../../shared/submit-outcome.ts";
-import { agentDisplayLabel, claudeMainAtRest, composerDelivery, composerMessage, composerSendShown, composerPayload, composerModelDraw, composerStatusCompact, composerStatusHint, composerStatusWord, COMPOSER_STATUS_COMPACT_BELOW, contextLeftPercent, editBetween, followPlace, formatTokens, imageMention, insertMentionAt, insertNote, placedMention, removeMention, followMention, mentionWhole, MAX_COMPOSER_CHARS, QUEUE_READY_STATUS, rankSlashCommands, submitNote, submitNotTyped, submitRefusal, sameMessage, pendingActionUncertain, draftSendNote, endsWithTurn, stoppedTurn } from "./compose.ts";
+import { agentDisplayLabel, claudeMainAtRest, composerDelivery, composerMessage, composerSendShown, composerPayload, composerModelDraw, composerStatusCompact, composerStatusHint, composerStatusWord, COMPOSER_STATUS_COMPACT_BELOW, contextLeftPercent, editBetween, followPlace, formatTokens, imageMention, insertMentionAt, insertNote, placedMention, removeMention, followMention, mentionWhole, QUEUE_READY_STATUS, rankSlashCommands, submitNote, submitNotTyped, submitRefusal, sameMessage, pendingActionUncertain, draftSendNote, endsWithTurn, stoppedTurn } from "./compose.ts";
+import { MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
 import { briefDescription, COMMAND_GROUPS, commandGroup, commandsForTrigger, namesHiddenCommand, sendsBarePick, slashCommandReplacement, terminalCommand, typedTerminalCommand } from "./compose.ts";
 import type { ConversationTurn, SlashCommand } from "../../shared/protocol.ts";
 import { activeTrigger, applyCompletion, type ActiveTrigger } from "./mentions.ts";
@@ -328,9 +329,9 @@ describe("composerPayload", () => {
     expect(composerPayload("tab\there 한글 ✓", true)).toBe("\u001b[200~tab\there 한글 ✓\u001b[201~");
   });
 
-  it("caps what one send can carry", () => {
-    expect(MAX_COMPOSER_CHARS).toBeLessThanOrEqual(20_000);
-    expect(composerPayload("x".repeat(MAX_COMPOSER_CHARS), false)).toHaveLength(MAX_COMPOSER_CHARS);
+  it("shapes a message as long as the bridge takes whole", () => {
+    expect(MAX_MESSAGE_CHARS).toBe(200_000);
+    expect(composerPayload("x".repeat(MAX_MESSAGE_CHARS), false)).toHaveLength(MAX_MESSAGE_CHARS);
   });
 });
 
@@ -346,27 +347,33 @@ describe("insertMentionAt (#3216)", () => {
   const mention = imageMention("/tmp/1.png");
 
   it("goes where the paste was made, with one space on each side", () => {
-    expect(insertMentionAt("before after", mention, 7)).toEqual({ text: "before @/tmp/1.png after", at: 7, length: 12 });
-    expect(insertMentionAt("before after", mention, 6)).toEqual({ text: "before @/tmp/1.png after", at: 6, length: 12 });
-    expect(insertMentionAt("before after", mention, 12)).toEqual({ text: "before after @/tmp/1.png ", at: 12, length: 13 });
-    expect(insertMentionAt("", mention, 0)).toEqual({ text: "@/tmp/1.png ", at: 0, length: 12 });
+    expect(insertMentionAt("before after", mention, 7, MAX_MESSAGE_CHARS)).toEqual({ text: "before @/tmp/1.png after", at: 7, length: 12 });
+    expect(insertMentionAt("before after", mention, 6, MAX_MESSAGE_CHARS)).toEqual({ text: "before @/tmp/1.png after", at: 6, length: 12 });
+    expect(insertMentionAt("before after", mention, 12, MAX_MESSAGE_CHARS)).toEqual({ text: "before after @/tmp/1.png ", at: 12, length: 13 });
+    expect(insertMentionAt("", mention, 0, MAX_MESSAGE_CHARS)).toEqual({ text: "@/tmp/1.png ", at: 0, length: 12 });
   });
 
   it("never goes inside a character", () => {
-    expect(insertMentionAt("\u{1F603}b", mention, 1).text).toBe("@/tmp/1.png \u{1F603}b");
-    expect(insertMentionAt("ae\u0301y", mention, 2).text).toBe("a @/tmp/1.png e\u0301y");
+    expect(insertMentionAt("\u{1F603}b", mention, 1, MAX_MESSAGE_CHARS).text).toBe("@/tmp/1.png \u{1F603}b");
+    expect(insertMentionAt("ae\u0301y", mention, 2, MAX_MESSAGE_CHARS).text).toBe("a @/tmp/1.png e\u0301y");
   });
 
   it("keeps a leading slash command whole and first", () => {
-    expect(insertMentionAt("/review the menu", mention, 3)).toEqual({ text: "/review @/tmp/1.png the menu", at: 7, length: 12 });
-    expect(insertMentionAt("/review", mention, 0)).toEqual({ text: "/review @/tmp/1.png ", at: 7, length: 13 });
+    expect(insertMentionAt("/review the menu", mention, 3, MAX_MESSAGE_CHARS)).toEqual({ text: "/review @/tmp/1.png the menu", at: 7, length: 12 });
+    expect(insertMentionAt("/review", mention, 0, MAX_MESSAGE_CHARS)).toEqual({ text: "/review @/tmp/1.png ", at: 7, length: 13 });
   });
 
   it("goes in whole or not at all: a cut path would name a file that does not exist", () => {
-    const full = "x".repeat(MAX_COMPOSER_CHARS - 2);
-    expect(insertMentionAt(full, mention, 4)).toEqual({ text: full, at: 4, length: 0, missing: 11 });
-    const room = "x".repeat(MAX_COMPOSER_CHARS - mention.length);
-    expect(insertMentionAt(room, mention, 0)).toEqual({ text: `${mention}${room}`, at: 0, length: mention.length });
+    const full = "x".repeat(MAX_MESSAGE_CHARS - 2);
+    expect(insertMentionAt(full, mention, 4, MAX_MESSAGE_CHARS)).toEqual({ text: full, at: 4, length: 0, missing: 11 });
+    const room = "x".repeat(MAX_MESSAGE_CHARS - mention.length);
+    expect(insertMentionAt(room, mention, 0, MAX_MESSAGE_CHARS)).toEqual({ text: `${mention}${room}`, at: 0, length: mention.length });
+  });
+
+  it("goes by the limit it is given (Settings), not the bridge's", () => {
+    const text = "x".repeat(995);
+    expect(insertMentionAt(text, mention, 0, 1_000)).toEqual({ text, at: 0, length: 0, missing: 7 });
+    expect(insertMentionAt(text, mention, 0, 1_007)).toEqual({ text: `${mention}${text}`, at: 0, length: mention.length });
   });
 });
 
@@ -399,7 +406,7 @@ describe("followPlace (#3216)", () => {
 describe("removeMention (#3216)", () => {
   const mention = imageMention("/tmp/1.png");
   const removed = (text: string, place: number) => {
-    const next = insertMentionAt(text, mention, place);
+    const next = insertMentionAt(text, mention, place, MAX_MESSAGE_CHARS);
     return removeMention(next.text, placedMention(next, mention)).text;
   };
 
@@ -417,8 +424,8 @@ describe("removeMention (#3216)", () => {
 
   it("keeps one space when taking both of its own would glue another placed path to a word", () => {
     const second = imageMention("/tmp/2.png");
-    const first = insertMentionAt("see", mention, 3);
-    const both = insertMentionAt(first.text, second, first.text.length);
+    const first = insertMentionAt("see", mention, 3, MAX_MESSAGE_CHARS);
+    const both = insertMentionAt(first.text, second, first.text.length, MAX_MESSAGE_CHARS);
     expect(both.text).toBe("see @/tmp/1.png @/tmp/2.png ");
     const kept = placedMention(both, second);
     expect(removeMention(both.text, placedMention(first, mention), [kept]).text).toBe("see @/tmp/2.png ");
@@ -429,7 +436,7 @@ describe("removeMention (#3216)", () => {
 
 describe("followMention (#3216)", () => {
   const mention = imageMention("/tmp/1.png");
-  const next = insertMentionAt("look at this", mention, 8);
+  const next = insertMentionAt("look at this", mention, 8, MAX_MESSAGE_CHARS);
   const placed = placedMention(next, mention);
 
   it("moves with text typed before it, stays for text typed after it, and stays whole", () => {
@@ -522,22 +529,25 @@ describe("composer presentation helpers", () => {
   });
 
   it("says the reconnecting sentence in the status content only once there is a draft", () => {
-    expect(composerStatusHint({ uploading: false, connected: false, text: "" })).toBe(null);
-    expect(composerStatusHint({ uploading: false, connected: false, text: " " })).toBe("offline");
-    expect(composerStatusHint({ uploading: false, connected: false, text: "draft" })).toBe("offline");
-    expect(composerStatusHint({ uploading: false, connected: true, text: "draft" })).toBe(null);
-    expect(composerStatusHint({ uploading: true, connected: true, text: "" })).toBe("uploading");
-    expect(composerStatusHint({ uploading: true, connected: false, text: "" })).toBe("uploading");
-    expect(composerStatusHint({ uploading: true, connected: false, text: "draft" })).toBe("offline");
+    expect(composerStatusHint({ uploading: false, connected: false, max: MAX_MESSAGE_CHARS, text: "" })).toBe(null);
+    expect(composerStatusHint({ uploading: false, connected: false, max: MAX_MESSAGE_CHARS, text: " " })).toBe("offline");
+    expect(composerStatusHint({ uploading: false, connected: false, max: MAX_MESSAGE_CHARS, text: "draft" })).toBe("offline");
+    expect(composerStatusHint({ uploading: false, connected: true, max: MAX_MESSAGE_CHARS, text: "draft" })).toBe(null);
+    expect(composerStatusHint({ uploading: true, connected: true, max: MAX_MESSAGE_CHARS, text: "" })).toBe("uploading");
+    expect(composerStatusHint({ uploading: true, connected: false, max: MAX_MESSAGE_CHARS, text: "" })).toBe("uploading");
+    expect(composerStatusHint({ uploading: true, connected: false, max: MAX_MESSAGE_CHARS, text: "draft" })).toBe("offline");
   });
 
   it("counts the characters left only near the limit, and puts a path with no room first", () => {
-    const near = "x".repeat(MAX_COMPOSER_CHARS - 200);
-    expect(composerStatusHint({ uploading: false, connected: true, text: "x".repeat(MAX_COMPOSER_CHARS - 201) })).toBe(null);
-    expect(composerStatusHint({ uploading: false, connected: true, text: near })).toBe("near-limit");
-    expect(composerStatusHint({ uploading: true, connected: true, text: near })).toBe("uploading");
-    expect(composerStatusHint({ uploading: true, connected: true, text: near, noRoom: true })).toBe("no-room");
-    expect(composerStatusHint({ uploading: false, connected: false, text: near, noRoom: true })).toBe("offline");
+    const near = "x".repeat(MAX_MESSAGE_CHARS - 200);
+    expect(composerStatusHint({ uploading: false, connected: true, max: MAX_MESSAGE_CHARS, text: "x".repeat(MAX_MESSAGE_CHARS - 201) })).toBe(null);
+    expect(composerStatusHint({ uploading: false, connected: true, max: MAX_MESSAGE_CHARS, text: near })).toBe("near-limit");
+    expect(composerStatusHint({ uploading: true, connected: true, max: MAX_MESSAGE_CHARS, text: near })).toBe("uploading");
+    expect(composerStatusHint({ uploading: true, connected: true, max: MAX_MESSAGE_CHARS, text: near, noRoom: true })).toBe("no-room");
+    expect(composerStatusHint({ uploading: false, connected: false, max: MAX_MESSAGE_CHARS, text: near, noRoom: true })).toBe("offline");
+    // a lower limit chosen in Settings: the count starts 200 characters before it
+    expect(composerStatusHint({ uploading: false, connected: true, max: 1_000, text: "x".repeat(799) })).toBe(null);
+    expect(composerStatusHint({ uploading: false, connected: true, max: 1_000, text: "x".repeat(800) })).toBe("near-limit");
   });
 
   it("removes the effort word before shortening the model", () => {

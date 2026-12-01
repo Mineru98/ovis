@@ -1,4 +1,4 @@
-import { withoutTrailingBreaks } from "../../shared/launch-rules.ts";
+import { MAX_MESSAGE_CHARS, withoutTrailingBreaks } from "../../shared/launch-rules.ts";
 import { stripVTControlCharacters } from "node:util";
 import type { HerdrPane } from "../../shared/protocol.ts";
 import { displayWidth, secretPrompt } from "../../shared/secret-prompt.ts";
@@ -197,14 +197,14 @@ export const pendingIdentity = (pane: HerdrPane): PendingIdentity => ({
 
 export const pendingText = (text: string): string => {
   const written = withoutTrailingBreaks(text);
-  const normalized = written.length > 2 * 20_000 ? written : written.replace(/\r\n?/g, "\n");
-  if (normalized.length > 20_000 || !normalized.trim() || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(normalized)) {
-    throw new HerdrError("invalid_submit_text", "A pending chat message must be nonempty text, at most 20000 characters, without terminal control characters");
+  const normalized = written.length > 2 * MAX_MESSAGE_CHARS ? written : written.replace(/\r\n?/g, "\n");
+  if (normalized.length > MAX_MESSAGE_CHARS || !normalized.trim() || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(normalized)) {
+    throw new HerdrError("invalid_submit_text", `A pending chat message must be nonempty text, at most ${MAX_MESSAGE_CHARS} characters, without terminal control characters`);
   }
   return normalized;
 };
 
-const MAX_CHAT_SUBMIT_CHARS = 20_000;
+const MAX_CHAT_SUBMIT_CHARS = MAX_MESSAGE_CHARS;
 const MAX_TYPED_SUBMIT_CHARS = 32_768;
 
 /**

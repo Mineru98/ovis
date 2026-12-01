@@ -9,6 +9,7 @@ import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
 import type { PullRequestCheck, PullRequestCheckState, PullRequestThread, PullRequestView } from "../../shared/pull-request.ts";
 import { blockIntoComposer } from "../lib/chatQuote.ts";
 import { useLocale, useT } from "../lib/i18n.ts";
+import { useSettings } from "../lib/settings.ts";
 import { useMachineApi, useMachineId } from "../lib/machineContext.tsx";
 import { skeletonRows } from "../lib/skeleton.ts";
 import { checkDraft, mergeBlockedWord, mergeLabel, pullRequestErrorMessage, threadDraft } from "../lib/pullRequest.ts";
@@ -36,6 +37,7 @@ const STATE_ICON: Record<PullRequestCheckState, typeof CircleCheck> = { pass: Ci
  */
 export function PullRequestPanel({ paneId, directory, machineName }: PullRequestPanelProps) {
   const t = useT();
+  const { settings } = useSettings();
   const locale = useLocale();
   const machineId = useMachineId();
   const { fetchPullRequest, fetchPullRequestLog, mergePullRequest } = useMachineApi();
@@ -64,11 +66,11 @@ export function PullRequestPanel({ paneId, directory, machineName }: PullRequest
     mark(key, "sending");
     let log = null;
     if (check.job_id !== null) log = await fetchPullRequestLog(target, check.job_id, new URL(view.url).host).catch(() => null);
-    const added = blockIntoComposer(paneKey, checkDraft(view, check, log));
+    const added = blockIntoComposer(paneKey, checkDraft(view, check, log), settings.composerMaxChars);
     mark(key, !added ? "too_long" : check.job_id !== null && log === null ? "added_without_log" : "added");
   };
   const sendThread = (view: PullRequestView, thread: PullRequestThread, key: string): void => {
-    mark(key, blockIntoComposer(paneKey, threadDraft(view, thread)) ? "added" : "too_long");
+    mark(key, blockIntoComposer(paneKey, threadDraft(view, thread), settings.composerMaxChars) ? "added" : "too_long");
   };
 
   const sentNote = (key: string) => {

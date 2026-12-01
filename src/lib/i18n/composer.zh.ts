@@ -20,6 +20,8 @@ export const COMPOSER_ZH: Record<string, string> = {
   "This PC is not updated: what you type goes to the terminal without checking that the prompt is still there.": "此电脑上的应用尚未更新：你输入的内容会直接发送到终端，不会确认提示是否还在。",
   "Only the first {count} of {total} files were taken.": "{total} 个文件中只取了前 {count} 个。",
   "Not sent: the page that started this agent left before it was ready. Send it now or discard it.": "未发送：启动此代理的页面在其就绪前已离开。请立即发送或丢弃。",
+  "Not sent: this message is too large to go through the relay, and only an agent can read it from a file. Your message stayed here.": "未发送：这条消息太大，无法通过中继发送，而只有代理能从文件读取它。消息仍留在这里。",
+  "Not sent: the message could not be stored as a file on the PC ({message}). Your message stayed here.": "未发送：无法将消息作为文件保存到 PC（{message}）。消息仍留在这里。",
   "Not sent: something was typed in the terminal while omp was starting. Check its input line there, then send this message.": "未发送：omp 启动期间终端里有输入。请先检查终端的输入行，再发送这条消息。",
   "Not sent: the agent started for this message has ended. Review the message before sending it.": "未发送：为这条消息启动的代理已结束。发送前请先检查消息。",
   "Not sent: the pane's terminal or agent session changed. Review the message before sending it again.": "未发送：窗格的终端或代理会话已更改。再次发送前请先检查消息。",

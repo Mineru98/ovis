@@ -9,6 +9,7 @@
  */
 
 import { withoutTrailingBreaks } from "../../shared/launch-rules.ts";
+import { LIMITS_V1 } from "../../shared/relay-mux.ts";
 import type { AgentStatus, CommandForm, ConversationTurn, SlashCommand } from "../../shared/protocol.ts";
 import { skillSyntax } from "../../shared/skill-syntax.ts";
 import { knownStatus, STATUS_WORD } from "./status.ts";
@@ -16,9 +17,6 @@ import { t, type Vars } from "./i18n.ts";
 import type { ActiveTrigger } from "./mentions.ts";
 import { AGENT_INPUT_DRAFT_MESSAGE, CLAUDE_FOLDED_DRAFT_MESSAGE, GROK_QUEUED_MESSAGE, GROK_SEND_UNCONFIRMED_MESSAGE, grokQueuedAhead, NO_AGENT_MESSAGE, submitNotTyped } from "../../shared/submit-outcome.ts";
 export { submitNotTyped } from "../../shared/submit-outcome.ts";
-
-/** This cap keeps one composer message inside a single WS frame. */
-export const MAX_COMPOSER_CHARS = 20_000;
 
 const PASTE_START = "\u001b[200~";
 const PASTE_END = "\u001b[201~";
@@ -165,11 +163,30 @@ export function submitNote(code: string, message: string, agent?: string | null)
   if (code === "first_message_unattended") return t("Not sent: the page that started this agent left before it was ready. Send it now or discard it.");
   if (code === "first_message_launch_ended") return t("Not sent: the agent started for this message has ended. Review the message before sending it.");
   if (code === "pending_target_changed") return t("Not sent: the pane's terminal or agent session changed. Review the message before sending it again.");
+  if (code === "relay_message_too_large") return t("Not sent: this message is too large to go through the relay, and only an agent can read it from a file. Your message stayed here.");
+  if (code === "upload_failed") return t("Not sent: the message could not be stored as a file on the PC ({message}). Your message stayed here.", { message });
   if (code === "typed_while_waiting") return t("Not sent: something was typed in the terminal while omp was starting. Check its input line there, then send this message.");
   if (code === "disconnected" || code === "timeout" || (code === "submit_changed" && message === GROK_SEND_UNCONFIRMED_MESSAGE)) {
     return t("Not confirmed: the pane did not confirm this message. Check the terminal before sending it again.");
   }
   return t("Not sent: {message}", { message });
+}
+
+/** room in a submit frame for everything but its text and payload: type, ids, pane, delivery and flags */
+const SUBMIT_FRAME_ROOM = 4 * 1024;
+
+/**
+ * Whether a submit frame carrying `text` and `payload` is too large for one WS message from this page to the PC
+ * over the relay (shared/relay-mux.ts LIMITS_V1: 1 MiB; only the PC may send larger ones). The frame carries the
+ * message twice, as JSON in UTF-8, so 200,000 characters of Korean or Chinese do not fit where as many of English do.
+ */
+export function tooLargeForRelay(text: string, payload: string): boolean {
+  return new TextEncoder().encode(JSON.stringify([text, payload])).length + SUBMIT_FRAME_ROOM > LIMITS_V1.max_ws_message_bytes;
+}
+
+/** the name of the text file a message too large for the relay goes in (useTerminalSends.ts) */
+export function messageFileName(at: number): string {
+  return `message-${new Date(at).toISOString().replace(/[:.]/g, "-")}.txt`;
 }
 
 /**
@@ -261,13 +278,14 @@ export function insertMentionAt(
   text: string,
   mention: string,
   place: number,
+  max: number,
 ): { text: string; at: number; length: number; missing?: number } {
   const at = mentionPlace(text, place);
   const before = text.slice(0, at);
   const after = text.slice(at);
   const body = /^\s/u.test(after) ? mention.trimEnd() : mention;
   const snippet = before.length > 0 && !/\s$/u.test(before) ? ` ${body}` : body;
-  const missing = text.length + snippet.length - MAX_COMPOSER_CHARS;
+  const missing = text.length + snippet.length - max;
   if (missing > 0) return { text, at, length: 0, missing };
   return { text: before + snippet + after, at, length: snippet.length };
 }
@@ -475,11 +493,11 @@ export function claudeMainAtRest(row: string | null, lines: readonly string[]): 
 
 export const COMPOSER_CHARS_WARNING = 200;
 
-export function composerStatusHint(state: { uploading: boolean; connected: boolean; text: string; noRoom?: boolean }): "uploading" | "offline" | "no-room" | "near-limit" | null {
+export function composerStatusHint(state: { uploading: boolean; connected: boolean; text: string; max: number; noRoom?: boolean }): "uploading" | "offline" | "no-room" | "near-limit" | null {
   if (!state.connected && state.text.length > 0) return "offline";
   if (state.noRoom) return "no-room";
   if (state.uploading) return "uploading";
-  return MAX_COMPOSER_CHARS - state.text.length <= COMPOSER_CHARS_WARNING ? "near-limit" : null;
+  return state.max - state.text.length <= COMPOSER_CHARS_WARNING ? "near-limit" : null;
 }
 
 export type ComposerModelDraw = "full" | "no-effort" | "out";

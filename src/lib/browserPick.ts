@@ -91,9 +91,9 @@ export function clearPendingComposerFiles(paneKey?: string): void {
  * Appends the picked element's description into `paneKey`'s composer draft and attaches its
  * cropped PNG screenshot to the composer's upload queue. Returns false if the draft has no room.
  */
-export function attachPickedElement(paneKey: string, picked: PickedBrowserElement): boolean {
+export function attachPickedElement(paneKey: string, picked: PickedBrowserElement, max: number): boolean {
   const block = pickedElementBlock(picked);
-  if (!blockIntoComposer(paneKey, block)) return false;
+  if (!blockIntoComposer(paneKey, block, max)) return false;
   if (picked.imageDataUrl !== null) {
     const file = dataUrlToPngFile(picked.imageDataUrl);
     if (file !== null) {

@@ -22,7 +22,6 @@ import { sidebarPinKey } from "../lib/sidebarPins.ts";
 import { learnTabLabel } from "../lib/tabLabels.ts";
 import { launchCapabilities, launchDefaults, modelSuggestions, savedPermission, withPermission } from "../lib/agentLaunchMode.ts";
 import { permissionOptions } from "./AgentsSettings.tsx";
-import { MAX_COMPOSER_CHARS } from "../lib/compose.ts";
 import { createRequest, dialogLaunch, firstMessageOutcome, startNewSession } from "../lib/newSession.ts";
 import { useMachineSessions } from "../lib/machineSessionContext.tsx";
 import { composerDrafts } from "../lib/composerDraft.ts";
@@ -126,13 +125,13 @@ function directoryBasename(value: string): string {
 
 const skillToken = (skill: SlashCommand): string => `${skill.trigger ?? "/"}${skill.name}`;
 
-export function insertToken(text: string, at: number, token: string): { text: string; caret: number } {
+export function insertToken(text: string, at: number, token: string, max: number): { text: string; caret: number } {
   const before = text.slice(0, at);
   const after = text.slice(at);
   const lead = before !== "" && !/\s$/.test(before) ? " " : "";
   const trail = after === "" || !/^\s/.test(after) ? " " : "";
   const head = `${before}${lead}${token}${trail}`;
-  return { text: `${head}${after}`.slice(0, MAX_COMPOSER_CHARS), caret: Math.min(head.length, MAX_COMPOSER_CHARS) };
+  return { text: `${head}${after}`.slice(0, max), caret: Math.min(head.length, max) };
 }
 
 export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPending, onCreated, machineName, prefill = null, onDraft, worktrees = [], onOpenPane, watching = false, groupKept }: NewSessionDialogProps) {
@@ -382,7 +381,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
   const insertSkill = (skill: SlashCommand): void => {
     const field = promptField.current;
     const at = field !== null && document.activeElement === field ? field.selectionEnd : prompt.length;
-    const next = insertToken(prompt, at, skillToken(skill));
+    const next = insertToken(prompt, at, skillToken(skill), settings.composerMaxChars);
     // committed now and the caret placed in the same task, as the composer's completions are: a
     // placement deferred to the next frame would land behind a key typed right after the tap
     flushSync(() => setPrompt(next.text));
@@ -622,7 +621,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
               className="input new-session-prompt"
               value={prompt}
               rows={3}
-              maxLength={MAX_COMPOSER_CHARS}
+              maxLength={settings.composerMaxChars}
               disabled={fieldsDisabled}
               placeholder={t("Optional")}
               aria-describedby="new-session-prompt-hint"

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { attachPickedElement, clearPendingComposerFiles, dataUrlToPngFile, elementSelector, onComposerFiles, pickedElementBlock } from "./browserPick.ts";
-import { MAX_COMPOSER_CHARS } from "./compose.ts";
+import { MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
 import { composerDraftKey, composerDrafts } from "./composerDraft.ts";
 import type { PickedBrowserElement } from "./desktopBrowser.ts";
 
@@ -66,7 +66,7 @@ describe("browserPick", () => {
     const received: File[] = [];
     const stop = onComposerFiles(paneKey, (files) => received.push(...files));
     try {
-      expect(attachPickedElement(paneKey, sample)).toBe(true);
+      expect(attachPickedElement(paneKey, sample, MAX_MESSAGE_CHARS)).toBe(true);
       expect(composerDrafts.read(key).text).toContain("Picked element on http://localhost:5173/checkout");
       expect(composerDrafts.isAgentOnly(key)).toBe(true);
       expect(received.length).toBe(1);
@@ -81,14 +81,14 @@ describe("browserPick", () => {
     const paneKey = "local:picker-queue-pane";
     const key = composerDraftKey(paneKey);
     composerDrafts.set(key, "", "replace");
-    expect(attachPickedElement(paneKey, sample)).toBe(true);
+    expect(attachPickedElement(paneKey, sample, MAX_MESSAGE_CHARS)).toBe(true);
     const drained: File[] = [];
     const stop = onComposerFiles(paneKey, (files) => drained.push(...files));
     stop();
     expect(drained.length).toBe(1);
 
-    composerDrafts.set(key, "x".repeat(MAX_COMPOSER_CHARS), "replace");
-    expect(attachPickedElement(paneKey, sample)).toBe(false);
+    composerDrafts.set(key, "x".repeat(MAX_MESSAGE_CHARS), "replace");
+    expect(attachPickedElement(paneKey, sample, MAX_MESSAGE_CHARS)).toBe(false);
     composerDrafts.set(key, "", "replace");
   });
 });

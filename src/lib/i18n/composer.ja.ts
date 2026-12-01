@@ -20,6 +20,8 @@ export const COMPOSER_JA: Record<string, string> = {
   "This PC is not updated: what you type goes to the terminal without checking that the prompt is still there.": "この PC のアプリは更新されていません。入力した内容は、プロンプトがまだあるか確認せずにターミナルへ送ります。",
   "Only the first {count} of {total} files were taken.": "{total} 個のファイルのうち先頭の {count} 個だけを受け取りました。",
   "Not sent: the page that started this agent left before it was ready. Send it now or discard it.": "未送信: このエージェントを起動したページが準備完了前に閉じられました。今すぐ送信するか破棄してください。",
+  "Not sent: this message is too large to go through the relay, and only an agent can read it from a file. Your message stayed here.": "送信していません: このメッセージはリレーで送るには大きすぎ、ファイルで受け取れるのはエージェントだけです。メッセージはここに残っています。",
+  "Not sent: the message could not be stored as a file on the PC ({message}). Your message stayed here.": "送信していません: メッセージを PC にファイルとして保存できませんでした（{message}）。メッセージはここに残っています。",
   "Not sent: something was typed in the terminal while omp was starting. Check its input line there, then send this message.": "未送信: omp の起動中にターミナルへ入力がありました。ターミナルの入力行を確認してから、このメッセージを送信してください。",
   "Not sent: the agent started for this message has ended. Review the message before sending it.": "未送信: このメッセージのために起動したエージェントは終了しました。送信する前にメッセージを確認してください。",
   "Not sent: the pane's terminal or agent session changed. Review the message before sending it again.": "未送信: ペインのターミナルまたはエージェントセッションが変わりました。再送信する前にメッセージを確認してください。",

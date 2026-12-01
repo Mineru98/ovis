@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { RepoDiffFilePatch } from "../../shared/protocol.ts";
-import { MAX_COMPOSER_CHARS } from "./compose.ts";
+import { MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
 import { codeFence, diffNoteQuote, lineAtRow, noteBlock, noteOverflows, patchIdentity, capturedComparison, type DiffNoteCapture } from "./diffLineNotes.ts";
 import { messageWithComments } from "./replyComments.ts";
 import { diffFindLines } from "./repoDiffFind.ts";
@@ -125,11 +125,13 @@ describe("diff line notes", () => {
 
   it("refuses a note that would take the next message past the composer's limit", () => {
     const waiting = [{ id: "a", quote: "q", comment: "c" }];
-    expect(noteOverflows(waiting, "Go ahead", "quote", "note")).toBe(false);
-    const draft = "x".repeat(MAX_COMPOSER_CHARS - messageWithComments([...waiting, { id: "", quote: "quote", comment: "note" }], "").length - 2);
-    expect(noteOverflows(waiting, draft, "quote", "note")).toBe(false);
-    expect(noteOverflows(waiting, `${draft}xyz`, "quote", "note")).toBe(true);
-    expect(noteOverflows([...waiting, { id: "big", quote: "q", comment: "z".repeat(MAX_COMPOSER_CHARS) }], "Go ahead", "quote", "note", new Set(["big"]))).toBe(false);
+    expect(noteOverflows(waiting, "Go ahead", "quote", "note", MAX_MESSAGE_CHARS)).toBe(false);
+    const draft = "x".repeat(MAX_MESSAGE_CHARS - messageWithComments([...waiting, { id: "", quote: "quote", comment: "note" }], "").length - 2);
+    expect(noteOverflows(waiting, draft, "quote", "note", MAX_MESSAGE_CHARS)).toBe(false);
+    expect(noteOverflows(waiting, `${draft}xyz`, "quote", "note", MAX_MESSAGE_CHARS)).toBe(true);
+    expect(noteOverflows([...waiting, { id: "big", quote: "q", comment: "z".repeat(MAX_MESSAGE_CHARS) }], "Go ahead", "quote", "note", MAX_MESSAGE_CHARS, new Set(["big"]))).toBe(false);
+    // a lower limit chosen in Settings is the one a note is held to
+    expect(noteOverflows(waiting, "x".repeat(1_000), "quote", "note", 1_000)).toBe(true);
   });
 
   it("says why a pane cannot take a note: none, gone, a watching device, or no agent in it", () => {

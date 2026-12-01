@@ -3,7 +3,8 @@ import type { HerdrSocket, SubmitDelivery, SubmitResult } from "./ws.ts";
 import type { MachineSession } from "./machineSession.ts";
 import { EMPTY_DRAFT } from "./draft.ts";
 import { keyboardControl } from "./keyboardControl.ts";
-import { composerMessage, composerPayload, insertNote, submitNote, submitNotTyped } from "./compose.ts";
+import { composerMessage, composerPayload, imageMention, insertNote, messageFileName, submitNote, submitNotTyped, tooLargeForRelay } from "./compose.ts";
+import { getTransport } from "./transport.ts";
 import { afterSend, afterSettled, greetingMemory, rememberGreeting } from "./greeting.ts";
 import { hasModifiers, terminalChord, type StickyModifiers } from "./keys.ts";
 import type { InputRowState } from "./inputRow.ts";
@@ -41,6 +42,8 @@ export interface TerminalSendsDeps {
   consumeModifiers: () => void;
   onChatSuggestion: (pane: string, value: string | null) => void;
   onImmediateSubmit: () => void;
+  /** a message too large for the relay went to the agent as a file: the pane says so */
+  onSentAsFile: () => void;
   paneId: string | null;
   paneRef: RefObject<string | null>;
   pendingEpochRef: RefObject<number>;
@@ -62,11 +65,16 @@ export interface TerminalSendsDeps {
   tRef: RefObject<Translate>;
   termRef: RefObject<GhosttyTerminal | null>;
   updateSettings: (patch: Partial<Settings>) => void;
+  /** stores a file next to the pane and answers its path (the composer's own attachments) */
+  uploadFileRef: RefObject<(paneId: string, file: Blob) => Promise<string>>;
 }
 
+/** a message too large for the relay, to a pane with no agent to read it from a file */
+export const RELAY_TOO_LARGE: SubmitResult = { ok: false, code: "relay_message_too_large", message: "This message is too large to send through the relay, and only an agent can take it as a file." };
+
 export function useTerminalSends(deps: TerminalSendsDeps) {
-  const { onImmediateSubmit } = deps;
-  const { activeRef, agent, cancelTouchRef, chatView, coarse, composingRef, directTyping, draft, draftHeldForRef, heldRef, hostRef, inputLine, inputRowNow, keyboardHeld, keyboardOwnerRef, keyboardToggleFocusRef, knownOutcomes, lineComposingRef, lineFocus, machineId, modifiersRef, consumeModifiers, onChatSuggestion, paneId, paneRef, pendingEpochRef, pendingSubmissionsRef, reassertIfStaleRef, redrawGreeting, releaseRef, secretRef, sessionRef, setChatRefresh, setChatSent, setChatUnsent, setDraft, showSentCommand, socketRef, stillOpenNote, stillOpenRef, submitRetention, tRef, termRef, updateSettings } = deps;
+  const { onImmediateSubmit, onSentAsFile } = deps;
+  const { activeRef, agent, cancelTouchRef, chatView, coarse, composingRef, directTyping, draft, draftHeldForRef, heldRef, hostRef, inputLine, inputRowNow, keyboardHeld, keyboardOwnerRef, keyboardToggleFocusRef, knownOutcomes, lineComposingRef, lineFocus, machineId, modifiersRef, consumeModifiers, onChatSuggestion, paneId, paneRef, pendingEpochRef, pendingSubmissionsRef, reassertIfStaleRef, redrawGreeting, releaseRef, secretRef, sessionRef, setChatRefresh, setChatSent, setChatUnsent, setDraft, showSentCommand, socketRef, stillOpenNote, stillOpenRef, submitRetention, tRef, termRef, updateSettings, uploadFileRef } = deps;
   const sendDraft = useCallback(() => {
     const socket = socketRef.current;
     const pane = paneRef.current;
@@ -85,7 +93,7 @@ export function useTerminalSends(deps: TerminalSendsDeps) {
   // must not turn a one-letter message into a control key. Offline it sends nothing and
   // keeps its text (never-queue); a message the server could not deliver keeps it too,
   // with the reason. Bracketed-paste wrapping follows the pane program's mode.
-  const submitComposerMessage = useCallback((text: string, delivery: SubmitDelivery = "immediate", clearDraft?: string, sendAnyway = false, resendId?: string, generation?: number, agentOnly = false, holdOnly = false, commandKey?: string): Promise<SubmitResult> | null => {
+  const submitComposerMessage = useCallback(function submit(text: string, delivery: SubmitDelivery = "immediate", clearDraft?: string, sendAnyway = false, resendId?: string, generation?: number, agentOnly = false, holdOnly = false, commandKey?: string): Promise<SubmitResult> | null {
     const term = termRef.current;
     const socket = socketRef.current;
     const session = sessionRef.current;
@@ -93,8 +101,24 @@ export function useTerminalSends(deps: TerminalSendsDeps) {
     if (!term || !socket || !session || pane === null || secretRef.current !== null || heldRef.current) return null;
     // its Enter would run the pty's line without the start a held draft keeps
     if (draftHeldForRef.current === pane) return Promise.resolve({ ok: false, code: "held_input", message: "send or discard the held input first" });
+    const message = composerMessage(text);
+    const payload = composerPayload(text, term.modes.bracketedPasteMode);
+    // over the relay one frame from this page holds 1 MiB: a longer message is stored next to the pane as a text
+    // file, and its path goes to the agent instead, to an agent alone (a shell would run the path)
+    if (getTransport().kind === "relay" && tooLargeForRelay(message, payload)) {
+      if (agent === null) return Promise.resolve(RELAY_TOO_LARGE);
+      const file = new File([message], messageFileName(Date.now()), { type: "text/plain" });
+      const uploadEpoch = session.epoch;
+      return uploadFileRef.current(pane, file).then((path) => {
+        // the page may have left the pane, or reconnected, while the file went up: its path is not sent then
+        if (paneRef.current !== pane || socketRef.current !== socket || sessionRef.current !== session || session.epoch !== uploadEpoch) return { ok: false, code: "not_transmitted", message: "the pane changed or the connection restarted before this message was sent" };
+        const sent = submit(imageMention(path).trimEnd(), delivery, clearDraft, sendAnyway, resendId, generation, true, holdOnly, commandKey);
+        if (sent === null) return { ok: false, code: "not_transmitted", message: "the connection dropped before this message was sent" };
+        return sent.then((result) => { if (result.ok) onSentAsFile(); return result; });
+      }, (error: unknown): SubmitResult => ({ ok: false, code: "upload_failed", message: error instanceof Error ? error.message : String(error) }));
+    }
     const epoch = session.epoch;
-    const sent = socket.submit(pane, composerMessage(text), composerPayload(text, term.modes.bracketedPasteMode), false, delivery, clearDraft, sendAnyway, resendId, generation, agentOnly, holdOnly, commandKey,
+    const sent = socket.submit(pane, message, payload, false, delivery, clearDraft, sendAnyway, resendId, generation, agentOnly, holdOnly, commandKey,
       delivery === "immediate" && !holdOnly ? () => {
         if (paneRef.current === pane && socketRef.current === socket && sessionRef.current?.epoch === epoch) onImmediateSubmit();
       } : undefined);
@@ -134,7 +158,7 @@ export function useTerminalSends(deps: TerminalSendsDeps) {
       releaseSubmit?.();
       if (paneRef.current === pane && socketRef.current === socket && pendingEpochRef.current === epoch) releaseRef.current();
     });
-  }, [onChatSuggestion, onImmediateSubmit, machineId, submitRetention]);
+  }, [agent, onChatSuggestion, onImmediateSubmit, onSentAsFile, machineId, submitRetention]);
 
   const sendComposerText = useCallback((text: string, delivery: "queue" | "immediate" = "immediate"): false | Promise<true | string> => {
     const pane = paneRef.current;

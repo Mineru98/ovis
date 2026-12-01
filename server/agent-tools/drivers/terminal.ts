@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { HARNESS_LIMITS, answer, isRecord, refuse } from "../../../shared/harness-tool.ts";
 import { meetsMinVersion, parseVersion } from "../../../shared/agent-catalog.ts";
-import { MAX_FIRST_MESSAGE_CHARS, hasNoControlCharacters } from "../../../shared/launch-rules.ts";
+import { MAX_PROMPT_ARGUMENT_CHARS, hasNoControlCharacters } from "../../../shared/launch-rules.ts";
 import type { SessionRef, SessionState, TerminalWire } from "../../../shared/harness-contract.generated.ts";
 import { modeHeld, terminalWire } from "../../../shared/agent-descriptions.ts";
 import { childTier } from "../harnesses.ts";
@@ -39,7 +39,7 @@ export const FAP_RUN_LABEL = "ovis.fap-run";
 function personWire(kind: string): TerminalWire {
   const wire = terminalWire(kind);
   return { wire: "terminal", launch: wire?.launch ?? { binary: kind, mode_args: [] }, mode: {}, transcript: wire?.transcript ?? null, turn_end: wire?.turn_end ?? ["terminal"],
-    input: { refuse_prefixes: [], max_chars: wire?.input.max_chars ?? MAX_FIRST_MESSAGE_CHARS, box: wire?.input.box ?? (kind === "claude" ? "claude" : "agent"), ...(wire?.input.multiline && { multiline: wire.input.multiline }) },
+    input: { refuse_prefixes: [], max_chars: wire?.input.max_chars ?? MAX_PROMPT_ARGUMENT_CHARS, box: wire?.input.box ?? (kind === "claude" ? "claude" : "agent"), ...(wire?.input.multiline && { multiline: wire.input.multiline }) },
     interrupt: { only_when: "working" }, tested: wire?.tested ?? { agent: { from: "0.0.0", below: "0.0.0" } } };
 }
 /**
@@ -198,7 +198,7 @@ export const SEND_GUARDS: readonly Guard<SendCheck>[] = [
   // several lines only where the agent's tested versions turn bracketed paste on, so hc pastes them as one message
   // (FAP design 3.4 step 4); a line break there is LF, and every other control character is refused everywhere
   { id: "one_line", stage: "before", check: c => { const body = c.multiline ? c.task.replaceAll("\n", " ") : c.task;
-    return !hasNoControlCharacters(body) || /[\r\n]/.test(body) || c.task.length > Math.min(MAX_FIRST_MESSAGE_CHARS, c.agent.input.max_chars)
+    return !hasNoControlCharacters(body) || /[\r\n]/.test(body) || c.task.length > Math.min(MAX_PROMPT_ARGUMENT_CHARS, c.agent.input.max_chars)
       ? refuse("bad_request", (c.multiline ? "A task for this agent is at most 20000 characters with no control characters but line breaks."
         : "A terminal task is one line of at most 20000 characters with no control characters.") + (c.given !== undefined && c.given !== c.task ? " The thread's json_schema line counts toward it." : "")) : null; } },
   { id: "key_reused", stage: "before", check: c => c.duplicate?.term && ![c.task, c.given, c.given !== undefined && c.row.schema ? schemaPrompt(c.given, c.row.schema) : undefined].includes(c.duplicate.term.text) ? refuse("bad_request", "This key was used for another task.") : null },

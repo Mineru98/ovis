@@ -1,4 +1,4 @@
-import { hasNoControlCharacters, CLAUDE_EFFORTS, CLAUDE_ULTRACODE_SETTINGS, CODEX_EFFORTS, DSH_EFFORTS, MODEL_NAME } from "../../shared/launch-rules.ts";
+import { hasNoControlCharacters, CLAUDE_EFFORTS, CLAUDE_ULTRACODE_SETTINGS, CODEX_EFFORTS, DSH_EFFORTS, MAX_PROMPT_ARGUMENT_CHARS, MODEL_NAME } from "../../shared/launch-rules.ts";
 
 export { CLAUDE_EFFORTS, CODEX_EFFORTS };
 
@@ -174,7 +174,8 @@ export function launchChoiceFault(kind: string, choices: LaunchChoices): "model"
 export function firstPromptDelivery(kind: string, prompt: string | undefined): "positional" | "pending" | null {
   const text = prompt?.trim() ?? "";
   if (text === "" || kind === "") return null;
-  return launchCapabilities(kind).positionalPrompt && hasNoControlCharacters(text) ? "positional" : "pending";
+  // a prompt longer than one launch argument may hold waits as a first message instead
+  return launchCapabilities(kind).positionalPrompt && hasNoControlCharacters(text) && text.length <= MAX_PROMPT_ARGUMENT_CHARS ? "positional" : "pending";
 }
 
 export interface LaunchDefaultSettings {

@@ -196,15 +196,15 @@ export function ReplyCommentAction({ scroller, storageKey, paneKey }: { scroller
   };
   const quote = useCallback((placed: Placed) => {
     pressing.current = false;
-    if (paneKey === null || !quoteFits(composerDrafts.read(composerDraftKey(paneKey)).text, placed.quote)) return;
+    if (paneKey === null || !quoteFits(composerDrafts.read(composerDraftKey(paneKey)).text, placed.quote, settings.composerMaxChars)) return;
     setOffer(null);
     // cleared before the composer takes the keyboard: clearing after would take its caret too
     getSelection()?.removeAllRanges();
-    quoteIntoComposer(paneKey, placed.quote);
-  }, [paneKey]);
+    quoteIntoComposer(paneKey, placed.quote, settings.composerMaxChars);
+  }, [paneKey, settings.composerMaxChars]);
   const draft = useSyncExternalStore(composerDrafts.subscribe, () => paneKey === null ? "" : composerDrafts.read(composerDraftKey(paneKey)).text);
   // a secret prompt stands in the composer's place (paneKey null): Comment alone, which waits for the next message
-  const fits = offer !== null && paneKey !== null && quoteFits(draft, offer.quote);
+  const fits = offer !== null && paneKey !== null && quoteFits(draft, offer.quote, settings.composerMaxChars);
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || isRecordingShortcut() || modalOpenBesides(null)
