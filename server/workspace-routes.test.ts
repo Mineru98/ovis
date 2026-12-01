@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:te
 import type { PendingMessage, ServerMessage } from "../shared/protocol.ts";
 import { MAX_INVENTORY_WORKSPACES } from "../shared/workspace-lifecycle.ts";
 import * as agentLaunchModule from "./agent-launch.ts";
+import { readCustomCommandSetting } from "./custom-command.ts";
 import * as directories from "./directories.ts";
 import * as herdr from "./herdr/client.ts";
 import { handleWorkspaceRequest, INVENTORY_BUDGET_MS, MAX_ENV_BYTES, MAX_ENV_VARS } from "./workspace-routes.ts";
@@ -189,5 +190,56 @@ describe("a folder a workspace route is given", () => {
       expect(((await response!.json()) as { error: { code: string } }).error.code, directory).toBe("invalid_cwd");
       expect(expanded.mock.calls.at(-1), directory).toEqual([asked, ["/work/repo"]]);
     }
+  });
+});
+
+describe("a create request's custom command", () => {
+  const saved = [
+    { id: "wrapped", label: "Claude via proxy", command: "ANTHROPIC_BASE_URL=http://localhost:4000 claude --foo" },
+    { id: "blank", label: "No command", command: "  " },
+  ];
+  let typed: string[];
+  beforeEach(() => {
+    typed = [];
+    readCustomCommandSetting(() => saved);
+    spyOn(herdr, "paneSendText").mockImplementation(async (paneId, text) => { typed.push(`${paneId} text ${text}`); });
+    spyOn(herdr, "paneSendKeys").mockImplementation(async (paneId, keys) => { typed.push(`${paneId} keys ${keys.join("+")}`); });
+  });
+  afterEach(() => readCustomCommandSetting(() => undefined));
+
+  it.each(["/api/workspace/create", "/api/tab/create"])("%s types the saved line into the new shell and presses Enter, without an agent launch", async (path) => {
+    const response = await post(path, { ...(path === "/api/tab/create" ? { workspace_id: "w1" } : {}), command_id: "wrapped" });
+    expect(response.status).toBe(200);
+    const pane = path === "/api/tab/create" ? "w1:p1" : "w2:p1";
+    expect(typed).toEqual([`${pane} text ANTHROPIC_BASE_URL=http://localhost:4000 claude --foo`, `${pane} keys Enter`]);
+    expect(await response.json()).toEqual({ workspace_id: path === "/api/tab/create" ? "w1" : "w2", pane_id: pane, agent_started: false });
+    expect(calls).not.toContain("launch");
+  });
+
+  it("answers the failure in the body and keeps the tab it made", async () => {
+    spyOn(herdr, "paneSendText").mockRejectedValue(new herdr.HerdrError("pane_not_found", "no such pane"));
+    const response = await post("/api/workspace/create", { command_id: "wrapped" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ pane_id: "w2:p1", agent_started: false, error: { code: "pane_not_found" } });
+    expect(calls).toContain("session-changed");
+  });
+
+  it.each([
+    ["an id the list does not have", { command_id: "gone" }],
+    ["a command with no line", { command_id: "blank" }],
+    ["something that is no id", { command_id: "../x" }],
+    ["an id with an agent", { command_id: "wrapped", agent: { kind: "claude" } }],
+  ])("refuses %s with 400 before a workspace is made", async (_, body) => {
+    const response = await post("/api/workspace/create", body);
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe("invalid_command");
+    expect(calls).not.toContain("workspace.create");
+    expect(typed).toEqual([]);
+  });
+
+  it("opens a plain shell for a null id", async () => {
+    const response = await post("/api/workspace/create", { command_id: null });
+    expect(response.status).toBe(200);
+    expect(typed).toEqual([]);
   });
 });

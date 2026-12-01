@@ -14,6 +14,8 @@ import { currentSidebarPins, loadSharedPins, saveSharedPins, setSidebarPins, sub
 import { attachmentTabLabel, currentTabLabels, setTabLabels, subscribeTabLabels } from "./tabLabels.ts";
 import { userErrorMessage, type UserError } from "./userError.ts";
 
+const isStringList = (list: unknown): list is readonly string[] => Array.isArray(list) && list.every((item) => typeof item === "string");
+
 const SEND_AFTER_MS = 600;
 const RETRY_MS = 5_000;
 const PAUSE_AFTER = 3;
@@ -139,7 +141,8 @@ export function takePreferences(base: Baseline, local: Local, remote: SharedPref
     const overtaken = refused !== null && key in refused.settings && same(local.settings[key], refused.settings[key]) && !same(value, base.settings[key]);
     settings[key] = value;
     if (force || !edited || overtaken) patch[key] = value;
-    else if (Array.isArray(reference) && Array.isArray(mine) && Array.isArray(value)) {
+    // a list of strings merges item by item; a list of objects (customCommands) is one value, as a scalar is
+    else if (isStringList(reference) && isStringList(mine) && isStringList(value)) {
       const merged = rebasePreferenceList(reference, mine, value);
       if (!same(merged, mine)) patch[key] = merged;
     } else if (PER_AGENT_KEYS.has(key) && isRecord(reference) && isRecord(mine) && isRecord(value)) {

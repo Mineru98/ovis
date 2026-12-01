@@ -25,6 +25,17 @@ describe("preferences sync", () => {
     expect(preferencesChange(taken.base, local({ ...mine, ...taken.patch }, []))?.settings).toEqual({ agentPermissions: { grok: "plan" } });
   });
 
+  it("takes the custom commands as one value: the server's list whole, and an unsent edit here over a newer list", () => {
+    const entry = (id: string, label: string) => ({ id, label, command: `${id} --go` });
+    const before: Settings = { ...DEFAULT_SETTINGS, customCommands: [entry("a", "A")] };
+    const remote = { revision: 2, settings: { customCommands: [entry("a", "A"), entry("b", "B")] } };
+    expect(takePreferences(base(before, null), local(before, []), remote, null).patch.customCommands).toEqual(remote.settings.customCommands);
+    const mine: Settings = { ...before, customCommands: [entry("a", "A2")] };
+    const kept = takePreferences(base(before, null), local(mine, []), remote, null);
+    expect(kept.patch.customCommands).toBeUndefined();
+    expect(preferencesChange(kept.base, local(mine, []))?.settings).toEqual({ customCommands: mine.customCommands });
+  });
+
   it("sends the tab labels learned and dropped here, key by key", () => {
     const known: Baseline = { ...base(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server" } };
     expect(preferencesChange(known, { ...local(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server", "w1:p2|t2": "Learned" } })).toEqual({ settings: {}, tab_labels: { "w1:p2|t2": "Learned" } });
