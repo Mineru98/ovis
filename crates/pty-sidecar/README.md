@@ -18,7 +18,7 @@ up to 15 s.
 
 ## Where it comes from
 
-On Linux and macOS this host is the default. Each release ships it (`.github/workflows/pty-sidecar.yml`),
+On Linux and macOS this host is the default. Each release ships it,
 and the plugin's build, each update installed from the app and `install.sh` put the binary for the
 PC in `bin/ovis-pty-sidecar` beside the server, checked against the release's SHA-256
 (`scripts/pty-sidecar.ts`). Without that binary, the server takes a local build:

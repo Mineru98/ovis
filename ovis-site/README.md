@@ -39,8 +39,7 @@ A push to `main` that touches `ovis-site/` deploys the site, and a pull request 
 preview address. Cloudflare serves `404.html` for a missing page and `/privacy` at `/privacy/`.
 
 `_worker.js` is a Pages Function in advanced mode: `_routes.json` sends only `/demo` and `/demo/*`
-to it, and it fetches those from the demo built into GitHub Pages (`https://herdrweb.dev/demo/`,
-`.github/workflows/pages.yml`), so the demo opens at `ovis.sh/demo/` instead of redirecting to the
+to it, and it fetches those from the demo built into GitHub Pages (`https://herdrweb.dev/demo/`), so the demo opens at `ovis.sh/demo/` instead of redirecting to the
 old domain. Every other path is a static file, with `_redirects` and `_headers` applied as before.
 A preview deploy serves it too, so a pull request can check `/demo/` on its preview address.
 
@@ -115,4 +114,4 @@ A preview deploy serves it too, so a pull request can check `/demo/` on its prev
 - `assets/og-icon.png` is the link preview every page names (1200×630 PNG: the app icon, large, above
   the name, like an app's store page, so it still reads at a phone's card size). Remake it when the hero or the screenshots change.
 - The Geist font in `assets/fonts/` is under the SIL Open Font License (`assets/fonts/LICENSE`).
-- The icon and logo are the app's (`app/assets/`, `app/web/ovis-logo.png`).
+- The icon and logo are the app's (`app/assets/`).

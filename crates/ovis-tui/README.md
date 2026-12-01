@@ -25,8 +25,7 @@ cargo test --workspace
 (cd upstream && cargo test -p hc-tui)   # the patches' own tests
 ```
 
-The build needs Zig 0.16 for hc-tui's Ghostty library. CI runs the same on a pull request that
-touches the crate (`.github/workflows/ovis-tui.yml`).
+The build needs Zig 0.16 for hc-tui's Ghostty library.
 
 ## Release packaging (not done yet)
 

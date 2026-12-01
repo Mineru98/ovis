@@ -3,7 +3,7 @@
 The Cloudflare Worker that carries the PC's alerts to the Ovis phone app, at `push.ovis.sh`.
 The app's web view gets no Web Push, so the relay stands in for a browser's push service: to the
 PC's `server/push.ts` it is one more Web Push endpoint, and it hands each push to Apple's push
-service (APNs) for the iOS app, or to Firebase Cloud Messaging (FCM) for the Android app. Why and how it fits the app: [docs/native-app.md](../docs/native-app.md#notifications).
+service (APNs) for the iOS app, or to Firebase Cloud Messaging (FCM) for the Android app.
 
 Pushes are end-to-end encrypted. The PC encrypts each alert for keys the app made and keeps in
 its keychain (RFC 8291), and the relay forwards the ciphertext as it came; it never holds a key
@@ -106,7 +106,7 @@ request log keeps the address either.
 The relay needs the `ovis.sh` zone on the Cloudflare account it deploys to (the route in
 `wrangler.toml` makes `push.ovis.sh` a custom domain of the Worker), and an APNs auth key
 (a `.p8` file) from the Apple developer account that owns `sh.ovis.app`; for Android, a service
-account key of the app's Firebase project ([app/android/ovis-push](../app/android/ovis-push/README.md)).
+account key of the app's Firebase project.
 Create the database and apply the schema once:
 
 ```sh
