@@ -74,7 +74,7 @@ What keeps that in check:
 
 - Only the Release workflow deploys it, from a release tag, never from a branch or a laptop. Each
   GitHub release carries that build as `dist-shell.tar.gz` with its SHA-256, so anyone can compare
-  what `app.ovis.sh` serves with what the tag builds ([Releasing](development.md#releasing)). Your
+  what `app.ovis.sh` serves with what the tag builds. Your
   browser doesn't make that comparison for you.
 - The app's own pages run scripts from `app.ovis.sh` only. Their Content-Security-Policy is the one
   the PC's own server sends, with only the relay's `wss:` connections, the account service (`https://account.ovis.sh`) and
@@ -1180,7 +1180,7 @@ can be apart.
   by hand.
 - **Newer PC.** A PC newer than the app means the app's cached copy is out of date: the app checks
   for a newer version of itself and reloads, once. The phone app's own copy of the client
-  ([native-app.md](native-app.md#the-app-carries-its-client)) never reloads: it opens the PC as it is.
+  never reloads: it opens the PC as it is.
 - **Oldest client.** `WELCOME`'s `min_supported_client` is the oldest client the PC supports,
   `MIN_SUPPORTED_CLIENT_VERSION` in [`server/relay/client-floor.ts`](../server/relay/client-floor.ts),
   now 0.4.20, on the relay and the direct carrier alike. The phone app's own copy below it stops at
@@ -1298,7 +1298,7 @@ is always up.
   Logs are off and the relay stores only its usage counters
   ([relay/README.md](../relay/README.md#usage-counters)).
 - **`app.ovis.sh`** is a Cloudflare Pages project. The Release workflow deploys it from each release
-  tag, and [Releasing](development.md#releasing) has its one-time setup. A build of main can be
+  tag. A build of main can be
   deployed by hand to `preview.ovis-app.pages.dev` to try before a release; it never changes `app.ovis.sh`.
 - To report abuse that goes through `relay.ovis.sh`, see [SECURITY.md](../SECURITY.md#the-ovis-relay).
 
@@ -1383,7 +1383,7 @@ places. A phone that can reach one of them opens
 it there instead of through `relay.ovis.sh`. A phone's app tries its direct carriers at once and opens
 the relay beside them when none is up within 300 ms; a PC added through the relay tries the same
 network, then Tailscale, within 1.5 s, then the relay (below). The iOS and Android apps open it through their OvisDirect
-plugin ([native-app.md](native-app.md#direct-on-the-same-network)); a browser stays on the relay.
+plugin; a browser stays on the relay.
 
 - **Same channel, same trust.** The listener speaks to a phone what the relay does (`/v1/ws`, an
   `assigned` frame, then the phone's Noise records) and hands the socket to the same session a

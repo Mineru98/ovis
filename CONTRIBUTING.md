@@ -14,7 +14,7 @@ or UI concept for a narrow case, is likely to be declined: every one stays for g
 and tested on every release.
 
 Everything a PR is checked against is in this repository: this file, the
-[review rules](.github/REVIEW.md), the [development guide](docs/development.md),
+the [development guide](docs/development.md),
 [DESIGN.md](DESIGN.md) and the `AGENTS.md` files ([root](AGENTS.md), [server](server/AGENTS.md),
 [src](src/AGENTS.md)), which hold the invariants that people and coding agents both follow.
 Contributions are accepted under the repository's [MIT license](LICENSE): opening a PR licenses
@@ -28,9 +28,7 @@ another project, with its license.
   the Rust PTY host (`cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml`, or
   `bun scripts/pty-sidecar.ts install` on a release tag), and the tests need it: `test:unit` and
   `test:integration` install the release's for an unchanged crate when none runs, else stop and say how
-  to build one. CI builds it and
-  runs Bun 1.4.4, Node 22 (some test fixtures are Node programs) and herdr 0.9.3, all pinned in
-  [.github/actions/setup-ci/action.yml](.github/actions/setup-ci/action.yml).
+  to build one.
 
 ```bash
 git clone https://github.com/devswha/ovis.git
@@ -54,9 +52,8 @@ Neither command updates itself; only `bun run start` and the plugin run the upda
   a PR: keep each as its own commit, in the order they depend on each other, and say in the
   description what needs what. PRs are squash merged, so the PR title becomes the commit:
   `type(scope): summary`, for example `fix(chat): keep the finished turn finished after Send`.
-  The merge adds `(#N)`. The PR title check (`.github/workflows/pr-title.yml`) checks the title
-  again whenever it is edited.
-- Fill in the [PR template](.github/pull_request_template.md): what changed and how you checked it.
+  The merge adds `(#N)`.
+- Say in the PR description what changed and how you checked it.
 - CI on a fork's PR waits until a maintainer approves the run. That approval is not a review.
 
 ## Checks
@@ -181,6 +178,5 @@ the context does not make it clear. The dialog that makes a workspace is
 
 ## Releases
 
-Maintainers only: see [development](docs/development.md#releasing). App releases are cut by the
-Release workflow; never push a `vX.Y.Z` tag by hand, since installed updaters act on tags alone.
+Maintainers only: never push a `vX.Y.Z` tag by hand, since installed updaters act on tags alone.
 Remote-PC runtime bundles are published with a `remote-vN` tag, and an app release requires the matching one.

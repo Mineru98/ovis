@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
-import { writeSaved } from "../app/electron/src/children.ts";
 import { processStartSync } from "../shared/desktop-process.ts";
 import { recordDesktopListener } from "../server/desktop-listener.ts";
 import { ENTRIES } from "../server/entries.ts";
@@ -15,6 +14,13 @@ import { importClosure, read } from "./source-scan.ts";
 import { answersWithin, callerEnv, launchBareTui, launchTui, readLine, screenStart, shellEnv, systemParts, tuiEnv, WINDOWS_MESSAGE, type LaunchParts, type Probe } from "./plugin-tui.ts";
 
 const ROOT = join(import.meta.dir, "..");
+
+// What the desktop app's writeSaved did: the saved record lands whole or not at all.
+function writeSaved(path: string, saved: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(`${path}.tmp`, JSON.stringify(saved));
+  renameSync(`${path}.tmp`, path);
+}
 let scratch: string;
 
 beforeEach(() => {

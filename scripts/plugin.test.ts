@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { spawn } from "node:child_process";
 import { watch } from "node:fs";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { platform, tmpdir, uptime } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 
@@ -17,11 +17,17 @@ import { trustRefusal } from "../server/herdr-core/discovery.ts";
 import { profileGroups } from "../server/herdr-discovery.ts";
 import { decodeOffer, encodeOffer } from "../shared/relay-offer.ts";
 import { newInvite } from "../shared/pc-invite.ts";
-import { writeSaved } from "../app/electron/src/children.ts";
 import { processStartSync } from "../shared/desktop-process.ts";
 import { recordDesktopListener } from "../server/desktop-listener.ts";
 
 const ROOT = join(import.meta.dir, "..");
+
+// What the desktop app's writeSaved did: the saved record lands whole or not at all.
+function writeSaved(path: string, saved: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(`${path}.tmp`, JSON.stringify(saved));
+  renameSync(`${path}.tmp`, path);
+}
 let scratch: string;
 let configDir: string;
 

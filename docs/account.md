@@ -1793,7 +1793,7 @@ The service rings the account's other subscribed devices when a PC joins the dir
 `{ "pane_id": null, "title": "Ovis", "body": "Your Ovis account has news", "tag": "ovis-account" }`,
 with nothing about which device or PC: the app asks its PCs.
 
-The phone apps put one ([native-app.md](native-app.md#push-in-the-app), `src/lib/account/doorbell.ts`): signed in,
+The phone apps put one (`src/lib/account/doorbell.ts`): signed in,
 with notifications already allowed (it never asks for them; turning a PC's alerts on, which does, puts it too), the
 app subscribes at the push relay for this key in a slot of its own apart from every PC's, and puts it with the
 sign-in, again when the endpoint or keys change; it records what it puts before the PUT goes. Every end of that

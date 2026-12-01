@@ -124,7 +124,6 @@ describe("the shell's app links", () => {
       relation: ["delegate_permission/common.handle_all_urls"],
       target: { namespace: "android_app", package_name: APP_ID, sha256_cert_fingerprints: ANDROID_APP_FINGERPRINTS },
     }]);
-    expect(APP_ID).toBe(JSON.parse(readFileSync(join(root, "app", "capacitor.config.json"), "utf8")).appId);
     for (const fingerprint of ANDROID_APP_FINGERPRINTS) expect(fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 
@@ -137,11 +136,6 @@ describe("the shell's app links", () => {
 
   it("are sent as JSON, which iOS asks of a file with no extension", () => {
     expect(headerBlocks(shellHeaders()).get("/.well-known/*")).toEqual(["Content-Type: application/json"]);
-  });
-
-  it("match the Android app's verified link", () => {
-    const androidManifest = readFileSync(join(root, "app", "android", "app", "src", "main", "AndroidManifest.xml"), "utf8");
-    expect(androidManifest).toMatch(/<intent-filter android:autoVerify="true">[^]*?<data android:scheme="https" android:host="app\.ovis\.sh" android:pathPrefix="\/s\/" \/>[^]*?<\/intent-filter>/);
   });
 });
 

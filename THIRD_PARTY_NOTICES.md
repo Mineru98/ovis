@@ -25,12 +25,6 @@ The MIT license text below applies, with these copyright notices:
 It also bundles `tweetnacl` 1.0.3, which its authors released into the public domain (the
 Unlicense).
 
-## QR Code generator
-
-`app/windows/src/QrCode.cs` ports the byte-mode encoder from
-[Project Nayuki's QR Code generator](https://github.com/nayuki/QR-Code-generator),
-under MIT, Copyright (c) Project Nayuki. The MIT license text below applies.
-
 ## Herdr app tab bar and status line
 
 The desktop header's one row (`src/App.tsx` `stripInHeader`, `src/styles.css` `.header-tabs`) and
@@ -64,14 +58,6 @@ validation approach from
 The MIT license text below applies. Ovis uses independent server IDs,
 bounded private storage and absent-only response defaults.
 
-## orca accessibility snapshot
-
-`app/electron/src/browserAxTree.ts` adapts the accessibility-tree walk (its role sets and the
-outline it makes) from [stablyai/orca](https://github.com/stablyai/orca),
-`src/main/browser/cdp/snapshots/snapshot-ax-tree-walk.ts`, at revision
-`0854480f88dbc495dc7c2b95dc35844916e4b296`, under MIT, Copyright (c) 2026 Lovecast Inc. The MIT
-license text below applies.
-
 ## Agent of Empires IME rewrite sequences
 
 The dictation hypotheses and SwiftKey word-commit sequences in
@@ -90,30 +76,6 @@ the reading of a tool result's JSON envelope and `tool denied:` / `tool failed:`
 [`AltanS/collie`](https://github.com/AltanS/collie), `bridge/journal/muse.ts`, under MIT,
 Copyright (c) 2026 Altan Sarisin. The MIT license text below applies. The session binding in
 `server/muse-store.ts` is Ovis's own.
-
-## Ovis for the desktop
-
-The desktop app (`app/electron`) ships these programs unmodified, downloaded at build time from
-their official releases and checked against the SHA-256 pinned in `app/electron/scripts/runtimes.ts`.
-None of them is in this repository.
-
-- [herdr-core](https://github.com/herdrdev/herdr-core) 0.1.17 (`hc`), under Apache-2.0, from
-  `releases.herdr.dev`. Its `LICENSE` and `THIRD-PARTY-NOTICES` ship beside it, in the app's
-  `resources/ovis/licenses/herdr-core/`.
-- [Bun](https://github.com/oven-sh/bun) 1.4.4, under MIT. Its `LICENSE.md` ships beside it, in
-  `resources/ovis/licenses/bun/`. Bun statically links JavaScriptCore and WebKit (LGPL-2) and the
-  other libraries that file lists; the sources of the WebKit it links are at
-  [oven-sh/WebKit](https://github.com/oven-sh/WebKit).
-- [Electron](https://github.com/electron/electron) 45, under MIT, Copyright (c) Electron
-  contributors and GitHub Inc. Its `LICENSE` and Chromium's `LICENSES.chromium.html` ship in the
-  app as electron-builder puts them there.
-
-The app's main process bundles [electron-updater](https://github.com/electron-userland/electron-builder)
-6.8.11 (MIT) and the packages it uses: builder-util-runtime, debug, fs-extra, has-flag, js-yaml,
-jsonfile, lazy-val, lodash.escaperegexp, lodash.isequal, ms, supports-color and universalify (MIT),
-graceful-fs and semver (ISC), and sax (Blue Oak Model License 1.0.0). Their license texts, with
-their copyright notices, ship in the app as `out/THIRD_PARTY_LICENSES.txt`, which
-`app/electron/scripts/build.ts` writes from the packages the bundle took in.
 
 ## hc-tui
 

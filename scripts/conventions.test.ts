@@ -451,7 +451,7 @@ describe("demo launches", () => {
 });
 
 describe("the tools typecheck", () => {
-  const ROOTS = ["scripts", "integrations", "site", "app/scripts"];
+  const ROOTS = ["scripts", "integrations", "site"];
   /** The tracked .ts/.tsx files under the roots of the checkout at `cwd` that are hidden or in a hidden folder; `-z`, since git quotes a name with non-ASCII bytes. */
   const hiddenSources = (cwd: string): string[] =>
     gitIn(cwd, "ls-files", "-z", ...ROOTS).stdout.split("\0").filter((file) => /\.tsx?$/.test(file) && /(^|\/)\./.test(file));
@@ -691,8 +691,6 @@ describe("names from before Ovis", () => {
     "scripts/install-herdr-core.test.ts": "tests that install.sh replaces an earlier install's runtime under its old name",
     "scripts/install-ovis-command.test.ts": "tests that the ovis command reads an earlier install's state dir setting under its old name",
     "install.ps1": "reads the old settings of an earlier install",
-    "app/windows/src/Setup.cs": "reads the token of an earlier install's settings, as install.ps1 does",
-    "app/windows/tests/SetupTests.cs": "tests that read",
     "docs/guide.md": "tells users the old names still work",
     "shared/telemetry.ts": "pinned to the deployed telemetry Worker, so not even a comment changes",
   };

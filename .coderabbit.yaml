@@ -25,7 +25,7 @@ reviews:
   path_instructions:
     - path: 'server/**'
       instructions: >-
-        Follow .github/REVIEW.md and the AGENTS.md files. Never load node-pty in Bun. Pass
+        Follow the AGENTS.md files. Never load node-pty in Bun. Pass
         --takeover to herdr terminal attach only on a user's explicit request for
         that pane, never on an automatic attach or retry. Verify attach cancellation, shared
         pending attaches and last-client cleanup. Observe clients must never send
@@ -34,7 +34,7 @@ reviews:
         Malformed VAPID state must fail without rotating the key.
     - path: 'src/**'
       instructions: >-
-        Follow .github/REVIEW.md and the AGENTS.md files. Never queue terminal input while
+        Follow the AGENTS.md files. Never queue terminal input while
         disconnected. Render the append-only PTY stream with term.write, with
         xterm scrollback zero. Keep observe and ended panes read-only. Preserve
         IME input and native clipboard behavior. Use the existing theme tokens.
@@ -44,16 +44,9 @@ reviews:
         never manual edits. Keep HTTP and WebSocket contracts consistent on
         both sides. Release tags are visible to installed updaters immediately;
         publish them only after the exact commit passes validation.
-    - path: '.github/workflows/**'
-      instructions: >-
-        PR code runs without write tokens or repository secrets. Avoid
-        pull_request_target for checkout and execution of PR code. Do not
-        interpolate untrusted input directly into shell scripts. Release
-        publishing must depend on successful validation of the same commit.
 knowledge_base:
   code_guidelines:
     enabled: true
     filePatterns:
-      - '.github/REVIEW.md'
       - 'CONTRIBUTING.md'
       - '**/AGENTS.md'

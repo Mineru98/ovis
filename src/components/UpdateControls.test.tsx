@@ -247,13 +247,4 @@ describe("the desktop app's update line", () => {
   it("is not drawn with no update, a closed line or in a browser", () => {
     expect(line(null)).toBe("");
   });
-
-  it("names Restart to Update as the app's tray does, in every language", async () => {
-    const { desktopText } = await import("../../app/electron/src/text.ts");
-    for (const language of ["ko", "ja", "zh"] as const) {
-      const html = line(ready, language);
-      expect(html).toContain(`>${desktopText(language)("Restart to Update")}</button>`);
-      expect(html).toContain(`${desktopText(language)("Ovis {version} is ready", { version: "0.5.3" })}`);
-    }
-  });
 });
