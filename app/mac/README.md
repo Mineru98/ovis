@@ -87,7 +87,7 @@ What it never does:
 
 ## Build
 
-On a Mac with Xcode (the maintainer's test Mac, `ssh eamac`):
+On a Mac with Xcode:
 
 ```sh
 app/mac/build.sh                     # ad hoc signed, for a local try

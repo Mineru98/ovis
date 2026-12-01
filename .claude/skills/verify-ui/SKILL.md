@@ -26,10 +26,8 @@ Give the verifier only what a reviewer or user knows:
   session IDs (`scripts/browser-checks.ts` and `scripts/verify-ui.ts` strip them automatically), and
   capture screenshots only from the disposable demo or an isolated test session (`ovis-test`), never
   a live one.
-- **Never stop `herdr-web-main.service`** (the maintainer's main test app, AGENTS.md). Leave it
-  untouched; for reproducible `before` screenshots, run `verify-ui.ts`
-  against a clean `origin/main` checkout so both `before` and `after` use identical demo or test
-  fixtures.
+- **Take `before` screenshots from a clean checkout.** Run `verify-ui.ts` against a clean
+  `origin/main` checkout so both `before` and `after` use identical demo or test fixtures.
 - **Never bind `0.0.0.0`.** Automated checks bind `127.0.0.1` on `port: 0`. A throwaway preview for
   a person binds `HOST=$(tailscale ip -4)` on a free port.
 - **Keep `/tmp` clean.** Set `TMPDIR=$HOME/.cache/ovis-tmp/<name>` (`mkdir -p` first) and delete it
