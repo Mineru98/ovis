@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useId, useRef, useState, type CSSProperties, typ
 import { ChevronDown, Plus, Terminal } from "lucide-react";
 
 import type { AgentKind } from "../../shared/protocol.ts";
+import { customCommandId } from "../../shared/custom-commands.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { nativeModalOver } from "../lib/useFocusTrap.ts";
 import { AgentMark } from "./AgentMark.tsx";
@@ -11,12 +12,19 @@ const SHELL_LABEL = "Shell";
 
 const LAST_AGENT_KEY = "ovis:new-session-agent";
 
-export function rememberedAgent(): string {
+/** the last pick of the new workspace and tab dialogs: an agent kind, a custom command's `custom:<id>`, or "" for the shell */
+export function rememberedPick(): string {
   try {
     return window.localStorage.getItem(LAST_AGENT_KEY) ?? "";
   } catch {
     return "";
   }
+}
+
+/** the agent kind alone: a dialog with no custom commands (the worktree dialog) starts a shell for a remembered one */
+export function rememberedAgent(): string {
+  const pick = rememberedPick();
+  return customCommandId(pick) === null ? pick : "";
 }
 
 export function rememberAgent(kind: string): void {
@@ -38,8 +46,9 @@ export interface AgentPickerProps {
   onChange: (kind: string) => void;
 }
 
+/** a custom command opens a shell, so it wears the shell's mark, not an agent's */
 function OptionMark({ kind }: { kind: string }) {
-  return kind ? <AgentMark agent={kind} size={16} /> : <span className="agent-picker-shell"><Terminal aria-hidden="true" /></span>;
+  return kind && customCommandId(kind) === null ? <AgentMark agent={kind} size={16} /> : <span className="agent-picker-shell"><Terminal aria-hidden="true" /></span>;
 }
 
 /**

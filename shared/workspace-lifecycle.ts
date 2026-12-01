@@ -12,6 +12,12 @@ export interface CreateWorkspaceRequest {
   label?: string | null;
   agent?: { kind: string; name?: string; args?: string[] } | null;
   /**
+   * a custom command (shared/custom-commands.ts) the PC types into the new pane's shell, by its id; not with `agent`.
+   * Answered 400 `invalid_command` when the saved list has no such command, and with `error` in the answer
+   * (agent_started false) when it could not be typed. Absent from a bridge that predates it, which opens a shell.
+   */
+  command_id?: string | null;
+  /**
    * the user's first message for the agent, sent by this request: the bridge queues it for the
    * agent's first ready turn through its pending path (server/core/pending.ts), where the pane's
    * connections see it as a pending message and may discard or send it now; needs `agent`, at most

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
+import { rememberedAgent, rememberedPick } from "./AgentPicker.tsx";
+import { MachineContext } from "../lib/machineContext.tsx";
 import { SettingsProvider, useSettings, type Settings } from "../lib/settings.ts";
 import { clearNewSessionDrafts, NewSessionDialog, type NewSessionDialogProps } from "./NewSessionDialog.tsx";
 
@@ -301,5 +303,93 @@ describe("NewSessionDialog", () => {
     } finally {
       fetch.mockRestore();
     }
+  });
+
+  describe("custom commands (Settings > Terminal)", () => {
+    const commands = [
+      { id: "my-claude", label: "My Claude", command: "claude --model opus" },
+      { id: "half-typed", label: "", command: "claude" },
+    ];
+    const serve = (bodies: unknown[]) => spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request, init?: RequestInit) => {
+      if (String(input).includes("workspace/create")) { bodies.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify({ workspace_id: "w9", pane_id: "w9:p1", agent_started: false }), { headers: { "content-type": "application/json" } }); }
+      return new Response(JSON.stringify({ agents: [{ kind: "claude", label: "Claude Code" }] }), { headers: { "content-type": "application/json" } });
+    }, { preconnect: globalThis.fetch.preconnect }));
+    const optionLabels = async () => {
+      const picker = () => page.one('[role="combobox"][aria-labelledby="new-session-agent"]');
+      await act(async () => picker().click());
+      const labels = [...page.container.querySelectorAll<HTMLElement>('[role="option"] .menu-item-main')].map((item) => item.textContent);
+      await act(async () => picker().click());
+      return labels;
+    };
+
+    it("lists the usable ones after the agents, and starts one by its id with no agent and no command line", async () => {
+      const bodies: unknown[] = [];
+      const fetch = serve(bodies);
+      page.window.localStorage.setItem("ovis:settings", JSON.stringify({ customCommands: commands }));
+      const created: boolean[] = [];
+      try {
+        await page.render(createElement(SettingsProvider, { children: createElement(NewSessionDialog, { open: true, defaultCwd: "/home/u", onClose: () => undefined, onCreated: (_pane, started) => { created.push(started); } }) }));
+        expect(await optionLabels()).toEqual(["Shell", "Claude Code", "My Claude", "Add another agent…"]);
+        await pick("My Claude");
+        expect(page.container.querySelectorAll("#new-session-prompt")).toHaveLength(0);
+        await submit();
+        expect(bodies).toEqual([{ cwd: "/home/u", label: null, agent: null, command_id: "my-claude" }]);
+        expect(JSON.stringify(bodies)).not.toContain("--model");
+        expect(created).toEqual([false]);
+        expect(page.window.localStorage.getItem("ovis:new-session-agent")).toBe("custom:my-claude");
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("sends the id with a new tab too", async () => {
+      const bodies: unknown[] = [];
+      const fetch = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (input: string | URL | Request, init?: RequestInit) => {
+        if (String(input).includes("tab/create")) { bodies.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify({ tab_id: "t2", pane_id: "w1:p2", agent_started: false }), { headers: { "content-type": "application/json" } }); }
+        return new Response(JSON.stringify({ agents: [] }), { headers: { "content-type": "application/json" } });
+      }, { preconnect: globalThis.fetch.preconnect }));
+      page.window.localStorage.setItem("ovis:settings", JSON.stringify({ customCommands: commands }));
+      try {
+        await page.render(createElement(SettingsProvider, { children: createElement(NewSessionDialog, { open: true, defaultCwd: "/home/u", tab: { workspaceId: "w1", workspaceLabel: "api", cwd: "/home/u", number: 2 }, onClose: () => undefined, onCreated: () => undefined }) }));
+        await pick("My Claude");
+        await submit();
+        expect(bodies).toEqual([{ workspace_id: "w1", cwd: "/home/u", label: null, agent: null, command_id: "my-claude" }]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("offers none on another PC", async () => {
+      const fetch = serve([]);
+      page.window.localStorage.setItem("ovis:settings", JSON.stringify({ customCommands: commands }));
+      try {
+        await page.render(createElement(MachineContext.Provider, { value: "pc-2", children: createElement(SettingsProvider, { children: createElement(NewSessionDialog, { open: true, defaultCwd: "/home/u", onClose: () => undefined, onCreated: () => undefined }) }) }));
+        expect(await optionLabels()).toEqual(["Shell", "Claude Code", "Add another agent…"]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("keeps a remembered custom command out of the agent kind the worktree dialog reads", () => {
+      page.window.localStorage.setItem("ovis:new-session-agent", "custom:my-claude");
+      expect(rememberedPick()).toBe("custom:my-claude");
+      expect(rememberedAgent()).toBe("");
+      page.window.localStorage.setItem("ovis:new-session-agent", "claude");
+      expect(rememberedAgent()).toBe("claude");
+    });
+
+    it("falls back to the shell, and sends no command, for a remembered one the list no longer has", async () => {
+      const bodies: unknown[] = [];
+      const fetch = serve(bodies);
+      page.window.localStorage.setItem("ovis:new-session-agent", "custom:gone");
+      try {
+        await page.render(createElement(SettingsProvider, { children: createElement(NewSessionDialog, { open: true, defaultCwd: "/home/u", onClose: () => undefined, onCreated: () => undefined }) }));
+        expect(page.one('[role="combobox"][aria-labelledby="new-session-agent"] .agent-picker-label').textContent).toBe("Shell");
+        await submit();
+        expect(bodies).toEqual([{ cwd: "/home/u", label: null, agent: null }]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
   });
 });

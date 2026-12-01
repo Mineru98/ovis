@@ -12,6 +12,9 @@ import type { DirectoryCreated, PendingMessage, ServerMessage, TabMoved, TabMove
 import type { FirstMessageAsk } from "./pending-input.ts";
 import type { MoveReceipt } from "./order-sequence.ts";
 import { agentFault, agentLaunch, type AgentPayload } from "./agent-launch.ts";
+import { isCustomCommandId, type CustomCommand } from "../shared/custom-commands.ts";
+import { findCustomCommand, runCustomCommand } from "./custom-command.ts";
+import { hcMachine } from "./herdr-core/runtime.ts";
 import { createDirectory, expandedDirectory, listDirectories } from "./directories.ts";
 import { HerdrError, paneMoveToNewTab, sessionSnapshot, tabClose, tabCreate, tabMove, tabRename, workspaceClose, workspaceCreate, workspaceMove, workspaceRename, worktreeCreate, worktreeList, worktreeOpen, worktreeRemove } from "./herdr/client.ts";
 import { badRequest, conflictResponse, errorResponse, isJsonObject, jsonResponse, readJsonObject, requestFault, setRequestRoute, wordedHeaders } from "./http.ts";
@@ -171,7 +174,7 @@ export async function handleWorkspaceRequest(request: Request, url: URL, pathnam
     setRequestRoute(pathname);
     const inWorkspace = pathname === "/api/tab/create";
     if (request.method !== "POST") return badRequest("method_not_allowed", "use POST");
-    const payload = await readJsonObject<{ workspace_id?: unknown; cwd?: unknown; label?: unknown; agent?: { kind?: unknown; name?: unknown; args?: unknown } | null; first_message?: unknown; first_message_connection?: unknown; env?: unknown }>(request);
+    const payload = await readJsonObject<{ workspace_id?: unknown; cwd?: unknown; label?: unknown; agent?: { kind?: unknown; name?: unknown; args?: unknown } | null; command_id?: unknown; first_message?: unknown; first_message_connection?: unknown; env?: unknown }>(request);
     if (payload instanceof Response) return payload;
     if (inWorkspace && (typeof payload.workspace_id !== "string" || payload.workspace_id.trim() === "")) {
       return badRequest("missing_workspace_id", "workspace_id is required");
@@ -179,6 +182,7 @@ export async function handleWorkspaceRequest(request: Request, url: URL, pathnam
     if (payload.cwd === null) delete payload.cwd;
     if (payload.label === null) delete payload.label;
     if (payload.agent === null) delete payload.agent;
+    if (payload.command_id === null) delete payload.command_id;
     if (payload.first_message === null) delete payload.first_message;
     if (payload.env === null) delete payload.env;
     const envProblem = envFault(payload.env);
@@ -199,6 +203,14 @@ export async function handleWorkspaceRequest(request: Request, url: URL, pathnam
     if (fault !== null) return badRequest("invalid_agent", fault);
     const messageFault = firstMessageFault(payload.first_message, payload.agent);
     if (messageFault !== null) return badRequest("invalid_first_message", messageFault);
+    // a custom command is read from the saved list before anything is made: one the list no longer has leaves no stray tab
+    let customCommand: CustomCommand | null = null;
+    if (payload.command_id !== undefined) {
+      if (payload.agent) return badRequest("invalid_command", "command_id and agent cannot both be given");
+      if (hcMachine() !== null) return badRequest("other_machine", "a custom command runs only on the PC that runs Ovis");
+      customCommand = isCustomCommandId(payload.command_id) ? findCustomCommand(payload.command_id) : null;
+      if (customCommand === null) return badRequest("invalid_command", "command_id names no custom command in Settings → Terminal");
+    }
     // the page connection that asked: the only one that may type the message on its own (server/core/pending.ts)
     const requester = payload.first_message_connection ?? null;
     if (requester !== null && (typeof requester !== "string" || requester.length === 0 || requester.length > 128)) {
@@ -224,8 +236,10 @@ export async function handleWorkspaceRequest(request: Request, url: URL, pathnam
       // the answer goes, not after the collector's debounced pane.created (500 ms). Not before the launch either:
       // herdr answers calls made at once up to 250 ms late, and the launch makes its own.
       if (!payload.agent) {
+        // no agent: its command is typed into the shell, which a command that fails to type leaves open in the new tab
+        const typed = customCommand === null ? {} : await runCustomCommand(created.root_pane.pane_id, customCommand);
         broadcastAll({ type: "session-changed" });
-        return jsonResponse({ workspace_id: workspaceId, pane_id: created.root_pane.pane_id, agent_started: false });
+        return jsonResponse({ workspace_id: workspaceId, pane_id: created.root_pane.pane_id, agent_started: false, ...typed });
       }
       // the process the launch brought up, when it says: the first message is bound to it
       let launchedPid: number | null = null;

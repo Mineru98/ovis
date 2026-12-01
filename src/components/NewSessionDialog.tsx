@@ -8,7 +8,7 @@ import type { AgentKind, SlashCommand } from "../../shared/protocol.ts";
 import { MAX_LABEL_CHARS } from "../../shared/labels.ts";
 import { ApiError } from "../lib/api.ts";
 import { AddAgentPanel } from "./AddAgentPanel.tsx";
-import { AgentPicker, rememberAgent, rememberedAgent } from "./AgentPicker.tsx";
+import { AgentPicker, rememberAgent, rememberedPick } from "./AgentPicker.tsx";
 import { DirectoryBrowser, homeRelative } from "./DirectoryBrowser.tsx";
 import { RecentFolderChips } from "./RecentFolderChips.tsx";
 import { Toggle } from "./SettingsControls.tsx";
@@ -26,7 +26,8 @@ import { MAX_COMPOSER_CHARS } from "../lib/compose.ts";
 import { createRequest, dialogLaunch, firstMessageOutcome, startNewSession } from "../lib/newSession.ts";
 import { useMachineSessions } from "../lib/machineSessionContext.tsx";
 import { composerDrafts } from "../lib/composerDraft.ts";
-import { paneStorageId } from "../../shared/machines.ts";
+import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
+import { customCommandId, customCommandKind, usableCustomCommands } from "../../shared/custom-commands.ts";
 import { inFlightGuard } from "../lib/sessionHistory.ts";
 import { userErrorMessage, type UserError } from "../lib/userError.ts";
 import { focusInOtherModal, nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
@@ -141,7 +142,16 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
   const { createTab, createWorkspace, fetchAgentKinds, fetchAgentCommands } = useMachineApi();
   const machineSessions = useMachineSessions();
   const [agents, setAgents] = useState<AgentKind[]>([]);
-  const [agentKind, setAgentKind] = useState(rememberedAgent);
+  const [agentKind, setAgentKind] = useState(rememberedPick);
+  // typed into a shell on this PC by the bridge, which refuses another machine's
+  const customAgents: AgentKind[] = machineId === LOCAL_MACHINE
+    ? usableCustomCommands(settings.customCommands).map((entry) => ({ kind: customCommandKind(entry.id), label: entry.label, installed: true }))
+    : [];
+  // a custom command opens a shell for everything a launch asks (options, skills, first message): only the request tells it apart.
+  // One the list no longer offers is the shell the picker shows
+  const customPick = customCommandId(agentKind);
+  const commandId = customPick !== null && customAgents.some((agent) => agent.kind === agentKind) ? customPick : null;
+  const launchKind = customPick === null ? agentKind : "";
   const [cwd, setCwd] = useState(defaultCwd ?? "");
   const [name, setName] = useState("");
   const [model, setModel] = useState("");
@@ -156,7 +166,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
   const [group, setGroup] = useState("");
   const [groupPicked, setGroupPicked] = useState(false);
   const skillFolder = tab ? tab.cwd : cwd.trim() || null;
-  const [skills, setSkills] = useAgentSkills(open, agentKind, skillFolder, fetchAgentCommands, t);
+  const [skills, setSkills] = useAgentSkills(open, launchKind, skillFolder, fetchAgentCommands, t);
   const [pending, setPending] = useState(false);
   const onPendingRef = useRef(onPending);
   onPendingRef.current = onPending;
@@ -222,7 +232,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
     setAdding(false);
     setRefreshing(false);
     setRecentFolders(recentDirectories.read(machineId));
-    const remembered = rememberedAgent();
+    const remembered = rememberedPick();
     const stored = filled?.agent ?? remembered;
     setAgentKind(stored);
     const preset = launchDefaults(stored, settings);
@@ -236,8 +246,9 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
       .then((next) => {
         if (cancelled || !latest()) return;
         setAgents(next);
-        if (stored && !next.some((agent) => agent.kind === stored)) {
-          const kind = stored !== remembered && next.some((agent) => agent.kind === remembered) ? remembered : "";
+        const offered = [...next, ...customAgents];
+        if (stored && !offered.some((agent) => agent.kind === stored)) {
+          const kind = stored !== remembered && offered.some((agent) => agent.kind === remembered) ? remembered : "";
           setAgentKind(kind);
           const can = launchCapabilities(kind);
           const fallback = launchDefaults(kind, settings);
@@ -270,7 +281,8 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
 
   useEffect(() => {
     if (!open || !onDraft) return;
-    const timer = window.setTimeout(() => onDraft({ cwd: cwd || null, name: name || null, agent: agentKind }), DRAFT_MS);
+    // a custom pick stays out of the address bar: its `custom:<id>` is no agent kind a link may carry
+    const timer = window.setTimeout(() => onDraft({ cwd: cwd || null, name: name || null, agent: launchKind }), DRAFT_MS);
     return () => window.clearTimeout(timer);
   }, [open, onDraft, cwd, name, agentKind]);
 
@@ -312,11 +324,11 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
   if (!open) return null;
 
   const selectedAgent = agents.find((agent) => agent.kind === agentKind);
-  const agentLabel = selectedAgent?.label ?? agentKind;
+  const agentLabel = selectedAgent?.label ?? customAgents.find((agent) => agent.kind === agentKind)?.label ?? agentKind;
   const pendingLabel = selectedAgent ? t("Starting {agent}… up to 60s", { agent: selectedAgent.label }) : t("Starting shell…");
   const fieldsDisabled = pending || refreshing || createdPaneId !== null;
   const can = launchCapabilities(agentKind);
-  const launched = dialogLaunch({ agent: agentKind, model, effort, ultracode, prompt }, modes);
+  const launched = dialogLaunch({ agent: launchKind, model, effort, ultracode, prompt }, modes);
   const fault = "fault" in launched ? launched.fault : null;
   const launch = "fault" in launched ? null : launched;
   const suggestions = modelSuggestions(agentKind);
@@ -390,7 +402,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
     // a tab keeps the workspace's folder, which the dialog shows and does not ask for. The first message of an
     // agent whose command line does not take it rides on this request: the bridge queues it for the agent's first
     // ready turn and types it through this page's connection, so this page never types it itself
-    const request = createRequest({ tab, directory, name }, launch, machineSessions?.peek(machineId)?.connection ?? null);
+    const request = createRequest({ tab, directory, name, commandId }, launch, machineSessions?.peek(machineId)?.connection ?? null);
     const started = startNewSession(guard.current, request, async (body) => {
       rememberAgent(agentKind);
       return tab ? await createTab({ ...body, workspace_id: tab.workspaceId }) : await createWorkspace(body);
@@ -416,7 +428,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
         setCreatedPaneId(result.pane_id);
         return;
       }
-      if (!tab && (!agentKind || result.agent_started)) {
+      if (!tab && (!launchKind || result.agent_started)) {
         setRecentFolders(recentDirectories.remember(machineId, [directory.trim()], true));
       }
       const outcome = firstMessageOutcome(request, result);
@@ -435,13 +447,13 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
         setCreatedKept(true);
         return;
       }
-      if (settings.autoTabNames && agentKind !== "" && result.agent_started) learnTabLabel(machineId, result.pane_id, prompt);
+      if (settings.autoTabNames && launchKind !== "" && result.agent_started) learnTabLabel(machineId, result.pane_id, prompt);
       const messageWaits = outcome.kind === "queued";
       writeNewSessionDraft(draftKey, null);
       setPending(false);
       ahead?.handTo(machineId, result.pane_id);
       made.current = true;
-      onCreated(result.pane_id, agentKind !== "" && result.agent_started !== false, messageWaits);
+      onCreated(result.pane_id, launchKind !== "" && result.agent_started !== false, messageWaits);
     } catch (reason: unknown) {
       ahead?.drop();
       setPending(false);
@@ -494,7 +506,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
         </div> : <><div className="modal-body">
           <div className="field">
             <span className="field-label" id="new-session-agent">{t("Agent")}</span>
-            <AgentPicker ref={firstFieldRef} agents={agents} value={agentKind} disabled={fieldsDisabled} labelledBy="new-session-agent" hints={pickerHints} addAgent={watching ? undefined : { label: t("Add another agent…"), onSelect: () => setAdding(true) }} onChange={pickAgent} />
+            <AgentPicker ref={firstFieldRef} agents={[...agents, ...customAgents]} value={agentKind} disabled={fieldsDisabled} labelledBy="new-session-agent" hints={pickerHints} addAgent={watching ? undefined : { label: t("Add another agent…"), onSelect: () => setAdding(true) }} onChange={pickAgent} />
           </div>
           {tab ? (
             <div className="field">
@@ -602,7 +614,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
             <span className="new-session-ultracode-note" aria-hidden="true">{t("Claude Code 2.1.284 or later")}</span>
             <span id="new-session-ultracode-hint" className="visually-hidden">{t("Dynamic workflows at any effort level. Needs Claude Code 2.1.284 or later.")}</span>
           </div>}
-          {agentKind !== "" && <div className="field">
+          {launchKind !== "" && <div className="field">
             <label className="field-label" htmlFor="new-session-prompt">{t("First message")}</label>
             <textarea
               ref={promptField}

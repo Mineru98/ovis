@@ -62,6 +62,12 @@ describe("the create request", () => {
     expect(createRequest({ tab: { workspaceId: "w1", cwd: null }, directory: "", name: " API " }, ready({ agent: "codex", model: "", effort: "", prompt: "go" }), "c1"))
       .toEqual({ workspace_id: "w1", cwd: null, label: "API", agent: { kind: "codex", args: ["--", "go"] } });
   });
+  it("names a custom command by its id beside a null agent, in a workspace and in a tab, and leaves it out otherwise", () => {
+    const shell = ready({ agent: "", model: "", effort: "", prompt: "" });
+    expect(createRequest({ tab: null, directory: "/w", name: "", commandId: "my-claude" }, shell, "c1")).toEqual({ cwd: "/w", label: null, agent: null, command_id: "my-claude" });
+    expect(createRequest({ tab: { workspaceId: "w1", cwd: "/w" }, directory: "", name: "", commandId: "my-claude" }, shell, "c1")).toEqual({ workspace_id: "w1", cwd: "/w", label: null, agent: null, command_id: "my-claude" });
+    expect(createRequest({ tab: null, directory: "/w", name: "", commandId: null }, shell, "c1")).toEqual({ cwd: "/w", label: null, agent: null });
+  });
   it("names this page's connection with a first message, and none when the page has no open connection", () => {
     const launch = ready({ agent: "omp", model: "", effort: "", prompt: "Fix it" });
     expect(createRequest({ tab: null, directory: "/w", name: "" }, launch, "c1")).toEqual({ cwd: "/w", label: null, agent: { kind: "omp" }, first_message: "Fix it", first_message_connection: "c1" });

@@ -25,6 +25,17 @@ describe("preferences sync", () => {
     expect(preferencesChange(taken.base, local({ ...mine, ...taken.patch }, []))?.settings).toEqual({ agentPermissions: { grok: "plan" } });
   });
 
+  it("merges the custom commands command by command: another device's new one stays beside an edit made here", () => {
+    const entry = (id: string, label: string) => ({ id, label, command: `${id} --go` });
+    const before: Settings = { ...DEFAULT_SETTINGS, customCommands: [entry("a", "A")] };
+    const remote = { revision: 2, settings: { customCommands: [entry("a", "A"), entry("b", "B")] } };
+    expect(takePreferences(base(before, null), local(before, []), remote, null).patch.customCommands).toEqual(remote.settings.customCommands);
+    const mine: Settings = { ...before, customCommands: [entry("a", "A2")] };
+    const merged = takePreferences(base(before, null), local(mine, []), remote, null);
+    expect(merged.patch.customCommands).toEqual([entry("a", "A2"), entry("b", "B")]);
+    expect(preferencesChange(merged.base, local({ ...mine, ...merged.patch }, []))?.settings).toEqual({ customCommands: [entry("a", "A2"), entry("b", "B")] });
+  });
+
   it("sends the tab labels learned and dropped here, key by key", () => {
     const known: Baseline = { ...base(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server" } };
     expect(preferencesChange(known, { ...local(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server", "w1:p2|t2": "Learned" } })).toEqual({ settings: {}, tab_labels: { "w1:p2|t2": "Learned" } });
