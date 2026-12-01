@@ -29,8 +29,6 @@ to change. Also read [server/AGENTS.md](server/AGENTS.md) and [src/AGENTS.md](sr
 - An Ovis server an agent starts for someone to open binds to this PC's Tailscale address
   (`HOST=$(tailscale ip -4) PORT=<free port> bun run server`), never `0.0.0.0`. Moving a port that
   `tailscale serve` already fronts to the Tailscale address breaks that HTTPS address.
-- On this PC `/tmp` is a small tmpfs that runs out of inodes: run checks and review checkouts with
-  `TMPDIR=$HOME/.cache/ovis-tmp/<name>` (create it first, delete it when done).
 
 ## Maintainer workflow
 - Never push a `v*` tag by hand: installed updaters act on tags alone.
