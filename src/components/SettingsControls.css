@@ -665,6 +665,11 @@
   width: 7ch;
 }
 
+/* its unit is a word, not px: kept apart from the digits */
+.settings-stepper-value-long + span {
+  margin-inline-start: 0.5ch;
+}
+
 .settings-stepper-value[aria-invalid="true"] {
   color: var(--status-blocked);
 }
