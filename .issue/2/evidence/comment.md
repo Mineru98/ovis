@@ -7,7 +7,7 @@
 
 | 전 (스위치 없음) | 후 (스위치 끔) |
 | --- | --- |
-| ![데스크톱 사이드바 - 전](https://github.com/user-attachments/assets/PLACEHOLDER-before) | ![데스크톱 사이드바 - 후](https://github.com/user-attachments/assets/PLACEHOLDER-after) |
+| ![데스크톱 사이드바 - 전](https://github.com/user-attachments/assets/4b9538a5-7641-40ff-bf5b-b71f9031a2fc) | ![데스크톱 사이드바 - 후](https://github.com/user-attachments/assets/c8b82b65-0ea9-49d7-94cf-8d7f9aa5155c) |
 
 빨간 박스가 변경 구간입니다. 전에는 Agents 목록(Agents 헤더, 에이전트 행, "+4 resting")이 있던 자리가 후에는 사라졌고, 설정·인박스 푸터는 맨 아래에 그대로 있습니다. 1280x800 라이트 테마, 데모 세션 화면입니다.
 
