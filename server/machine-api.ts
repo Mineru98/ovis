@@ -18,6 +18,8 @@ import { snapshotWithoutHiddenTokens, withoutHiddenTokens } from "./herdr-sideba
 import { parseJson, readCapped, REMOTE_LIMITS, RemoteResponseInvalid, RemoteResponseTooLarge } from "./remote-json.ts";
 import { answerCode, moveAll, moveAllPlans, PC_MOVE_PATH, PC_UPDATE_REQUIRED, tooOldToMove } from "./remote-move.ts";
 import { ADDRESS_PC_WORDS, AddressPcError } from "./address-pc.ts";
+import { isCustomCommandId, type CustomCommand } from "../shared/custom-commands.ts";
+import { findCustomCommand, runCustomCommandOn } from "./custom-command.ts";
 
 const fail = (code: string, message: string, status: number) => jsonResponse({ error: { code, message } }, status);
 
@@ -611,6 +613,22 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
         if (isJsonObject(answer) && typeof answer.prompt_id === "string" && answer.prompt_id.startsWith("fap-on.")) return fail("owner_only", "Only the owner may answer this card.", 403);
         sent = text;
       }
+      // a custom command is this PC's setting, read here by its id: that PC is asked for a plain shell and the line is
+      // typed into it afterwards (server/custom-command.ts), never sent to that PC to look up in its own preferences
+      let customCommand: CustomCommand | null = null;
+      if ((path === "workspace/create" || path === "tab/create") && request.method === "POST") {
+        const text = await request.text();
+        let create: unknown = null;
+        try { create = JSON.parse(text); } catch { /* passed on: that PC answers a body it cannot read */ }
+        sent = text;
+        if (isJsonObject(create) && create.command_id !== undefined && create.command_id !== null) {
+          if (create.agent) return fail("invalid_command", "command_id and agent cannot both be given", 400);
+          customCommand = isCustomCommandId(create.command_id) ? findCustomCommand(create.command_id) : null;
+          if (customCommand === null) return fail("invalid_command", "command_id names no custom command in Settings → Custom commands", 400);
+          const { command_id: _commandId, ...plain } = create;
+          sent = JSON.stringify(plain);
+        }
+      }
       const untrack = manager.trackTerminal(id, () => abort.abort());
       const moved = path === "workspace/move" && request.method === "POST" ? manager.refreshAfterMove(id) : null;
       try {
@@ -633,6 +651,13 @@ export async function handleMachineRequest(request: Request, manager: MachineMan
           }
           if (answer.outcomes) answer.outcomes = answer.outcomes.map(({ preview: _preview, result_text: _resultText, ...outcome }) => outcome);
           body = new TextEncoder().encode(JSON.stringify(answer));
+        }
+        if (customCommand !== null && response.ok && body) {
+          // a command that fails to type leaves the new shell open, as on this PC (server/workspace-routes.ts); an answer
+          // that names no pane is still the create it was, passed on as it came
+          let created: Record<string, unknown> | null = null;
+          try { created = parseJson<Record<string, unknown>>(body); } catch { /* passed on below */ }
+          if (typeof created?.pane_id === "string") body = new TextEncoder().encode(JSON.stringify({ ...created, ...await runCustomCommandOn(endpoint, created.pane_id, customCommand, abort.signal) }));
         }
         // a PC's session as the roster tells it, without the token values this server's rows hide (#2160)
         // any method the PC answers with a body (its route takes them all); a HEAD's is empty

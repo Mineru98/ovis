@@ -353,7 +353,7 @@ export const SETTINGS_ZH: Record<string, string> = {
   "Text key": "文本键",
   "Text to type": "要输入的文本",
   "Custom commands": "自定义命令",
-  "Command lines the New workspace and New tab dialogs offer beside the agents, on every device. Choosing one opens a shell on this PC and types the command into it, as you would: for an agent started through a wrapper, an alias or an environment of your own.": "在“新建工作区”和“新建标签页”对话框中显示在 Agent 旁边的命令行,对所有设备生效。选择后会在这台 PC 上打开一个 Shell,并像你亲手输入那样键入该命令,适用于通过包装脚本、alias 或自己的环境启动的 Agent。",
+  "Command lines the New workspace and New tab dialogs offer beside the agents, on every device. Choosing one opens a shell on the PC the dialog is for and types the command into it, as you would: for an agent started through a wrapper, an alias or an environment of your own.": "在“新建工作区”和“新建标签页”对话框中显示在 Agent 旁边的命令行,对所有设备生效。选择后会在对话框所针对的 PC 上打开一个 Shell,并像你亲手输入那样键入该命令,适用于通过包装脚本、alias 或自己的环境启动的 Agent。",
   "Command name {number}": "命令名称 {number}",
   "Command line": "命令行",
   "Command line {number}": "命令行 {number}",

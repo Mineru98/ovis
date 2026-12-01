@@ -1,8 +1,8 @@
 /**
  * A custom command (shared/custom-commands.ts) the user picked for a new workspace or tab: typed into the new pane's
  * shell and run by the Enter key, as the user would. The line is read here from the saved preferences by the id the
- * request names, never taken from the request, and a command is typed only on the PC that runs Ovis, whose
- * preferences it is: another machine of the core has other programs.
+ * request names, never taken from the request. For a pane of another PC this server reads it too and types it through
+ * that PC's routes (runCustomCommandOn); a herdr-core machine this bridge is switched to is still refused.
  */
 import { usableCustomCommands, type CustomCommand } from "../shared/custom-commands.ts";
 import { paneSendKeys, paneSendText } from "./herdr/client.ts";
@@ -31,5 +31,33 @@ export async function runCustomCommand(paneId: string, command: CustomCommand): 
     return {};
   } catch (error) {
     return { error: requestFault(error, "command_failed") };
+  }
+}
+
+/**
+ * The same for a pane of another PC (server/machine-api.ts): this PC's command, typed through that PC's own input and
+ * key routes, as a person typing there would, so that PC needs neither the list nor a version that knows it.
+ */
+export async function runCustomCommandOn(endpoint: { url: string; token: string }, paneId: string, command: CustomCommand, signal?: AbortSignal): Promise<{ error?: { code: string; message: string } }> {
+  const send = async (path: string, body: Record<string, unknown>): Promise<void> => {
+    const response = await fetch(`${endpoint.url}/api/${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${endpoint.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ pane_id: paneId, ...body }),
+      redirect: "error",
+      // that PC going away ends the typing with it, as it ends the proxy's own call
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      const answer = await response.json().catch(() => null) as { error?: { message?: unknown } } | null;
+      throw new Error(typeof answer?.error?.message === "string" ? answer.error.message : `that PC answered ${response.status}`);
+    }
+  };
+  try {
+    await send("pane/input", { text: command.command });
+    await send("pane/keys", { keys: ["Enter"] });
+    return {};
+  } catch (error) {
+    return { error: { code: "command_failed", message: error instanceof Error ? error.message : String(error) } };
   }
 }

@@ -209,7 +209,7 @@ export async function handleWorkspaceRequest(request: Request, url: URL, pathnam
       if (payload.agent) return badRequest("invalid_command", "command_id and agent cannot both be given");
       if (hcMachine() !== null) return badRequest("other_machine", "a custom command runs only on the PC that runs Ovis");
       customCommand = isCustomCommandId(payload.command_id) ? findCustomCommand(payload.command_id) : null;
-      if (customCommand === null) return badRequest("invalid_command", "command_id names no custom command in Settings → Terminal");
+      if (customCommand === null) return badRequest("invalid_command", "command_id names no custom command in Settings → Custom commands");
     }
     // the page connection that asked: the only one that may type the message on its own (server/core/pending.ts)
     const requester = payload.first_message_connection ?? null;

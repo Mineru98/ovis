@@ -305,7 +305,7 @@ describe("NewSessionDialog", () => {
     }
   });
 
-  describe("custom commands (Settings > Terminal)", () => {
+  describe("custom commands (Settings > Custom commands)", () => {
     const commands = [
       { id: "my-claude", label: "My Claude", command: "claude --model opus" },
       { id: "half-typed", label: "", command: "claude" },
@@ -359,12 +359,17 @@ describe("NewSessionDialog", () => {
       }
     });
 
-    it("offers none on another PC", async () => {
-      const fetch = serve([]);
+    it("offers them on another PC too, and sends that PC's create the id through this PC's server", async () => {
+      const bodies: unknown[] = [];
+      const fetch = serve(bodies);
       page.window.localStorage.setItem("ovis:settings", JSON.stringify({ customCommands: commands }));
       try {
         await page.render(createElement(MachineContext.Provider, { value: "pc-2", children: createElement(SettingsProvider, { children: createElement(NewSessionDialog, { open: true, defaultCwd: "/home/u", onClose: () => undefined, onCreated: () => undefined }) }) }));
-        expect(await optionLabels()).toEqual(["Shell", "Claude Code", "Add another agent…"]);
+        expect(await optionLabels()).toEqual(["Shell", "Claude Code", "My Claude", "Add another agent…"]);
+        await pick("My Claude");
+        await submit();
+        expect(bodies).toEqual([{ cwd: "/home/u", label: null, agent: null, command_id: "my-claude" }]);
+        expect(fetch.mock.calls.some(([input]) => String(input).includes("/api/machines/pc-2/workspace/create"))).toBe(true);
       } finally {
         fetch.mockRestore();
       }

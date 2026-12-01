@@ -353,7 +353,7 @@ export const SETTINGS_JA: Record<string, string> = {
   "Text key": "テキストキー",
   "Text to type": "入力するテキスト",
   "Custom commands": "カスタムコマンド",
-  "Command lines the New workspace and New tab dialogs offer beside the agents, on every device. Choosing one opens a shell on this PC and types the command into it, as you would: for an agent started through a wrapper, an alias or an environment of your own.": "新しいワークスペース・新しいタブのダイアログでエージェントの隣に表示するコマンドラインです。すべてのデバイスに適用されます。選ぶとこの PC でシェルを開き、手で入力するようにコマンドを入力します。ラッパー、alias、独自の環境で起動するエージェント向けです。",
+  "Command lines the New workspace and New tab dialogs offer beside the agents, on every device. Choosing one opens a shell on the PC the dialog is for and types the command into it, as you would: for an agent started through a wrapper, an alias or an environment of your own.": "新しいワークスペース・新しいタブのダイアログでエージェントの隣に表示するコマンドラインです。すべてのデバイスに適用されます。選ぶとダイアログの PC でシェルを開き、手で入力するようにコマンドを入力します。ラッパー、alias、独自の環境で起動するエージェント向けです。",
   "Command name {number}": "コマンド名 {number}",
   "Command line": "コマンドライン",
   "Command line {number}": "コマンドライン {number}",

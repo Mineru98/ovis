@@ -244,7 +244,7 @@ export interface Settings {
   agentPermissions: AgentPermissions;
   /** Settings -> Models: the model and effort each agent other than Claude Code and Codex starts with (lib/agentLaunchMode.ts) */
   agentModels: AgentModels;
-  /** Settings -> Terminal -> Custom commands: the command lines the new workspace and tab dialogs offer beside the agents (shared/custom-commands.ts) */
+  /** Settings -> Custom commands: the command lines the new workspace and tab dialogs offer beside the agents (shared/custom-commands.ts) */
   customCommands: CustomCommand[];
 }
 
