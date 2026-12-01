@@ -100,6 +100,8 @@ it("refuses a choice the launch does not take, and a model that would read as a 
 it("sends the first prompt as Codex's own argument, and as the bridge's pending message for every other agent", () => {
   expect(firstPromptDelivery("codex", "Fix it")).toBe("positional");
   expect(firstPromptDelivery("codex", "-v tell me")).toBe("positional");
+  expect(firstPromptDelivery("codex", "x".repeat(20_000))).toBe("positional");
+  expect(firstPromptDelivery("codex", "x".repeat(20_001))).toBe("pending");
   expect(firstPromptDelivery("claude", "Fix it")).toBe("pending");
   expect(firstPromptDelivery("omp", "Fix it")).toBe("pending");
   expect(firstPromptDelivery("opencode", "Fix it")).toBe("pending");

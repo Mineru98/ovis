@@ -78,7 +78,7 @@ describe("a message too large for the relay (#5)", () => {
       return null;
     }
     renderToStaticMarkup(createElement(Probe));
-    return { send, submit, upload, onSentAsFile };
+    return { send, submit, upload, onSentAsFile, deps };
   };
   const relay = (kind: "relay" | "native") => setTransport({ ...nativeTransport, kind });
   afterEach(() => setTransport(nativeTransport));
@@ -114,6 +114,14 @@ describe("a message too large for the relay (#5)", () => {
     const { send, submit, upload } = setup("claude");
     upload.mockImplementation(async () => { throw new Error("disk full"); });
     expect(await send(long)).toEqual({ ok: false, code: "upload_failed", message: "disk full" });
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the page moved to another pane while the file went up", async () => {
+    relay("relay");
+    const { send, submit, upload, deps } = setup("claude");
+    upload.mockImplementation(async () => { (deps.paneRef as { current: string }).current = "other-pane"; return "/work/.ovis/message.txt"; });
+    expect(await send(long)).toMatchObject({ ok: false, code: "not_transmitted" });
     expect(submit).not.toHaveBeenCalled();
   });
 

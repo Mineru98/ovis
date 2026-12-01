@@ -179,7 +179,7 @@ export interface Settings {
   /** the Side conversations chip in an OMP pane's composer, listing what was asked and answered with `/btw`; off until
    *  chosen, so the composer's row stays minimal */
   composerBtw: boolean;
-  /** the most characters one message in the composer holds on this device (src/lib/compose.ts composerLimit),
+  /** the most characters one message in the composer holds on this device,
    *  COMPOSER_CHARS_MIN up to the bridge's own MAX_MESSAGE_CHARS */
   composerMaxChars: number;
   /** on a touch screen, a chip above the message box offers the prompt the agent suggests next.

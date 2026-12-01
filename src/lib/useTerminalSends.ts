@@ -109,6 +109,8 @@ export function useTerminalSends(deps: TerminalSendsDeps) {
       if (agent === null) return Promise.resolve(RELAY_TOO_LARGE);
       const file = new File([message], messageFileName(Date.now()), { type: "text/plain" });
       return uploadFileRef.current(pane, file).then((path) => {
+        // the page may have left the pane, or reconnected, while the file went up: its path is not sent then
+        if (paneRef.current !== pane || socketRef.current !== socket || sessionRef.current !== session) return { ok: false, code: "not_transmitted", message: "the pane changed before this message was sent" };
         const sent = submit(imageMention(path).trimEnd(), delivery, clearDraft, sendAnyway, resendId, generation, true, holdOnly, commandKey);
         if (sent === null) return { ok: false, code: "not_transmitted", message: "the connection dropped before this message was sent" };
         return sent.then((result) => { if (result.ok) onSentAsFile(); return result; });
