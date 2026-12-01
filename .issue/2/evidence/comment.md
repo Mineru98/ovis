@@ -11,6 +11,16 @@
 
 빨간 박스가 변경 구간입니다. 전에는 Agents 목록(Agents 헤더, 에이전트 행, "+4 resting")이 있던 자리가 후에는 사라졌고, 설정·인박스 푸터는 맨 아래에 그대로 있습니다. 1280x800 라이트 테마, 데모 세션 화면입니다.
 
+## 설정 화면
+
+설정 > 외관 > 사이드바의 "Show the Agents list" 스위치입니다. 빨간 박스가 스위치 행이고, 뒤쪽 사이드바에서 Agents 영역이 보이는지가 갈립니다.
+
+| 켬 (기본값) | 끔 |
+| --- | --- |
+| ![설정 화면 - 스위치 켬](https://github.com/user-attachments/assets/PLACEHOLDER-settings-on) | ![설정 화면 - 스위치 끔](https://github.com/user-attachments/assets/PLACEHOLDER-settings-off) |
+
+켠 상태에서는 사이드바 아래쪽에 Agents 목록(Agents 헤더, 에이전트 행, "+4 resting")이 보이고, 스위치를 끄면 그 영역이 사라지고 설정·인박스 푸터만 아래에 남습니다. 1280x800 라이트 테마, 데모 세션이며 스위치를 실제로 눌러 찍었습니다.
+
 ## 변경 파일
 
 - `src/lib/settings.ts` — `sidebarAgents` 설정(기본 true, 기기별 저장, `sanitizeSettings` 타입 검사)
