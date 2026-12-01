@@ -1,6 +1,6 @@
 import type { Translate } from "./i18n.ts";
 
-export type SettingsPageId = "appearance" | "chat" | "terminal" | "alerts" | "agents" | "agent-calls" | "memory" | "shortcuts" | "permissions" | "models" | "usage" | "browser" | "runtime" | "environments" | "experimental" | "about";
+export type SettingsPageId = "appearance" | "chat" | "terminal" | "alerts" | "agents" | "commands" | "agent-calls" | "memory" | "shortcuts" | "permissions" | "models" | "usage" | "browser" | "runtime" | "environments" | "experimental" | "about";
 
 export interface SettingsPageEntry {
   id: SettingsPageId;
@@ -21,6 +21,7 @@ export function settingsPageEntries(t: Translate): SettingsPageEntry[] {
     { id: "terminal", label: t("Terminal"), aliases: t("terminal key bar keyboard clipboard") },
     { id: "alerts", label: t("Alerts"), aliases: t("notifications sound push bell needs input finished") },
     { id: "agents", label: t("Agents"), aliases: [t("agents hooks claude codex install"), t("Agent integrations")].join(" ") },
+    { id: "commands", label: t("Custom commands"), aliases: [t("Add command"), t("Command line")].join(" ") },
     { id: "agent-calls", label: t("Agent calls"), aliases: "ACP" },
     { id: "memory", label: t("Memory|notes"), aliases: t("notes remember agents confirm") },
     { id: "shortcuts", label: t("Shortcuts"), aliases: t("keyboard keys bindings hotkeys") },
@@ -41,7 +42,6 @@ export function settingsPageEntries(t: Translate): SettingsPageEntry[] {
     { id: "chat", section: "composer", label: t("Composer"), aliases: [t("Enter sends"), t("Return inserts a new line"), t("Composer buttons"), t("Paste and send button"), t("Artifacts chip"), t("Suggestion chip")].join(" ") },
     { id: "chat", section: "composer-more", label: `${t("Composer")} · ${t("More settings")}`, aliases: t("Send queued messages automatically") },
     { id: "chat", section: "quick-replies", label: t("Quick replies"), aliases: t("Show above the message box") },
-    { id: "terminal", section: "custom-commands", label: t("Custom commands"), aliases: [t("Add command"), t("Command line")].join(" ") },
     { id: "environments", section: "sidebar-pcs", label: t("Show in sidebar"), aliases: t("hide PCs on this device") },
     { id: "chat", section: "openai-key", label: t("OpenAI API key"), aliases: "" },
     { id: "usage", section: "plan-limits", label: t("Plan limits"), aliases: [t("Show plan limits"), t("Meters show"), t("Limit shown")].join(" ") },

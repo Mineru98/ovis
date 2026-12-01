@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { ArrowLeft, Bell, Bot, Gauge, NotebookPen, ChevronRight, Cpu, FlaskConical, Globe, Info, Keyboard, Layers, MessageSquare, Network, Palette, Server, ShieldCheck, Search, SquareTerminal, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, Bot, Gauge, NotebookPen, ChevronRight, Cpu, FlaskConical, Globe, Info, Keyboard, Layers, MessageSquare, Network, Palette, Server, ShieldCheck, Search, SquareTerminal, Terminal, X, type LucideIcon } from "lucide-react";
 
 import "./SettingsDialog.css";
 
@@ -21,6 +21,7 @@ import { AgentsSettings } from "./AgentsSettings.tsx";
 import { MemorySettings } from "./MemorySettings.tsx";
 import { AppearancePage } from "./SettingsAppearancePage.tsx";
 import { ChatPage } from "./SettingsChatPage.tsx";
+import { CustomCommandsPage } from "./SettingsCustomCommandsPage.tsx";
 import { TerminalPage } from "./SettingsTerminalPage.tsx";
 import { AlertsPage } from "./SettingsAlertsPage.tsx";
 import { ExperimentalPage } from "./SettingsExperimentalPage.tsx";
@@ -101,6 +102,7 @@ const PAGES: readonly { id: SettingsPage; icon: LucideIcon; group: PageGroup }[]
   { id: "alerts", icon: Bell, group: "general" },
   { id: "shortcuts", icon: Keyboard, group: "general" },
   { id: "agents", icon: Bot, group: "agents" },
+  { id: "commands", icon: Terminal, group: "agents" },
   { id: "agent-calls", icon: Network, group: "agents" },
   { id: "permissions", icon: ShieldCheck, group: "agents" },
   { id: "models", icon: Cpu, group: "agents" },
@@ -146,11 +148,11 @@ function shownBy(entry: SettingsLevel | null): { page: SettingsPage | null; keyB
 const MOVED_GROUPS: Readonly<Record<string, string>> = { "agent-claude": "agent-models", "agent-codex": "agent-models", phone: "devices", remote: "devices", portal: "devices", "chat-more": "conversation" };
 
 /** the groups that left a page for one of their own: a link or a request for the old page lands on the new one */
-const MOVED_TO_PAGE: Readonly<Record<string, SettingsPage>> = { connect: "environments", "plan-limits": "usage", "other-accounts": "usage", "usage-connection": "usage", "agent-claude": "models", "agent-codex": "models", runtime: "runtime", account: "environments", pcs: "environments", remote: "environments", portal: "environments", "connect-others": "environments", "sidebar-pcs": "environments", "remote-more": "environments", links: "browser", "agent-browser-tools": "browser", "agent-calls": "agent-calls" };
+const MOVED_TO_PAGE: Readonly<Record<string, SettingsPage>> = { connect: "environments", "plan-limits": "usage", "other-accounts": "usage", "usage-connection": "usage", "agent-claude": "models", "agent-codex": "models", runtime: "runtime", account: "environments", pcs: "environments", remote: "environments", portal: "environments", "connect-others": "environments", "sidebar-pcs": "environments", "remote-more": "environments", links: "browser", "agent-browser-tools": "browser", "agent-calls": "agent-calls", "custom-commands": "commands" };
 
 function pageOf(page: SettingsPage | null, section: string | null | undefined): SettingsPage | null {
   const moved = section ? MOVED_TO_PAGE[section] : undefined;
-  return moved !== undefined && (page === "environments" || page === "chat" || page === "about" || page === "agents") ? moved : page;
+  return moved !== undefined && (page === "environments" || page === "chat" || page === "about" || page === "agents" || page === "terminal") ? moved : page;
 }
 
 export function SettingsDialog(props: SettingsDialogProps) {
@@ -236,7 +238,7 @@ function OpenSettingsDialog({ section = null, linkPage = null, linkSection = nul
   const shown = useRef<{ page: SettingsPage | null; keyBar: boolean } | null>(null);
   const following = useRef<{ group: HTMLElement; page: SettingsPage | null } | null>(null);
   const awaited = useRef<{ named: string; page: SettingsPage | null } | null>(null);
-  const label = (id: SettingsPage): string => t(id === "appearance" ? "Appearance" : id === "chat" ? "Chat" : id === "terminal" ? "Terminal" : id === "alerts" ? "Alerts" : id === "agents" ? "Agents" : id === "agent-calls" ? "Agent calls" : id === "memory" ? "Memory|notes" : id === "shortcuts" ? "Shortcuts" : id === "runtime" ? "Runtime" : id === "environments" ? "PCs & devices" : id === "permissions" ? "Permissions" : id === "models" ? "Models" : id === "usage" ? "Usage" : id === "browser" ? "Browser" : id === "experimental" ? "Experimental" : "About");
+  const label = (id: SettingsPage): string => t(id === "appearance" ? "Appearance" : id === "chat" ? "Chat" : id === "terminal" ? "Terminal" : id === "alerts" ? "Alerts" : id === "agents" ? "Agents" : id === "commands" ? "Custom commands" : id === "agent-calls" ? "Agent calls" : id === "memory" ? "Memory|notes" : id === "shortcuts" ? "Shortcuts" : id === "runtime" ? "Runtime" : id === "environments" ? "PCs & devices" : id === "permissions" ? "Permissions" : id === "models" ? "Models" : id === "usage" ? "Usage" : id === "browser" ? "Browser" : id === "experimental" ? "Experimental" : "About");
   const openPage = (id: SettingsPage): void => { setKeyBarOpen(false); setChosen(id); };
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -401,6 +403,7 @@ function OpenSettingsDialog({ section = null, linkPage = null, linkSection = nul
         picturesArrive={picturesByDefault || herdrRuntime === "herdr-core" || machines.some((machine) => machine.runtime === "herdr-core")} herdrTui={herdrRuntime !== "herdr-core"} />;
       case "alerts": return <AlertsPage onEnableNotifications={onEnableNotifications} machines={machines} />;
       case "agents": return <AgentsSettings watching={auth?.role === "watch"} onLocalLogin={onUsageLogin} onOpenPane={onOpenPane} onOpenGuide={onClose} />;
+      case "commands": return <CustomCommandsPage />;
       case "memory": return <MemorySettings view={memory.view} loadError={memory.error} reload={loadMemory} watching={auth?.role === "watch"} />;
       case "shortcuts": return <ShortcutsPage />;
       // after every device went, its own pairing included, a browser asks the server where it stands: the roster answers, or the gate does

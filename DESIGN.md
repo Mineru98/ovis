@@ -2974,11 +2974,12 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   dashed box (`.new-session-folder`: a worktree's checkout, else the folder of the pane in front)
   instead of asking for one, and its name is the tab's (optional; the placeholder is the number
   herdr gives it). Submit calls `POST /api/tab/create` with the same agent launch.
-- The command lines of Settings → Terminal → **Custom commands** follow the agents in the Agent
-  select (`custom:<id>`, this PC only), wearing the shell's Terminal mark. Choosing one opens a
-  shell, so no first message, model or permission is asked, and the request carries `command_id`,
-  never the command line: the bridge reads the line from the saved preferences and types it into
-  the new pane. VS Code's terminal profiles and Zed's tasks also keep user-defined command lines
+- The command lines of Settings → **Custom commands** (a page of its own in the Agents group)
+  follow the agents in the Agent select (`custom:<id>`, on every PC), wearing the shell's Terminal
+  mark. Choosing one opens a shell, so no first message, model or permission is asked, and the
+  request carries `command_id`, never the command line: this PC's server reads the line from the
+  saved preferences and types it into the new pane, on another PC through that PC's `pane/input`
+  and `pane/keys` after asking it for a plain shell. VS Code's terminal profiles and Zed's tasks also keep user-defined command lines
   in settings and offer them by name where a terminal starts; the list is edited in Settings (a
   name and one line per row, as Quick replies are), not in this dialog. No code is borrowed.
 - Under Name, the launch's own choices, each only where the agent's CLI documents it

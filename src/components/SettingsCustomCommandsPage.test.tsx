@@ -4,9 +4,10 @@ import { act, createElement } from "react";
 import { CUSTOM_COMMANDS_MAX } from "../../shared/custom-commands.ts";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider } from "../lib/settings.ts";
-import { TerminalPage } from "./SettingsTerminalPage.tsx";
+import { CustomCommandsPage } from "./SettingsCustomCommandsPage.tsx";
+import { SettingsQuery } from "./SettingsControls.tsx";
 
-describe("Settings > Terminal > Custom commands", () => {
+describe("Settings > Custom commands", () => {
   let page: Page;
   const descriptors = new Map<string, PropertyDescriptor | undefined>();
   beforeEach(() => {
@@ -26,7 +27,7 @@ describe("Settings > Terminal > Custom commands", () => {
     descriptors.clear();
   });
 
-  const render = () => page.render(createElement(SettingsProvider, { children: createElement(TerminalPage, { keyBarButtonRef: { current: null }, onEditKeyBar: () => undefined, picturesByDefault: false, picturesArrive: false, herdrTui: false }) }));
+  const render = () => page.render(createElement(SettingsProvider, { children: createElement(CustomCommandsPage) }));
   const saved = () => JSON.parse(page.window.localStorage.getItem("ovis:settings") ?? "{}").customCommands as { id: string; label: string; command: string }[] | undefined;
   const button = (label: string) => [...page.container.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === label || item.getAttribute("aria-label") === label);
   const input = (label: string) => page.one<HTMLInputElement>(`input[aria-label="${label}"]`);
@@ -52,5 +53,11 @@ describe("Settings > Terminal > Custom commands", () => {
     expect(page.container.querySelectorAll(".quick-replies-list li")).toHaveLength(CUSTOM_COMMANDS_MAX);
     expect(input("Command name 2").value).toBe("Command 1");
     expect(button("Add command")!.disabled).toBe(true);
+  });
+
+  it("is found by the dialog's search for its name, with no heading of its own on the page", async () => {
+    await page.render(createElement(SettingsProvider, { children: createElement(SettingsQuery.Provider, { value: ["custom", "commands"], children: createElement(CustomCommandsPage) }) }));
+    expect(page.one('[data-section="custom-commands"]').hasAttribute("data-found")).toBe(true);
+    expect(page.container.querySelectorAll("h3")).toHaveLength(0);
   });
 });

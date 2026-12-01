@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { exportAccountKey, newRecordId, signSafetyRecord } from "../shared/account-records.ts";
 import type { Machine, MachineEvent } from "../shared/machines.ts";
 import { createServer } from "./index.ts";
+import { readCustomCommandSetting } from "./custom-command.ts";
 import { handleMachineRequest, machineEventsClock, machineEventsQueuedBytes } from "./machine-api.ts";
 import type { MachineManager } from "./machines.ts";
 
@@ -454,4 +455,68 @@ it("tells an account-joined device this PC's own row alone, without a hidden val
     expect({ query, status: response.status, body: await response.json() }).toMatchObject({ query, status: 403, body: { error: { code: "local_only" } } });
   }
   expect(proved).toBe(0);
+});
+
+describe("a custom command for another PC", () => {
+  const commands = [{ id: "my-claude", label: "My Claude", command: "claude --model opus" }];
+  beforeEach(() => readCustomCommandSetting(() => commands));
+  afterEach(() => readCustomCommandSetting(() => undefined));
+
+  const serveTarget = (calls: { path: string; authorization: string | null; body: unknown }[], answer: (path: string) => Response) => Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+    const path = new URL(request.url).pathname;
+    calls.push({ path, authorization: request.headers.get("authorization"), body: await request.json() });
+    return answer(path);
+  } });
+  const send = (target: { url: URL }, suffix: string, body: unknown) => handleMachineRequest(new Request(`https://app.example/api/machines/desk/${suffix}`, {
+    method: "POST", headers: { origin: "https://app.example", "x-herdr-machine": "1", "content-type": "application/json" }, body: JSON.stringify(body),
+  }), { endpoint: (id: string) => id === "desk" ? { url: target.url.origin, token: "target" } : undefined, trackTerminal: () => () => {} } as unknown as MachineManager);
+
+  it("asks that PC for a plain shell, then types this PC's command line into it and presses Enter", async () => {
+    const calls: { path: string; authorization: string | null; body: unknown }[] = [];
+    using target = serveTarget(calls, (path) => path === "/api/workspace/create" ? Response.json({ workspace_id: "w9", pane_id: "w9:p1", agent_started: false }) : Response.json({ ok: true }));
+    const response = await send(target, "workspace/create", { cwd: "/home/u", label: null, agent: null, command_id: "my-claude" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ workspace_id: "w9", pane_id: "w9:p1", agent_started: false });
+    expect(calls).toEqual([
+      { path: "/api/workspace/create", authorization: "Bearer target", body: { cwd: "/home/u", label: null, agent: null } },
+      { path: "/api/pane/input", authorization: "Bearer target", body: { pane_id: "w9:p1", text: "claude --model opus" } },
+      { path: "/api/pane/keys", authorization: "Bearer target", body: { pane_id: "w9:p1", keys: ["Enter"] } },
+    ]);
+  });
+
+  it("keeps the new tab and says so when that PC refuses the typing", async () => {
+    const calls: { path: string; authorization: string | null; body: unknown }[] = [];
+    using target = serveTarget(calls, (path) => path === "/api/tab/create" ? Response.json({ tab_id: "t2", pane_id: "w1:p2", agent_started: false }) : Response.json({ error: { code: "pane_not_found", message: "no such pane" } }, { status: 404 }));
+    const response = await send(target, "tab/create", { workspace_id: "w1", agent: null, command_id: "my-claude" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ tab_id: "t2", pane_id: "w1:p2", agent_started: false, error: { code: "command_failed", message: "no such pane" } });
+    expect(calls.map((call) => call.path)).toEqual(["/api/tab/create", "/api/pane/input"]);
+  });
+
+  it("refuses an id this PC's list does not have, or one sent with an agent, before that PC is asked anything", async () => {
+    const calls: { path: string; authorization: string | null; body: unknown }[] = [];
+    using target = serveTarget(calls, () => Response.json({ ok: true }));
+    for (const body of [{ agent: null, command_id: "gone" }, { agent: { kind: "claude" }, command_id: "my-claude" }]) {
+      const response = await send(target, "workspace/create", body);
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as { error: { code: string } }).error.code).toBe("invalid_command");
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("passes on a create answer that names no pane as it came, typing nothing", async () => {
+    const calls: { path: string; authorization: string | null; body: unknown }[] = [];
+    using target = serveTarget(calls, () => new Response("created", { headers: { "content-type": "text/plain" } }));
+    const response = await send(target, "workspace/create", { agent: null, command_id: "my-claude" });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("created");
+    expect(calls.map((call) => call.path)).toEqual(["/api/workspace/create"]);
+  });
+
+  it("passes a create without a command on as it came", async () => {
+    const calls: { path: string; authorization: string | null; body: unknown }[] = [];
+    using target = serveTarget(calls, () => Response.json({ workspace_id: "w9", pane_id: "w9:p1", agent_started: false }));
+    await send(target, "workspace/create", { cwd: "/home/u", agent: null });
+    expect(calls).toEqual([{ path: "/api/workspace/create", authorization: "Bearer target", body: { cwd: "/home/u", agent: null } }]);
+  });
 });

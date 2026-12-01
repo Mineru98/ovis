@@ -25,7 +25,7 @@ import { permissionOptions } from "./AgentsSettings.tsx";
 import { createRequest, dialogLaunch, firstMessageOutcome, startNewSession } from "../lib/newSession.ts";
 import { useMachineSessions } from "../lib/machineSessionContext.tsx";
 import { composerDrafts } from "../lib/composerDraft.ts";
-import { LOCAL_MACHINE, paneStorageId } from "../../shared/machines.ts";
+import { paneStorageId } from "../../shared/machines.ts";
 import { customCommandId, customCommandKind, usableCustomCommands } from "../../shared/custom-commands.ts";
 import { inFlightGuard } from "../lib/sessionHistory.ts";
 import { userErrorMessage, type UserError } from "../lib/userError.ts";
@@ -142,10 +142,8 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
   const machineSessions = useMachineSessions();
   const [agents, setAgents] = useState<AgentKind[]>([]);
   const [agentKind, setAgentKind] = useState(rememberedPick);
-  // typed into a shell on this PC by the bridge, which refuses another machine's
-  const customAgents: AgentKind[] = machineId === LOCAL_MACHINE
-    ? usableCustomCommands(settings.customCommands).map((entry) => ({ kind: customCommandKind(entry.id), label: entry.label, installed: true }))
-    : [];
+  // typed into the new shell by this PC's server, which reads the line by its id, on another PC through that PC's input routes
+  const customAgents: AgentKind[] = usableCustomCommands(settings.customCommands).map((entry) => ({ kind: customCommandKind(entry.id), label: entry.label, installed: true }));
   // a custom command opens a shell for everything a launch asks (options, skills, first message): only the request tells it apart.
   // One the list no longer offers is the shell the picker shows
   const customPick = customCommandId(agentKind);
