@@ -887,6 +887,7 @@ button.sidebar-section-label:focus-visible { outline-offset: calc(var(--ring-off
   min-height: var(--split-pcs-min, 0px);
   max-height: var(--section-max, max-content);
 }
+.sidebar-shell.is-agents-hidden > .pcs-sidebar { max-height: none; }
 .sidebar-shell > .agents-sidebar {
   flex: var(--agents-flex, 1 1 50%);
   min-height: var(--split-agents-min, 0px);
@@ -895,7 +896,8 @@ button.sidebar-section-label:focus-visible { outline-offset: calc(var(--ring-off
 .sidebar-shell > .agents-sidebar:is(.is-collapsed, .is-empty) { flex: 0 1 auto; min-height: 0; }
 
 .sidebar-shell:not(.is-agents-first) > .sidebar-split { margin-top: auto; }
-.sidebar-shell.is-agents-first > .sidebar-footer { margin-top: auto; }
+.sidebar-shell.is-agents-first > .sidebar-footer,
+.sidebar-shell.is-agents-hidden > .sidebar-footer { margin-top: auto; }
 
 .sidebar-footer-action {
   justify-content: flex-start;

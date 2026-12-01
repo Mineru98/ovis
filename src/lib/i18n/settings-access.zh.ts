@@ -8,6 +8,8 @@ export const SETTINGS_ACCESS_ZH: Record<string, string> = {
   "Devices and access": "设备与访问",
   "Named agent groups": "自命名代理分组",
   "Agents under workspaces": "在工作区下显示代理",
+  "Show the Agents list": "显示代理列表",
+  "On this device, the sidebar shows the Agents list. Turn it off if you don't use it: the PCs list then takes the whole sidebar.": "在此设备的侧边栏中显示代理列表。如果不使用，可以关闭，PC 列表将占满整个侧边栏。",
   "Sign out of this PC": "从此 PC 退出登录",
   "This app": "此应用",
   "Use the relay": "使用中继",

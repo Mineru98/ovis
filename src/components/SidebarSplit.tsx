@@ -104,6 +104,13 @@ export function SidebarSplit({ shell, order, split, controls, onSplit, onFold }:
     setPercent(splitPercent(allocation(found, line), room.room));
   };
   useLayoutEffect(apply);
+  // The shell outlives this divider: leave none of its split behind when the Agents list is hidden (the layout-phase
+  // cleanup runs before a moved divider's own apply, so that one's values stay).
+  useLayoutEffect(() => () => {
+    const box = shell.current;
+    box?.classList.remove("has-split", "is-splitting");
+    for (const name of ["--split-top", "--split-pcs-min", "--split-agents-min"]) box?.style.removeProperty(name);
+  }, [shell]);
   const latest = useRef(apply);
   latest.current = apply;
   useEffect(() => {
