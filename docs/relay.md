@@ -72,10 +72,7 @@ somewhere else. No protocol protects against the end it runs in.
 
 What keeps that in check:
 
-- Only the Release workflow deploys it, from a release tag, never from a branch or a laptop. Each
-  GitHub release carries that build as `dist-shell.tar.gz` with its SHA-256, so anyone can compare
-  what `app.ovis.sh` serves with what the tag builds. Your
-  browser doesn't make that comparison for you.
+- Only the maintainer deploys it, by hand with wrangler from their own PC.
 - The app's own pages run scripts from `app.ovis.sh` only. Their Content-Security-Policy is the one
   the PC's own server sends, with only the relay's `wss:` connections, the account service (`https://account.ovis.sh`) and
   `blob:` media and frames added (`shellContentSecurityPolicy()` in [`server/static.ts`](../server/static.ts)). A rendered
@@ -1290,15 +1287,13 @@ It is null while nothing is wrong, and absent from a server older than this fiel
 The maintainer runs `relay.ovis.sh` and `app.ovis.sh` as a best effort, with no promise that either
 is always up.
 
-- **`relay.ovis.sh`** is a Cloudflare Worker with one Durable Object per PC. Only the Relay deploy
-  workflow (`.github/workflows/relay-deploy.yml`), on GitHub-hosted runners, deploys it after a change
-  to `relay/` or `shared/relay-server-proof.ts` reaches main
-  and passes CI or when run by hand from main, and always with the maintainer's approval. A deploy
+- **`relay.ovis.sh`** is a Cloudflare Worker with one Durable Object per PC. Only the maintainer
+  deploys it, by hand with wrangler from their own PC ([relay/README.md](../relay/README.md#deploy)). A deploy
   drops every connection; PCs and phones reconnect by themselves, and nothing is sent again. Workers
   Logs are off and the relay stores only its usage counters
   ([relay/README.md](../relay/README.md#usage-counters)).
-- **`app.ovis.sh`** is a Cloudflare Pages project. The Release workflow deploys it from each release
-  tag. A build of main can be
+- **`app.ovis.sh`** is a Cloudflare Pages project. The maintainer deploys it by hand with
+  wrangler. A build of main can be
   deployed by hand to `preview.ovis-app.pages.dev` to try before a release; it never changes `app.ovis.sh`.
 - To report abuse that goes through `relay.ovis.sh`, see [SECURITY.md](../SECURITY.md#the-ovis-relay).
 

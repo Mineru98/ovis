@@ -299,13 +299,11 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/an
 
 ## Deploy
 
-`relay.ovis.sh` is deployed from CI only, never from a laptop: the Relay deploy workflow
-(`.github/workflows/relay-deploy.yml`) runs on a push to main that touches `relay/` (or `shared/relay-server-proof.ts`, which the Worker imports) once CI passes,
-and by hand from main. It runs `bun test ./relay`, then `bunx wrangler@4.156.0 deploy` in `relay/` with
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then asks `https://relay.ovis.sh/health` up to
-5 times, 5 s apart (20 s each), and fails only when none of the answers is a 2xx.
-A deploy drops every socket; the PC and clients reconnect. Without the two secrets the job passes
-with a notice naming the missing one and deploys nothing. It needs the `ovis.sh` zone on the deploying
+`relay.ovis.sh` is deployed by hand with wrangler from the maintainer's PC, from main, never from CI. Run
+`bun test ./relay`, then `bunx wrangler@4.156.0 deploy` in `relay/`, signed in with `bunx wrangler login` or with
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set, then check that `https://relay.ovis.sh/health` answers
+with a 2xx.
+A deploy drops every socket; the PC and clients reconnect. It needs the `ovis.sh` zone on the deploying
 account: the route in `wrangler.toml` makes `relay.ovis.sh` a custom domain of the Worker, and
 `workers_dev = false` leaves no second address. The deploy creates the Durable Object class
 (`[[migrations]]`) and the rate limiters (`[[ratelimits]]`, whose `namespace_id` only has to
@@ -319,9 +317,8 @@ One-time setup by the owner:
    Worker's custom domain.
 3. Create an API token that can edit Workers (Workers Scripts: Edit, plus the zone's Workers
    Routes and DNS for the custom domain) and note the account ID.
-4. In GitHub, create the `production` environment (Settings > Environments) with the maintainer as
-   a required reviewer, and add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets of
-   that environment. The reviewer is configured in GitHub, not in the workflow.
+4. On the PC that deploys, run `bunx wrangler login`, or set `CLOUDFLARE_API_TOKEN` and
+   `CLOUDFLARE_ACCOUNT_ID` from step 3.
 
 A release guard like the Worker one in `scripts/release-guards.ts` is added only when the relay's
 wire version changes (`v=1`); there is none in v1. To check the bundle without deploying:
@@ -336,8 +333,8 @@ bunx wrangler@4.156.0 deploy --dry-run --outdir /tmp/relay-dist
 `[env.staging]` in `wrangler.toml` is a copy of the relay for end-to-end checks of passes and pairing
 before a change reaches `relay.ovis.sh`: the Worker `ovis-relay-staging`, at its workers.dev address
 only (`routes = []`: an environment inherits the routes above otherwise), with Durable Objects,
-limiters and a usage dataset (`ovis_relay_usage_staging`) of its own, and passes enforced. CI never deploys it; it is deployed by
-hand, and that deploy never touches `relay.ovis.sh`:
+limiters and a usage dataset (`ovis_relay_usage_staging`) of its own, and passes enforced. It is deployed by
+hand like the relay, and that deploy never touches `relay.ovis.sh`:
 
 ```sh
 cd relay
