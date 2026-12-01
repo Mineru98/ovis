@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { CUSTOM_COMMAND_LABEL_MAX, CUSTOM_COMMAND_MAX, CUSTOM_COMMANDS_MAX, customCommandId, customCommandKind, sanitizeCustomCommands, usableCustomCommands } from "./custom-commands.ts";
+import { CUSTOM_COMMAND_LABEL_MAX, CUSTOM_COMMAND_MAX, CUSTOM_COMMANDS_MAX, customCommandId, customCommandKind, rebaseCustomCommands, sanitizeCustomCommands, usableCustomCommands } from "./custom-commands.ts";
 
 describe("custom commands", () => {
   it("round-trips an id through the picker's value, and reads no other value as one", () => {
@@ -31,6 +31,18 @@ describe("custom commands", () => {
     expect(rest).toEqual([]);
     const many = Array.from({ length: CUSTOM_COMMANDS_MAX + 4 }, (_, at) => ({ id: `c${at}`, label: "l", command: "c" }));
     expect(sanitizeCustomCommands(many)).toHaveLength(CUSTOM_COMMANDS_MAX);
+  });
+
+  it("lays another device's list under the edits made here, by id", () => {
+    const entry = (id: string, label = id.toUpperCase()) => ({ id, label, command: `${id} --go` });
+    const reference = [entry("a"), entry("b")];
+    // added here stays, deleted here stays deleted, edited here keeps this device's text, the rest is the other device's
+    expect(rebaseCustomCommands(reference, [entry("a", "A2"), entry("c")], [entry("a"), entry("b"), entry("d")]))
+      .toEqual([entry("a", "A2"), entry("d"), entry("c")]);
+    // nothing edited here: the other device's list as it is, in its order
+    expect(rebaseCustomCommands(reference, reference, [entry("b"), entry("a", "A9")])).toEqual([entry("b"), entry("a", "A9")]);
+    // the other device deleted what this one only left alone
+    expect(rebaseCustomCommands(reference, reference, [entry("b")])).toEqual([entry("b")]);
   });
 
   it("offers and runs only a named command on one line", () => {

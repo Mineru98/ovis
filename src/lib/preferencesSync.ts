@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { mirrorPalette, SHARED_SETTING_KEYS, type PreferencesChange, type PreferencesPut, type SharedPreferences, type SharedSettingKey } from "../../shared/preferences.ts";
 import { ApiError, fetchPreferences, PreferencesConflictError, savePreferences } from "./api.ts";
+import { rebaseCustomCommands, sanitizeCustomCommands } from "../../shared/custom-commands.ts";
 import { rebasePreferenceList } from "./preferencesList.ts";
 import { DEFAULT_THEME } from "./themes.ts";
 import { sanitizeSettings, sharedSettings, useSettings, type Settings } from "./settings.ts";
@@ -141,9 +142,12 @@ export function takePreferences(base: Baseline, local: Local, remote: SharedPref
     const overtaken = refused !== null && key in refused.settings && same(local.settings[key], refused.settings[key]) && !same(value, base.settings[key]);
     settings[key] = value;
     if (force || !edited || overtaken) patch[key] = value;
-    // a list of strings merges item by item; a list of objects (customCommands) is one value, as a scalar is
     else if (isStringList(reference) && isStringList(mine) && isStringList(value)) {
       const merged = rebasePreferenceList(reference, mine, value);
+      if (!same(merged, mine)) patch[key] = merged;
+    } else if (key === "customCommands") {
+      // objects with ids, not strings: merged command by command, so two devices' edits of different rows both stay
+      const merged = rebaseCustomCommands(sanitizeCustomCommands(reference), sanitizeCustomCommands(mine), sanitizeCustomCommands(value));
       if (!same(merged, mine)) patch[key] = merged;
     } else if (PER_AGENT_KEYS.has(key) && isRecord(reference) && isRecord(mine) && isRecord(value)) {
       const merged = rebasePreferenceMap(reference, mine, value);

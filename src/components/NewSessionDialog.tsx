@@ -281,7 +281,8 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
 
   useEffect(() => {
     if (!open || !onDraft) return;
-    const timer = window.setTimeout(() => onDraft({ cwd: cwd || null, name: name || null, agent: agentKind }), DRAFT_MS);
+    // a custom pick stays out of the address bar: its `custom:<id>` is no agent kind a link may carry
+    const timer = window.setTimeout(() => onDraft({ cwd: cwd || null, name: name || null, agent: launchKind }), DRAFT_MS);
     return () => window.clearTimeout(timer);
   }, [open, onDraft, cwd, name, agentKind]);
 
