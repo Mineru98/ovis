@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
+import { rememberedAgent, rememberedPick } from "./AgentPicker.tsx";
 import { MachineContext } from "../lib/machineContext.tsx";
 import { SettingsProvider, useSettings, type Settings } from "../lib/settings.ts";
 import { clearNewSessionDrafts, NewSessionDialog, type NewSessionDialogProps } from "./NewSessionDialog.tsx";
@@ -367,6 +368,14 @@ describe("NewSessionDialog", () => {
       } finally {
         fetch.mockRestore();
       }
+    });
+
+    it("keeps a remembered custom command out of the agent kind the worktree dialog reads", () => {
+      page.window.localStorage.setItem("ovis:new-session-agent", "custom:my-claude");
+      expect(rememberedPick()).toBe("custom:my-claude");
+      expect(rememberedAgent()).toBe("");
+      page.window.localStorage.setItem("ovis:new-session-agent", "claude");
+      expect(rememberedAgent()).toBe("claude");
     });
 
     it("falls back to the shell, and sends no command, for a remembered one the list no longer has", async () => {

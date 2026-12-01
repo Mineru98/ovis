@@ -45,7 +45,9 @@ export function sanitizeCustomCommands(value: unknown): CustomCommand[] {
     if (typeof entry !== "object" || entry === null) continue;
     const { id, label, command } = entry as Record<string, unknown>;
     if (!isCustomCommandId(id) || typeof label !== "string" || typeof command !== "string" || kept.some((other) => other.id === id)) continue;
-    kept.push({ id, label: label.slice(0, CUSTOM_COMMAND_LABEL_MAX), command: command.slice(0, CUSTOM_COMMAND_MAX) });
+    // a name may be cut, a command line may not: a cut line is another command, so one past the limit is dropped
+    if (command.length > CUSTOM_COMMAND_MAX) continue;
+    kept.push({ id, label: label.slice(0, CUSTOM_COMMAND_LABEL_MAX), command });
   }
   return kept;
 }

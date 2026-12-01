@@ -5,6 +5,7 @@ import * as agentLaunchModule from "./agent-launch.ts";
 import { readCustomCommandSetting } from "./custom-command.ts";
 import * as directories from "./directories.ts";
 import * as herdr from "./herdr/client.ts";
+import * as runtime from "./herdr-core/runtime.ts";
 import { handleWorkspaceRequest, INVENTORY_BUDGET_MS, MAX_ENV_BYTES, MAX_ENV_VARS } from "./workspace-routes.ts";
 
 const calls: string[] = [];
@@ -235,6 +236,19 @@ describe("a create request's custom command", () => {
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe("invalid_command");
     expect(calls).not.toContain("workspace.create");
     expect(typed).toEqual([]);
+  });
+
+  it.each(["/api/workspace/create", "/api/tab/create"])("%s refuses another machine of the core with other_machine, before anything is made or typed", async (path) => {
+    const machine = spyOn(runtime, "hcMachine").mockReturnValue({ name: "lab", id: "lab-id" });
+    try {
+      const response = await post(path, { ...(path === "/api/tab/create" ? { workspace_id: "w1" } : {}), command_id: "wrapped" });
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as { error: { code: string } }).error.code).toBe("other_machine");
+      expect(calls).not.toContain("workspace.create");
+      expect(typed).toEqual([]);
+    } finally {
+      machine.mockRestore();
+    }
   });
 
   it("opens a plain shell for a null id", async () => {

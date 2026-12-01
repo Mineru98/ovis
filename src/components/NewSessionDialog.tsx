@@ -8,7 +8,7 @@ import type { AgentKind, SlashCommand } from "../../shared/protocol.ts";
 import { MAX_LABEL_CHARS } from "../../shared/labels.ts";
 import { ApiError } from "../lib/api.ts";
 import { AddAgentPanel } from "./AddAgentPanel.tsx";
-import { AgentPicker, rememberAgent, rememberedAgent } from "./AgentPicker.tsx";
+import { AgentPicker, rememberAgent, rememberedPick } from "./AgentPicker.tsx";
 import { DirectoryBrowser, homeRelative } from "./DirectoryBrowser.tsx";
 import { RecentFolderChips } from "./RecentFolderChips.tsx";
 import { Toggle } from "./SettingsControls.tsx";
@@ -142,7 +142,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
   const { createTab, createWorkspace, fetchAgentKinds, fetchAgentCommands } = useMachineApi();
   const machineSessions = useMachineSessions();
   const [agents, setAgents] = useState<AgentKind[]>([]);
-  const [agentKind, setAgentKind] = useState(rememberedAgent);
+  const [agentKind, setAgentKind] = useState(rememberedPick);
   // typed into a shell on this PC by the bridge, which refuses another machine's
   const customAgents: AgentKind[] = machineId === LOCAL_MACHINE
     ? usableCustomCommands(settings.customCommands).map((entry) => ({ kind: customCommandKind(entry.id), label: entry.label, installed: true }))
@@ -232,7 +232,7 @@ export function NewSessionDialog({ open, defaultCwd, tab = null, onClose, onPend
     setAdding(false);
     setRefreshing(false);
     setRecentFolders(recentDirectories.read(machineId));
-    const remembered = rememberedAgent();
+    const remembered = rememberedPick();
     const stored = filled?.agent ?? remembered;
     setAgentKind(stored);
     const preset = launchDefaults(stored, settings);

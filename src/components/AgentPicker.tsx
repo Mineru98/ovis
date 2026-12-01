@@ -12,12 +12,19 @@ const SHELL_LABEL = "Shell";
 
 const LAST_AGENT_KEY = "ovis:new-session-agent";
 
-export function rememberedAgent(): string {
+/** the last pick of the new workspace and tab dialogs: an agent kind, a custom command's `custom:<id>`, or "" for the shell */
+export function rememberedPick(): string {
   try {
     return window.localStorage.getItem(LAST_AGENT_KEY) ?? "";
   } catch {
     return "";
   }
+}
+
+/** the agent kind alone: a dialog with no custom commands (the worktree dialog) starts a shell for a remembered one */
+export function rememberedAgent(): string {
+  const pick = rememberedPick();
+  return customCommandId(pick) === null ? pick : "";
 }
 
 export function rememberAgent(kind: string): void {

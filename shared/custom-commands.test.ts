@@ -21,10 +21,14 @@ describe("custom commands", () => {
     ])).toEqual([{ id: "a", label: "A", command: "claude" }, { id: "d", label: "", command: "" }]);
   });
 
-  it("clamps the lengths and the count", () => {
-    const [long] = sanitizeCustomCommands([{ id: "a", label: "x".repeat(CUSTOM_COMMAND_LABEL_MAX + 5), command: "y".repeat(CUSTOM_COMMAND_MAX + 5) }]);
+  it("cuts a long name, drops a command line over the limit instead of running it cut, and clamps the count", () => {
+    const [long, ...rest] = sanitizeCustomCommands([
+      { id: "a", label: "x".repeat(CUSTOM_COMMAND_LABEL_MAX + 5), command: "y".repeat(CUSTOM_COMMAND_MAX) },
+      { id: "b", label: "B", command: "y".repeat(CUSTOM_COMMAND_MAX + 1) },
+    ]);
     expect(long!.label).toHaveLength(CUSTOM_COMMAND_LABEL_MAX);
     expect(long!.command).toHaveLength(CUSTOM_COMMAND_MAX);
+    expect(rest).toEqual([]);
     const many = Array.from({ length: CUSTOM_COMMANDS_MAX + 4 }, (_, at) => ({ id: `c${at}`, label: "l", command: "c" }));
     expect(sanitizeCustomCommands(many)).toHaveLength(CUSTOM_COMMANDS_MAX);
   });
