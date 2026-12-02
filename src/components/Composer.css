@@ -113,6 +113,7 @@
 }
 
 .composer-quick,
+.composer-library-row,
 .composer-surface,
 .composer-note,
 .composer-notices {
@@ -1407,7 +1408,8 @@ button.composer-context:not(.is-low):is(:active, [aria-expanded="true"]) {
   display: none;
 }
 
-.composer-quick-reply {
+.composer-quick-reply,
+.composer-library-chip {
   flex: 0 0 auto;
   max-width: 16em;
   min-height: var(--control-h);
@@ -1426,7 +1428,8 @@ button.composer-context:not(.is-low):is(:active, [aria-expanded="true"]) {
 }
 
 @media (hover: hover) {
-  .composer-quick-reply:hover:not(:disabled) {
+  .composer-quick-reply:hover:not(:disabled),
+  .composer-library-chip:hover {
     border-color: var(--accent);
   }
 }
@@ -1457,6 +1460,7 @@ button.composer-context:not(.is-low):is(:active, [aria-expanded="true"]) {
 @media (max-width: 640px) {
   .composer-library-row {
     display: flex;
+    margin-bottom: var(--space-2);
   }
 
   .composer-controls .composer-library {
@@ -1471,7 +1475,8 @@ button.composer-context:not(.is-low):is(:active, [aria-expanded="true"]) {
 
 
 @media (pointer: coarse) {
-  .composer-quick-reply {
+  .composer-quick-reply,
+  .composer-library-chip {
     min-height: calc(var(--touch-target) + var(--space-1));
   }
 }
