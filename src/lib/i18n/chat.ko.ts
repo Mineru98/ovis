@@ -220,7 +220,6 @@ export const CHAT_KO: Record<string, string> = {
   "Try Refresh. If it keeps failing, restart Ovis on the PC.": "새로\u00a0고쳐\u00a0보세요. 계속 실패하면 PC에서 Ovis를\u00a0다시\u00a0시작하세요.",
   "The agent may still be starting. Try Refresh in a moment.": "에이전트가 아직 시작하는 중일\u00a0수\u00a0있습니다. 잠시\u00a0후\u00a0새로\u00a0고쳐\u00a0보세요.",
   "Some records couldn't be read and are left out": "일부 기록은 읽지 못해 빠졌습니다",
-  "Prompt": "프롬프트",
   "Work so far": "지금까지의 작업",
   "blocked": "막힘",
   "paused": "일시 중지",

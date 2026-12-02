@@ -220,7 +220,6 @@ export const CHAT_JA: Record<string, string> = {
   "Try Refresh. If it keeps failing, restart Ovis on the PC.": "更新してみてください。失敗が続く場合は、PCで Ovis を再起動してください。",
   "The agent may still be starting. Try Refresh in a moment.": "エージェントはまだ起動中かもしれません。少し待ってから更新してください。",
   "Some records couldn't be read and are left out": "一部の記録は読めなかったため省かれています",
-  "Prompt": "プロンプト",
   "Work so far": "これまでの作業",
   "blocked": "ブロック中",
   "paused": "一時停止",

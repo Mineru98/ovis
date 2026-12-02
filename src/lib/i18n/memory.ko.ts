@@ -48,7 +48,6 @@ export const MEMORY_KO: Record<string, string> = {
   "The note could not be saved. Check its title and text.": "메모를 저장하지 못했습니다. 제목과 본문을 확인하세요.",
   "This looks like a secret, which a note must not hold. Write where it is kept instead.": "비밀처럼 보여 저장하지 않았습니다. 값 대신 어디에 있는지를 적으세요.",
   "This scope holds as many notes as it can. Remove one first.": "이 범위에는 더 넣을 수 없습니다. 먼저 하나를 지우세요.",
-  "Title": "제목",
   "Waiting for you {count}": "확인 전 {count}",
   "Web": "웹",
   "Where it comes from": "출처",

@@ -36,6 +36,16 @@ describe("preferences sync", () => {
     expect(preferencesChange(merged.base, local({ ...mine, ...merged.patch }, []))?.settings).toEqual({ customCommands: [entry("a", "A2"), entry("b", "B")] });
   });
 
+  it("merges the saved prompts prompt by prompt: two devices saving at once keep both", () => {
+    const entry = (id: string, title: string) => ({ id, title, prompt: `${id} prompt` });
+    const before: Settings = { ...DEFAULT_SETTINGS, savedPrompts: [entry("a", "A")] };
+    const remote = { revision: 2, settings: { savedPrompts: [entry("a", "A"), entry("b", "B")] } };
+    const mine: Settings = { ...before, savedPrompts: [entry("a", "A"), entry("c", "C")] };
+    const merged = takePreferences(base(before, null), local(mine, []), remote, null);
+    expect(merged.patch.savedPrompts).toEqual([entry("a", "A"), entry("b", "B"), entry("c", "C")]);
+    expect(preferencesChange(merged.base, local({ ...mine, ...merged.patch }, []))?.settings).toEqual({ savedPrompts: [entry("a", "A"), entry("b", "B"), entry("c", "C")] });
+  });
+
   it("sends the tab labels learned and dropped here, key by key", () => {
     const known: Baseline = { ...base(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server" } };
     expect(preferencesChange(known, { ...local(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server", "w1:p2|t2": "Learned" } })).toEqual({ settings: {}, tab_labels: { "w1:p2|t2": "Learned" } });

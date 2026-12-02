@@ -220,7 +220,6 @@ export const CHAT_ZH: Record<string, string> = {
   "Try Refresh. If it keeps failing, restart Ovis on the PC.": "请尝试刷新。如果一直失败，请在电脑上重启 Ovis。",
   "The agent may still be starting. Try Refresh in a moment.": "代理可能仍在启动。请稍后刷新。",
   "Some records couldn't be read and are left out": "部分记录无法读取，已省略",
-  "Prompt": "提示词",
   "Work so far": "目前的工作",
   "blocked": "受阻",
   "paused": "已暂停",
