@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "issue": 12,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "7746b383dfb3e1aaac506e5fc17f5c52eb3cde2e",
+  "reviewedSha": "5a60e80810ddf5fc931b113e1407b7a7748aabc3",
+  "coverage": {
+    "total_files": 22,
+    "reviewed_files": 22,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/Composer.tsx",
+      "start_line": 726,
+      "end_line": 741,
+      "category": "bug",
+      "severity": "low",
+      "content": "The insert position is the selection read when the dialog opened (setLibrary(readSelection())), applied after the dialog closes with only a length clamp. The draft can change while the dialog is open (an upload finishing writes its mention at its place, per the comment near readSelection, or a draft synced from another tab), so the saved prompt can land at a stale offset, splitting a word or the inserted mention. Other late inserts in this component move their offsets along with edits (movePlaces/editBetween); this one does not."
+    },
+    {
+      "path": "src/components/SavedPromptsDialog.tsx",
+      "start_line": 45,
+      "end_line": 45,
+      "category": "bug",
+      "severity": "low",
+      "content": "Escape while editing a prompt returns to the list (lines 67-68), but the phone back gesture (usePhoneSheetBack) and a scrim press (line 122) close the whole dialog and drop the unsaved New/Edit draft with no confirmation. A long prompt typed on a phone is lost on a stray back swipe or outside tap. Consider making back/scrim behave like Escape when draft !== null."
+    },
+    {
+      "path": "src/components/SavedPromptsDialog.tsx",
+      "start_line": 110,
+      "end_line": 116,
+      "category": "bug",
+      "severity": "low",
+      "content": "save() for an existing id maps over the current prompts; if another device deleted that prompt while it was being edited here, the map finds nothing and the edit is silently discarded while the form closes as if saved. Either re-add it or tell the user."
+    },
+    {
+      "path": "shared/saved-prompts.ts",
+      "start_line": 37,
+      "end_line": 48,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "rebaseSavedPrompts is a line-for-line copy of rebaseCustomCommands (shared/custom-commands.ts:60-71) with the compared fields renamed, and src/lib/preferencesSync.ts:153-156 duplicates the customCommands branch. A generic id-keyed rebase taking a field-equality function would keep the two merge rules from drifting."
+    },
+    {
+      "path": "src/components/Composer.css",
+      "start_line": 1411,
+      "end_line": 1453,
+      "category": "style",
+      "severity": "low",
+      "content": "The chip shares the quick-reply rule (overflow: hidden, text-overflow: ellipsis, white-space: nowrap, max-width: 16em) but is then made display: inline-flex with the label as a bare text node. Ellipsis does not apply to an anonymous flex item, so a label longer than 16em (larger font sizes or a longer translation) is cut off without an ellipsis. Wrapping the label in a span with min-width: 0 and the ellipsis rules would fix it."
+    }
+  ]
+}
