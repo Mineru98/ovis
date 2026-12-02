@@ -165,6 +165,8 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
     if (held.fired) held.until = performance.now() + LONG_PRESS_CLICK_MS;
     else cancelAddHold();
   };
+  // a PC turned view-only during the hold opens no dialog
+  useLayoutEffect(() => { if (!closable) cancelAddHold(); }, [closable]);
   useEffect(() => () => {
     if (longPress.current) window.clearTimeout(longPress.current.timer);
     if (addHold.current) window.clearTimeout(addHold.current.timer);
@@ -828,11 +830,12 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
           onTouchEnd={(event) => { if (addHold.current?.fired) event.preventDefault(); }}
           // a touch held on the button is the hold's, not the browser's own menu
           onContextMenu={(event) => { if (addHold.current) event.preventDefault(); }}
-          onClick={() => {
+          onClick={(event) => {
             const held = addHold.current;
             addHold.current = null;
             if (held) window.clearTimeout(held.timer);
-            if (held?.fired && performance.now() <= held.until) return;
+            // a key's click (detail 0) is never the lift's: a mouse lifted on the dialog's scrim left the hold here
+            if (held?.fired && event.detail !== 0 && performance.now() <= held.until) return;
             newTerminal();
           }}>
           <Plus aria-hidden="true" />

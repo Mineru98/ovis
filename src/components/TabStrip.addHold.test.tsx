@@ -99,6 +99,24 @@ describe("holding the tab strip's + (#10)", () => {
     expect(shellTabs).toBe(1);
   });
 
+  it("a mouse lifted on the dialog's scrim leaves the next key's click a shell tab", async () => {
+    await draw();
+    await pointer("pointerdown");
+    await wait(AGENT_TAB_HOLD_MS);
+    await act(async () => { add().dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })); });
+    expect(agentTabs).toBe(1);
+    expect(shellTabs).toBe(1);
+  });
+
+  it("a PC turned view-only during the hold opens no dialog", async () => {
+    await draw();
+    await pointer("pointerdown");
+    await wait(AGENT_TAB_HOLD_MS / 2);
+    await draw(false);
+    await wait(AGENT_TAB_HOLD_MS);
+    expect(agentTabs).toBe(0);
+  });
+
   it("moving past the slop, leaving the + or a cancelled press opens nothing", async () => {
     await draw();
     await pointer("pointerdown", { clientX: 10, clientY: 10 });
