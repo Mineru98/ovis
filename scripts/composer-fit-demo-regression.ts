@@ -395,8 +395,8 @@ try {
         assert.ok(row.send && !row.stop && !row.sendOptions && !row.queue && row.ring, JSON.stringify(row));
         assert.equal(row.card.height, rest.card.height, "Send replaces Stop on the same row");
         if (width >= 800) {
-          // reached as a keyboard reaches it, back from Send, so its focus is a visible one
-          await page.locator(".composer-send").focus();
+          // reached as a keyboard reaches it, back from Saved prompts (Send's neighbour), so its focus is a visible one
+          await page.locator(".composer-library").focus();
           await page.keyboard.press("Shift+Tab");
           assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("composer-context") === true), true, `${agent} ${width}px: desktop context ring is reachable by keyboard`);
           assert.equal(await page.locator(".composer-context").evaluate((node) => {

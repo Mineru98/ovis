@@ -1469,6 +1469,16 @@ export function Composer({
         </div>
       )}
 
+      {/* on a phone the saved prompts leave the card's control row for a chip over it, so the model keeps its room
+          there (Composer.css shows one of the two) */}
+      {!viewOnly && (
+        <div className="composer-quick composer-library-row">
+          <button type="button" className="composer-quick-reply composer-library-chip" onClick={() => setLibrary(readSelection())}>
+            <Archive aria-hidden="true" />{t("Saved prompts")}
+          </button>
+        </div>
+      )}
+
       {quickOpen && quickReplies.length > 0 && (
         <div className="composer-quick" role="group" aria-label={t("Quick replies")}>
           {quickReplies.map((reply, index) => (

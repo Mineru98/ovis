@@ -1436,6 +1436,39 @@ button.composer-context:not(.is-low):is(:active, [aria-expanded="true"]) {
   cursor: default;
 }
 
+/* the saved prompts: left of Send on a wide card, a chip over the card on a phone, where the control row has
+   no room for one more button beside the model */
+.composer-library-row {
+  display: none;
+}
+
+.composer-library-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.composer-library-chip svg {
+  flex: none;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+@media (max-width: 640px) {
+  .composer-library-row {
+    display: flex;
+  }
+
+  .composer-controls .composer-library {
+    display: none;
+  }
+
+  /* an agent's question docks right over the card: nothing stands between them while it waits */
+  .prompt-dock:not(:empty) + .composer .composer-library-row {
+    display: none;
+  }
+}
+
 
 @media (pointer: coarse) {
   .composer-quick-reply {

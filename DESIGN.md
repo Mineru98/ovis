@@ -4377,7 +4377,9 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   sends nothing, and an empty, refused or too-long clipboard is said in the note, never cut to fit.
   The Codex and Claude apps have no such button; it follows the terminal key bar's Paste here.
   **Saved prompts** (lucide `Archive`, the round icon button left of Send/Stop, hidden on a
-  view-only PC) opens a dialog of prompts shared by every device of this server (the shared setting
+  view-only PC; at `640px` and below it is a "Saved prompts" chip in a quick-reply style row over
+  the card instead, so the control row keeps its room for the model; the chip steps away while an
+  agent's question is docked over the card) opens a dialog of prompts shared by every device of this server (the shared setting
   `savedPrompts`, merged prompt by prompt as the custom commands are). Each row is a title over a
   one-line preview, with Edit and Delete icon buttons; Delete asks first. New prompt and Edit show a
   Title field and a Prompt box, both required and with no length limit of their own (only the shared
