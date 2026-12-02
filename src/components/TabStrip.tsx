@@ -76,6 +76,8 @@ export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP = 8;
 /** the click a lifted long press still sends is the press's, not a pick; a later one (a key, a mouse) is a pick again */
 export const LONG_PRESS_CLICK_MS = 600;
+/** holding the row's `+` this long opens New tab with agent… in place of a shell tab */
+export const AGENT_TAB_HOLD_MS = 1000;
 
 export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNewTab, onNewTerminal, onMoveToWorkspace, paneActions, panelId = PANE_TABPANEL_ID, splitDrag = false, renameRequest = null, onRenameHandled, closeRequest = null, onCloseHandled, end, inHeader = false, sheet = null, onSheetClose, browserTabs = false, closable = true, phoneRow = false }: TabStripProps) {
   const t = useT();
@@ -151,12 +153,28 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
     if (longPress.current) window.clearTimeout(longPress.current.timer);
     longPress.current = null;
   };
-  useEffect(() => () => { if (longPress.current) window.clearTimeout(longPress.current.timer); }, []);
+  // the `+` held: past AGENT_TAB_HOLD_MS it opens the agent tab dialog, and the click its lift still sends opens no shell tab
+  const addHold = useRef<{ timer: number; x: number; y: number; fired: boolean; until: number } | null>(null);
+  const cancelAddHold = (): void => {
+    if (addHold.current) window.clearTimeout(addHold.current.timer);
+    addHold.current = null;
+  };
+  const liftAddHold = (): void => {
+    const held = addHold.current;
+    if (!held) return;
+    if (held.fired) held.until = performance.now() + LONG_PRESS_CLICK_MS;
+    else cancelAddHold();
+  };
+  useEffect(() => () => {
+    if (longPress.current) window.clearTimeout(longPress.current.timer);
+    if (addHold.current) window.clearTimeout(addHold.current.timer);
+  }, []);
   useLayoutEffect(() => {
     if (previousOwner.current === owner) return;
     previousOwner.current = owner;
     // a press held across the change (an alert opening another PC) would open the previous PC's tab menu over this one's
     cancelLongPress();
+    cancelAddHold();
     // Native IDs can repeat on another PC. A pending dialog never changes its target PC.
     setPicker(null); setEditing(null); setConfirm(null); setSent(null); setError(null);
     refocus.current = null; closed.current = null;
@@ -787,7 +805,36 @@ export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNe
             </div>
           );
         })}
-        {!phoneRow && <button type="button" className="tab-strip-add" disabled={!closable} aria-label={t("New terminal")} title={!closable ? `${t("New terminal")} · ${t("View only")}` : t("New terminal")} onClick={newTerminal}>
+        {!phoneRow && <button type="button" className="tab-strip-add" disabled={!closable} aria-label={t("New terminal")} title={!closable ? `${t("New terminal")} · ${t("View only")}` : t("New terminal")}
+          onPointerDown={(event) => {
+            cancelAddHold();
+            if (!closable || !event.isPrimary || event.button !== 0) return;
+            const held = { x: event.clientX, y: event.clientY, fired: false, until: Infinity, timer: 0 };
+            addHold.current = held;
+            held.timer = window.setTimeout(() => {
+              if (addHold.current !== held) return;
+              held.fired = true;
+              onNewTab();
+            }, AGENT_TAB_HOLD_MS);
+          }}
+          onPointerMove={(event) => {
+            const held = addHold.current;
+            if (held && !held.fired && Math.hypot(event.clientX - held.x, event.clientY - held.y) > LONG_PRESS_SLOP) cancelAddHold();
+          }}
+          // a mouse that leaves the button sends it no more moves
+          onPointerLeave={() => { if (addHold.current && !addHold.current.fired) cancelAddHold(); }}
+          onPointerUp={liftAddHold}
+          onPointerCancel={liftAddHold}
+          onTouchEnd={(event) => { if (addHold.current?.fired) event.preventDefault(); }}
+          // a touch held on the button is the hold's, not the browser's own menu
+          onContextMenu={(event) => { if (addHold.current) event.preventDefault(); }}
+          onClick={() => {
+            const held = addHold.current;
+            addHold.current = null;
+            if (held) window.clearTimeout(held.timer);
+            if (held?.fired && performance.now() <= held.until) return;
+            newTerminal();
+          }}>
           <Plus aria-hidden="true" />
         </button>}
         {leftOut.length > 0 && <button type="button" className="tab-strip-more" aria-label={t("{n} more tabs", { n: leftOut.length })} title={t("{n} more tabs", { n: leftOut.length })}
