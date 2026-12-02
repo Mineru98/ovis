@@ -286,7 +286,7 @@ button.machine-title:focus-visible { outline-offset: calc(var(--ring-offset) * -
     max-height: min(92%, calc(100% - env(safe-area-inset-top, 0px) - var(--space-2)));
     margin: auto auto 0;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 }
 

@@ -83,8 +83,11 @@ const typingFocused = (): boolean => touch.matches && typing(document.activeElem
 const pinPage = (): void => {
   if (document.querySelector(".app") !== null) window.scrollTo(0, 0);
 };
+// A folded iPhone Duo in landscape reports a visual viewport of -75px: a height that is not positive is no
+// measurement, and as --app-height it collapsed the shell to its content.
+const visualHeight = (): number => (viewport && viewport.height > 0 ? viewport.height : window.innerHeight);
 const syncKeyboard = (): void => {
-  const height = viewport?.height ?? window.innerHeight;
+  const height = visualHeight();
   const dip = ipad && !!viewport && applied !== undefined && !root.hasAttribute("data-keyboard")
     && window.innerWidth === applied.width && Math.abs(largeViewport.getBoundingClientRect().height - applied.large) < 1
     && height < applied.height - 1;
@@ -107,7 +110,7 @@ const syncKeyboard = (): void => {
 };
 const applyKeyboard = (held: boolean): void => {
   const width = window.innerWidth;
-  const height = viewport?.height ?? window.innerHeight;
+  const height = visualHeight();
   const large = largeViewport.getBoundingClientRect().height;
   applied = { width, height, large };
   const remembered = unobstructedHeights.get(width);
