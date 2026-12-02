@@ -50,8 +50,15 @@
   -webkit-touch-callout: none;
 }
 
-.saved-prompt-use:hover {
+@media (hover: hover) {
+  .saved-prompt-use:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.saved-prompt-use[data-held] {
   background: var(--bg-hover);
+  border-color: var(--accent);
 }
 
 .saved-prompt-title {

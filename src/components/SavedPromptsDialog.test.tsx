@@ -65,16 +65,20 @@ describe("saved prompts dialog (#12)", () => {
     expect(copied).toEqual([]);
   });
 
-  it("holding the title for 0.6 s copies the prompt and says so, and its lift puts nothing in", async () => {
+  it("holding the title for 0.6 s copies the prompt on the lift and says so, and the lift puts nothing in", async () => {
     expect(SAVED_PROMPT_HOLD_MS).toBe(600);
     await draw();
     await pointer("pointerdown");
     await wait(SAVED_PROMPT_HOLD_MS - 1);
     expect(copied).toEqual([]);
     await wait(1);
+    // drawn held, and the copy waits for the lift, inside the gesture a browser asks of a clipboard write
+    expect(row().hasAttribute("data-held")).toBe(true);
+    expect(copied).toEqual([]);
+    await pointer("pointerup");
     expect(copied).toEqual(["Review the diff."]);
     expect(doc().querySelector(".saved-prompts-note")?.textContent).toBe("Prompt copied");
-    await pointer("pointerup");
+    expect(row().hasAttribute("data-held")).toBe(false);
     await click();
     expect(inserted).toEqual([]);
     expect(closed).toBe(0);

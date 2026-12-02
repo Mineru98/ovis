@@ -45,16 +45,23 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
   usePhoneSheetBack(() => { if (removing) return false; onClose(); });
 
   const hold = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
+  /** the prompt held past the hold time: drawn pressed, so the user knows lifting copies it */
+  const [held, setHeld] = useState<string | null>(null);
   const noteTimer = useRef(0);
   const endHold = (): void => {
     if (hold.current) window.clearTimeout(hold.current.timer);
     hold.current = null;
+    setHeld(null);
   };
-  useEffect(() => () => { endHold(); window.clearTimeout(noteTimer.current); }, []);
+  useEffect(() => () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    window.clearTimeout(noteTimer.current);
+  }, []);
   useEffect(() => { if (draft) titleField.current?.focus(); }, [draft?.id, draft === null]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || removing || nativeModalOver(surface.current)) return;
+      // an Escape that ends an IME composition is the composition's, not the dialog's
+      if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || removing || nativeModalOver(surface.current)) return;
       event.stopPropagation();
       event.preventDefault();
       if (draft) setDraft(null);
@@ -73,14 +80,21 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
   const startHold = (event: ReactPointerEvent<HTMLButtonElement>, entry: SavedPrompt): void => {
     endHold();
     if (!event.isPrimary || event.button !== 0) return;
-    const button = event.currentTarget;
     const held = { x: event.clientX, y: event.clientY, fired: false, timer: 0 };
     hold.current = held;
     held.timer = window.setTimeout(() => {
       if (hold.current !== held) return;
       held.fired = true;
-      void copyText(entry.prompt, button).then((copied) => say(copied ? t("Prompt copied") : t("Couldn't copy the prompt")));
+      setHeld(entry.id);
     }, SAVED_PROMPT_HOLD_MS);
+  };
+
+  // the copy itself waits for the lift: a clipboard write begun from a timer is outside the gesture, which Safari
+  // (and the copy command a plain-HTTP address falls back to) refuses
+  const liftHold = (event: ReactPointerEvent<HTMLButtonElement>, entry: SavedPrompt): void => {
+    setHeld(null);
+    if (!hold.current?.fired) { endHold(); return; }
+    void copyText(entry.prompt, event.currentTarget).then((copied) => say(copied ? t("Prompt copied") : t("Couldn't copy the prompt")));
   };
 
   const pick = (entry: SavedPrompt, keyboard: boolean): void => {
@@ -123,14 +137,16 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
                         <button
                           type="button"
                           className="saved-prompt-use"
+                          data-held={held === entry.id ? "" : undefined}
                           title={t("Tap to put it in the message box. Hold to copy it.")}
                           onPointerDown={(event) => startHold(event, entry)}
                           onPointerMove={(event) => {
                             const held = hold.current;
                             if (held && !held.fired && Math.hypot(event.clientX - held.x, event.clientY - held.y) > HOLD_SLOP) endHold();
                           }}
+                          onPointerUp={(event) => liftHold(event, entry)}
                           onPointerLeave={() => { if (hold.current && !hold.current.fired) endHold(); }}
-                          onPointerCancel={() => { if (hold.current && !hold.current.fired) endHold(); }}
+                          onPointerCancel={endHold}
                           // a touch held on the row is the hold's, not the browser's own menu
                           onContextMenu={(event) => { if (hold.current) event.preventDefault(); }}
                           onClick={(event) => pick(entry, event.detail === 0)}

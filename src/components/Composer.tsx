@@ -730,9 +730,15 @@ export function Composer({
     picked.current = null;
     const draft = textRef.current;
     const start = Math.min(prompt.start, draft.length), end = Math.min(Math.max(prompt.end, start), draft.length);
-    setTextAndCaret(draft.slice(0, start) + prompt.prompt + draft.slice(end), start + prompt.prompt.length);
+    const next = draft.slice(0, start) + prompt.prompt + draft.slice(end);
     textareaRef.current?.focus();
-  }, [library, setTextAndCaret]);
+    // refused whole, as a suggestion is: cutting would drop the prompt's end or the draft after the caret
+    if (next.length > maxCharsRef.current) {
+      setNote(t("{max}-character limit · {count} over", { max: formatChars(maxCharsRef.current), count: formatChars(next.length - maxCharsRef.current) }));
+      return;
+    }
+    setTextAndCaret(next, start + prompt.prompt.length);
+  }, [library, setTextAndCaret, t]);
 
   // a forward swipe across the empty box takes the suggestion, as Tab does; a phone has no Tab.
   // Not while text is selected: the finger is dragging the selection's handles. A finger that
