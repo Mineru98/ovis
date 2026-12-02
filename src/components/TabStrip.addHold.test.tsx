@@ -63,7 +63,7 @@ describe("holding the tab strip's + (#10)", () => {
   const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
 
   for (const pointerType of ["mouse", "touch"] as const) {
-    it(`a ${pointerType} held for a second opens the agent tab dialog, and its lift opens no shell tab`, async () => {
+    it(`a ${pointerType} held for the hold time opens the agent tab dialog, and its lift opens no shell tab`, async () => {
       await draw();
       await pointer("pointerdown", { pointerType });
       await wait(AGENT_TAB_HOLD_MS - 1);
@@ -77,7 +77,7 @@ describe("holding the tab strip's + (#10)", () => {
     });
   }
 
-  it("a click under a second opens a shell tab, and no dialog follows", async () => {
+  it("a click under the hold time opens a shell tab, and no dialog follows", async () => {
     await draw();
     await pointer("pointerdown");
     await wait(AGENT_TAB_HOLD_MS / 2);

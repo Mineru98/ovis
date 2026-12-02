@@ -77,7 +77,7 @@ export const LONG_PRESS_SLOP = 8;
 /** the click a lifted long press still sends is the press's, not a pick; a later one (a key, a mouse) is a pick again */
 export const LONG_PRESS_CLICK_MS = 600;
 /** holding the row's `+` this long opens New tab with agent… in place of a shell tab */
-export const AGENT_TAB_HOLD_MS = 1000;
+export const AGENT_TAB_HOLD_MS = 600;
 
 export function TabStrip({ snapshot, workspace, selectedPane, onSelectPane, onNewTab, onNewTerminal, onMoveToWorkspace, paneActions, panelId = PANE_TABPANEL_ID, splitDrag = false, renameRequest = null, onRenameHandled, closeRequest = null, onCloseHandled, end, inHeader = false, sheet = null, onSheetClose, browserTabs = false, closable = true, phoneRow = false }: TabStripProps) {
   const t = useT();
