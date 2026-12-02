@@ -181,6 +181,19 @@ describe("the composer's model switch", () => {
     expect(document.querySelectorAll(".composer-model-menu").length).toBe(0);
   });
 
+  it("draws the model as plain words, with no warning, where the pane's PC has a server without the route", async () => {
+    reports = { model: "claude-opus-5-5", reasoning_effort: "high" };
+    takesChange = false;
+    noControl = { code: "not_found", message: "unknown endpoint /api/pane/model" };
+    const read = spyOn(api, "fetchPaneModel");
+    await page.render(<SettingsProvider><Pill kind="claude" status="working" /></SettingsProvider>);
+    await until(() => read.mock.results.length > 0);
+    // the pill handles the failed read on the very promise it was handed, before this catch runs
+    await act(async () => { await (read.mock.results[0]!.value as Promise<unknown>).catch(() => {}); });
+    const words = page.one(".composer-model-info");
+    expect([words.tagName, words.textContent, page.container.querySelectorAll("button, svg, [aria-haspopup]").length]).toEqual(["SPAN", "claude-opus-5-5 high", 0]);
+  });
+
   it("keeps the button when a later read fails without the agent saying it takes no change", async () => {
     await show();
     breaks = true;
