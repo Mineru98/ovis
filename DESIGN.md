@@ -4376,6 +4376,19 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   empty box with no files; a read that answers after the pane, the connection or the box changed
   sends nothing, and an empty, refused or too-long clipboard is said in the note, never cut to fit.
   The Codex and Claude apps have no such button; it follows the terminal key bar's Paste here.
+  **Saved prompts** (lucide `Archive`, the round icon button left of Send/Stop, hidden on a
+  view-only PC; at `640px` and below it is a "Saved prompts" chip in a quick-reply style row over
+  the card instead, so the control row keeps its room for the model; the chip steps away while an
+  agent's question is docked over the card) opens a dialog of prompts shared by every device of this server (the shared setting
+  `savedPrompts`, merged prompt by prompt as the custom commands are). Each row is a title over a
+  one-line preview, with Edit and Delete icon buttons; Delete asks first. New prompt and Edit show a
+  Title field and a Prompt box, both required and with no length limit of their own (only the shared
+  document's 64 KB, past which the usual save error shows); the Prompt box grows with its text up
+  to `40vh`, then scrolls inside. A tap on a row puts the prompt into the message box where its
+  caret or selection was and closes the dialog: nothing is sent and no Enter is typed. Holding a row
+  for 0.6 s copies the prompt instead (for a terminal pane) and says "Prompt copied" in a short
+  note at the bottom of the dialog. It follows Warp's saved prompts in Warp Drive (a synced list
+  picked into the input); the Codex and Claude apps have no saved-prompt library beside the composer.
   The message's text starts `--space-4` in (`--space-3` on a phone, `480px` and below).
 - Empty chat (`.composer-greeting`): one line on the composer's column, directly over it,
   `What should <agent> do in <folder>?` in `--text-strong`, `--fs-display`, `--fw-semibold`, `--tracking-display`, centred,

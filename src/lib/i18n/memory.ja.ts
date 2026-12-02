@@ -48,7 +48,6 @@ export const MEMORY_JA: Record<string, string> = {
   "The note could not be saved. Check its title and text.": "メモを保存できませんでした。タイトルと本文を確認してください。",
   "This looks like a secret, which a note must not hold. Write where it is kept instead.": "秘密情報のようなので保存しませんでした。値ではなく保管場所を書いてください。",
   "This scope holds as many notes as it can. Remove one first.": "この範囲はいっぱいです。先に一つ削除してください。",
-  "Title": "タイトル",
   "Waiting for you {count}": "確認待ち {count}",
   "Web": "ウェブ",
   "Where it comes from": "出典",

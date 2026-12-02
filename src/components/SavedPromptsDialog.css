@@ -1,0 +1,119 @@
+.saved-prompts-dialog:focus {
+  outline: none;
+}
+
+.saved-prompts-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.saved-prompts-empty {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.saved-prompts-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.saved-prompt-use {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--pointer-target);
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  /* the hold copies: no text selection or callout under the finger */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (hover: hover) {
+  .saved-prompt-use:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.saved-prompt-use[data-held] {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.saved-prompt-title {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-prompt-preview {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-prompts-note {
+  position: sticky;
+  bottom: 0;
+  width: fit-content;
+  margin: var(--space-3) auto 0;
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-elevated);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+  color: var(--text-strong);
+  font-size: var(--fs-sm);
+}
+
+.saved-prompts-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.saved-prompts-field + .saved-prompts-field {
+  margin-top: var(--space-3);
+}
+
+.saved-prompts-label {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* grows no further than this: a long prompt scrolls inside the box, the dialog keeps its size */
+.saved-prompt-text {
+  height: auto;
+  min-height: calc(var(--control-h) * 3);
+  max-height: 40vh;
+  field-sizing: content;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  resize: none;
+}

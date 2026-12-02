@@ -48,7 +48,6 @@ export const MEMORY_ZH: Record<string, string> = {
   "The note could not be saved. Check its title and text.": "无法保存笔记。请检查标题和正文。",
   "This looks like a secret, which a note must not hold. Write where it is kept instead.": "这看起来像密钥，未保存。请写明它存放在哪里，而不是值本身。",
   "This scope holds as many notes as it can. Remove one first.": "此范围已满。请先删除一条。",
-  "Title": "标题",
   "Waiting for you {count}": "待确认 {count}",
   "Web": "网页",
   "Where it comes from": "来源",

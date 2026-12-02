@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ClipboardList, ClipboardPaste, FileText, FolderGit2, LoaderCircle, Package, Plus, Puzzle, Square, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react";
+import { Archive, ArrowUp, ClipboardList, ClipboardPaste, FileText, FolderGit2, LoaderCircle, Package, Plus, Puzzle, Square, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react";
 
 import "./Composer.css";
 
@@ -84,6 +84,7 @@ import { failureReason, offersRetry, uploadFailure, type UserFailure } from "../
 import { AttachmentTooLargeError } from "../lib/api.ts";
 import { modalOpen } from "../lib/focus.ts";
 import { trackAcceptSwipe, type SwipeMove, type SwipeVerdict } from "../lib/swipeAccept.ts";
+import { SavedPromptsDialog } from "./SavedPromptsDialog.tsx";
 
 export interface ComposerProps {
   connected: boolean;
@@ -378,6 +379,9 @@ export function Composer({
   const filledFrom = useRef<string | null>(null);
   const commands = usePaneCommands(paneId, agent);
   const [files, setFiles] = useState<string[]>([]);
+  /** the saved prompts dialog, open with the selection it replaces: the box loses it to the dialog */
+  const [library, setLibrary] = useState<{ start: number; end: number } | null>(null);
+  const picked = useRef<{ prompt: string; start: number; end: number } | null>(null);
   /** the file list could not be read: said in the menu, never drawn as "no matches" */
   const [filesFailed, setFilesFailed] = useState(false);
   const [slashUsage, setSlashUsage] = useState<Record<string, number>>(readSlashUsage);
@@ -718,6 +722,23 @@ export function Composer({
     element.selectionStart = element.selectionEnd = clampedCaret;
     if (activeRef.current) element.focus();
   }, []);
+
+  // a saved prompt picked in the dialog goes in once the dialog is gone, so its focus trap gives the focus back to the box
+  useEffect(() => {
+    const prompt = picked.current;
+    if (library !== null || prompt === null) return;
+    picked.current = null;
+    const draft = textRef.current;
+    const start = Math.min(prompt.start, draft.length), end = Math.min(Math.max(prompt.end, start), draft.length);
+    const next = draft.slice(0, start) + prompt.prompt + draft.slice(end);
+    textareaRef.current?.focus();
+    // refused whole, as a suggestion is: cutting would drop the prompt's end or the draft after the caret
+    if (next.length > maxCharsRef.current) {
+      setNote(t("{max}-character limit · {count} over", { max: formatChars(maxCharsRef.current), count: formatChars(next.length - maxCharsRef.current) }));
+      return;
+    }
+    setTextAndCaret(next, start + prompt.prompt.length);
+  }, [library, setTextAndCaret, t]);
 
   // a forward swipe across the empty box takes the suggestion, as Tab does; a phone has no Tab.
   // Not while text is selected: the finger is dragging the selection's handles. A finger that
@@ -1448,6 +1469,16 @@ export function Composer({
         </div>
       )}
 
+      {/* on a phone the saved prompts leave the card's control row for a chip over it, so the model keeps its room
+          there (Composer.css shows one of the two) */}
+      {!viewOnly && (
+        <div className="composer-library-row">
+          <button type="button" className="composer-library-chip" onClick={() => setLibrary(readSelection())}>
+            <Archive aria-hidden="true" />{t("Saved prompts")}
+          </button>
+        </div>
+      )}
+
       {quickOpen && quickReplies.length > 0 && (
         <div className="composer-quick" role="group" aria-label={t("Quick replies")}>
           {quickReplies.map((reply, index) => (
@@ -1797,6 +1828,17 @@ export function Composer({
           )}
         </div>
         <div className="composer-controls composer-controls-right">
+          {!viewOnly && (
+            <button
+              type="button"
+              className="icon-button composer-library"
+              aria-label={t("Saved prompts")}
+              title={t("Saved prompts")}
+              onClick={() => setLibrary(readSelection())}
+            >
+              <Archive aria-hidden="true" />
+            </button>
+          )}
           {!sendShown ? (
             <button
               type="button"
@@ -1831,6 +1873,11 @@ export function Composer({
       </div>
       {/* above the whole composer: inside the surface it would cover the text being dictated */}
       {dictation.shown && <VoiceRecordingPill dictation={dictation} align="start" />}
+      {library !== null && <SavedPromptsDialog
+        onClose={() => setLibrary(null)}
+        // put in at the place the box had when the dialog opened, never sent: the user reads it and presses Send
+        onInsert={(prompt) => { picked.current = { prompt, ...library }; }}
+      />}
     </div>
   );
 }
