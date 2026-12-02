@@ -73,6 +73,9 @@ export async function checkMobileViewport(browser: Browser, origin: string, pane
     // no keyboard sizing, so no status-bar band under the composer
     await composer.focus();
     await shell(false, "", 844);
+    // a folded iPhone Duo in landscape reported a visual viewport of -75px: no measurement, no keyboard sizing
+    await height(-75);
+    await shell(false, "", 844);
     await height(500);
     await shell(true, "500px", 500);
     await height(795);

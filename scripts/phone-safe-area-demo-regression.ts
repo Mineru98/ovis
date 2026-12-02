@@ -19,6 +19,9 @@ const UPRIGHT: Screen = { label: "upright", width: 390, height: 844, insets: { t
 const SHORT: Screen = { label: "short", width: 390, height: 500, insets: { top: 59, right: 0, bottom: 0, left: 0 } };
 const LANDSCAPE: Screen = { label: "landscape", width: 844, height: 390, insets: { top: 0, right: 59, bottom: 21, left: 59 } };
 
+// a foldable (iPhone Duo, #13): a narrow upright screen that reports a side inset beside the top one
+const DUO: Screen = { label: "duo", width: 382, height: 580, insets: { top: 59, right: 70, bottom: 0, left: 0 } };
+
 const evidence = process.env["UI_EVIDENCE_DIR"];
 
 async function open(browser: Browser, origin: string, screen: Screen, run: (page: Page) => Promise<void>, keyboard = false, pane = panes.api): Promise<void> {
@@ -170,6 +173,23 @@ await withDemoBrowser({ tempPrefix: "ovis-safe-area-demo-", prefix: "/" }, async
       const top = await page.locator(surface).evaluate((node) => node.getBoundingClientRect().top);
       if (top < SHORT.insets.top) failures.push(`${SHORT.label}: the ${name} sheet starts under the island (${top} < ${SHORT.insets.top})`);
       if (name === "search") await keep(page, "short-search");
+      await close(page, surface);
+    }
+  });
+
+  await open(browser, origin, DUO, async (page) => {
+    for (const [name, surface, show] of [
+      ["search", ".command-palette", () => headerMore(page, "Search panes and actions")],
+      ["More", ".row-sheet", () => headerMore(page)],
+      ["Settings", ".settings-dialog", async () => {
+        await page.locator(".drawer-toggle").click();
+        await page.locator(".sidebar").getByRole("button", { name: /^Settings/ }).first().click();
+      }],
+    ] as const) {
+      await show();
+      clear(await outside(page, surface, DUO.insets), `${DUO.label}: the ${name} sheet clears the side inset`);
+      await reachable(page.locator(surface).getByRole("button", { name: /^(Close command palette|Close settings|Cancel)$/ }).last(), DUO.insets, `${DUO.label}: the ${name} sheet's close`);
+      if (name === "More") await keep(page, "duo-more");
       await close(page, surface);
     }
   });
