@@ -13,7 +13,7 @@ import type { ConversationMetadata } from "../../shared/protocol.ts";
 import type { PaneModelChoice, PaneModelState, PaneModelVia } from "../../shared/pane-model.ts";
 import { AgentMark } from "./AgentMark.tsx";
 import { useRowMenuPosition } from "./useRowMenuPosition.ts";
-import { ApiError } from "../lib/api.ts";
+import { ApiError, routeMissing } from "../lib/api.ts";
 import { useT } from "../lib/i18n.ts";
 import { useMachineApi } from "../lib/machineContext.tsx";
 import { modelLabel, modelMakerMark, type ModelLabel } from "../lib/modelName.ts";
@@ -62,7 +62,8 @@ export const CHANGE_DEADLINE_MS = 15_000;
  * OmO's agent spells another way (`<provider>/<id>`), and a change of level answers for the level alone: one model
  * then has one name on the pill, before the conversation reports the change and after.
  *
- * An agent that takes no change says so (404 `no_model_control`), and its pill is words alone; one picked in its own
+ * An agent that takes no change says so (404 `no_model_control`), as does a PC whose server has no such route (404
+ * `not_found`), and its pill is words alone; one picked in its own
  * terminal says why (`model_in_terminal`), and the pill opens that reason. A read that failed says nothing of the pane:
  * what this pane's agent listed last stands until a read answers, so the button and an open panel do not leave on one
  * lost answer; a first read that failed is the `unread` trouble, which the panel offers to read again. A change the
@@ -102,7 +103,8 @@ export function usePaneModel(paneId: string, agent: string | null, metadata: Con
         // a failed read that went out before a change, or before one landed, says nothing of what the change left
         if (controller.signal.aborted || sent !== changes.current || seen !== landed.current) return;
         const code = error instanceof ApiError ? error.code : null;
-        if (code === "no_model_control" || code === "model_in_terminal") {
+        // a PC whose server predates the route (an older remote bundle) answers 404 `not_found`: no control, as there
+        if (code === "no_model_control" || code === "model_in_terminal" || routeMissing(error)) {
           setLists(null);
           setTroubled(code === "model_in_terminal" ? { pane: paneId, agent, trouble: { kind: "terminal", reason: (error as ApiError).detail } } : null);
           return;
