@@ -3069,7 +3069,10 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
 - The tab strip is shown even for one pane, as herdr's TUI shows its single tab and `+`. The `+`
   is herdr's own new tab: it calls `POST /api/tab/create` with no agent at once, in the workspace's
   folder, and opens the new shell pane unless another pane was opened meanwhile; a refusal shows
-  in the strip. An agent tab comes from the tab menu's New tab with agent…, which opens the dialog.
+  in the strip. An agent tab comes from the tab menu's New tab with agent…, which opens the dialog,
+  or from holding the `+` for a second (mouse or touch), as Safari on iPhone offers more from a held
+  `+`: the hold opens that dialog and its lift opens no shell tab; moving off the `+`, a cancelled
+  press or a release before the second opens nothing, and a click still opens a shell tab at once.
   Tabs retain their names, status dots, active underline, keyboard navigation, rename field and
   close confirmation. As the Herdr app's tabs show the program, each tab carries its agent's mark
   (the pane it opens on, else its first agent) before its name, hidden from assistive tech so the
