@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "issue": 10,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "5bd91858c22d240d3e08e196ba3d8de07ad6cb81",
+  "reviewedSha": "0251627108c5cad5adff503ec3fe2cb05477aa01",
+  "coverage": {
+    "total_files": 1,
+    "reviewed_files": 1,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/TabStrip.tsx",
+      "start_line": 812,
+      "end_line": 820,
+      "category": "bug",
+      "severity": "low",
+      "content": "1초 타이머가 pointerdown 시점 렌더의 `onNewTab` 클로저를 그대로 붙잡아 발화 때 호출합니다. 분할 화면(App.tsx:1320)에서는 `onNewTab`이 `active ? undefined : { machineId, workspaceId }`로 대상을 정하는데, 활성 슬롯 A의 + 를 누른 채로 1초 안에 선택이 다른 슬롯 B로 옮겨지면(두 번째 손가락으로 B를 탭, 마우스를 누른 채 키보드 단축키로 다른 반쪽 포커스 등) 슬롯 A의 owner는 그대로라 홀드가 취소되지 않고, 묵은 클로저가 `openNewTab(undefined)`를 호출해 지금 선택된 B의 워크스페이스로 대화상자가 열립니다(완료 조건의 'that workspace' 위반). 발화 시점에 최신 prop을 읽도록 ref(`onNewTabRef.current`)를 통해 호출하면, 비활성이 된 A의 최신 클로저는 명시적 target을 넘기므로 올바른 워크스페이스로 열립니다."
+    },
+    {
+      "path": "src/components/TabStrip.tsx",
+      "start_line": 156,
+      "end_line": 168,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "`addHold`/`cancelAddHold`/`liftAddHold`와 + 버튼의 pointermove 슬롭 판정·touchend preventDefault·click 억제(`fired`/`until`) 로직이 기존 탭 long-press(`longPress`/`cancelLongPress`/`liftLongPress`, 740~765행)와 거의 동일하게 복제되어 있습니다. 한쪽만 고쳐지는 드리프트(예: 이미 long-press 쪽에만 있는 `anchor.isConnected`·owner 재확인, contextmenu 경로)가 생기기 쉬우니 공통 훅(예: 타이머·슬롭·lift·클릭 억제를 담은 `usePressHold`)으로 추출하는 것을 고려하세요."
+    }
+  ]
+}
