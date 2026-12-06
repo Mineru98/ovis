@@ -116,6 +116,7 @@ await withDemoBrowser({ tempPrefix: "terminal-prompt-button-", afterTransport: `
       await dialog(page).waitFor({ state: "detached" });
       await page.getByText("Prompt copied", { exact: true }).first().waitFor();
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), PROMPT, "copied");
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest(".pane-frame.is-current .pane-terminal")), "the terminal has the focus for the paste");
       assert.equal(await typed(page), 0, "nothing typed or sent");
       assert.equal(await page.evaluate(() => localStorage.getItem("ovis:terminal-input-mode")), null);
 

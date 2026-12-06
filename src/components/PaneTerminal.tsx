@@ -880,6 +880,8 @@ export function PaneTerminal({
   // as History puts a line; copied with a mouse, where opening the line would change this device's input mode for good
   const pickPrompt = useCallback((prompt: string) => {
     if (coarseRef.current) { putInLine(prompt); return; }
+    // the dialog leaves the focus where a pick put it: the terminal, for the paste that follows
+    termRef.current?.focus();
     void copyText(prompt).then((copied) => noteClipboard(copied ? t("Prompt copied") : t("Couldn't copy the prompt")));
   }, [noteClipboard, putInLine, t]);
   const typeText = useCallback((item: KeyBarTextItem) => {

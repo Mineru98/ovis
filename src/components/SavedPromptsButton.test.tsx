@@ -56,8 +56,8 @@ describe("terminal saved prompts button (#20)", () => {
   const dialog = () => doc().querySelector(".saved-prompts-dialog");
   const shownSpot = () => ({ x: Number(fab().style.getPropertyValue("--fab-x")), y: Number(fab().style.getPropertyValue("--fab-y")) });
   const stored = () => JSON.parse(page.window.localStorage.getItem(TERMINAL_PROMPT_BUTTON_STORAGE_KEY) ?? "null");
-  const pointer = (type: string, x: number, y: number, pointerType = "touch") => act(async () => {
-    const event = new window.PointerEvent(type, { pointerType, isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true });
+  const pointer = (type: string, x: number, y: number, pointerType = "touch", pointerId = 1) => act(async () => {
+    const event = new window.PointerEvent(type, { pointerType, pointerId, isPrimary: pointerId === 1, button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true });
     fab().dispatchEvent(event);
   });
   const click = (detail = 1) => act(async () => { fab().dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, detail })); });
@@ -98,6 +98,20 @@ describe("terminal saved prompts button (#20)", () => {
       expect(shownSpot()).toEqual({ x: 0.5, y: 0.5 });
     });
   }
+
+  it("a second finger during a drag neither ends it nor lets a click through", async () => {
+    await draw();
+    await pointer("pointerdown", 370, 10);
+    await wait(PROMPT_BUTTON_HOLD_MS);
+    await pointer("pointerdown", 300, 100, "touch", 2);
+    await pointer("pointerup", 300, 100, "touch", 2);
+    expect(fab().hasAttribute("data-moving")).toBe(true);
+    await pointer("pointermove", 190, 140);
+    await pointer("pointerup", 190, 140);
+    await click();
+    expect(dialog()).toBeNull();
+    expect(stored()).toEqual({ x: 0.5, y: 0.5 });
+  });
 
   it("a drag past the grid's edge stops at the edge", async () => {
     await draw();

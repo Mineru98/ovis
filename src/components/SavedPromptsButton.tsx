@@ -28,7 +28,7 @@ interface Props {
   onPick: (prompt: string) => void;
 }
 
-interface Press { x: number; y: number; grabX: number; grabY: number; timer: number; moving: boolean }
+interface Press { pointer: number; x: number; y: number; grabX: number; grabY: number; timer: number; moving: boolean }
 
 export function SavedPromptsButton({ grid, onPick }: Props) {
   const t = useT();
@@ -51,6 +51,8 @@ export function SavedPromptsButton({ grid, onPick }: Props) {
   };
 
   const down = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    // a second finger while one holds the button is not a new press
+    if (press.current && press.current.pointer !== event.pointerId) return;
     endPress();
     swallowClick.current = false;
     if (!event.isPrimary || event.button !== 0) return;
@@ -58,7 +60,7 @@ export function SavedPromptsButton({ grid, onPick }: Props) {
     event.preventDefault();
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* a pointer already gone */ }
     const rect = event.currentTarget.getBoundingClientRect();
-    const held: Press = { x: event.clientX, y: event.clientY, grabX: event.clientX - rect.left, grabY: event.clientY - rect.top, timer: 0, moving: false };
+    const held: Press = { pointer: event.pointerId, x: event.clientX, y: event.clientY, grabX: event.clientX - rect.left, grabY: event.clientY - rect.top, timer: 0, moving: false };
     press.current = held;
     held.timer = window.setTimeout(() => {
       if (press.current !== held) return;
@@ -71,7 +73,7 @@ export function SavedPromptsButton({ grid, onPick }: Props) {
 
   const move = (event: ReactPointerEvent<HTMLButtonElement>): void => {
     const held = press.current;
-    if (!held) return;
+    if (!held || held.pointer !== event.pointerId) return;
     if (!held.moving) {
       if (Math.hypot(event.clientX - held.x, event.clientY - held.y) > HOLD_SLOP) { endPress(); swallowClick.current = true; }
       return;
@@ -84,14 +86,16 @@ export function SavedPromptsButton({ grid, onPick }: Props) {
     setDragged(next);
   };
 
-  const up = (): void => {
+  const up = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (press.current && press.current.pointer !== event.pointerId) return;
     const held = endPress();
     if (held?.moving && dragSpot.current) update({ terminalPromptButton: dragSpot.current });
     dragSpot.current = null;
     setDragged(null);
   };
 
-  const cancel = (): void => {
+  const cancel = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (press.current && press.current.pointer !== event.pointerId) return;
     endPress();
     dragSpot.current = null;
     setDragged(null);
