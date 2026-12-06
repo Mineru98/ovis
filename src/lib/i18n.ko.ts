@@ -32,6 +32,8 @@ import { MEMORY_KO } from "./i18n/memory.ko.ts";
  * braces keep their English names.
  */
 const BASE: Record<string, string> = {
+  "Prompt copied": "프롬프트를 복사했습니다",
+  "Couldn't copy the prompt": "프롬프트를 복사하지 못했습니다",
   "Connect devices": "기기 연결",
   "PCs & devices": "PC와 기기",
   "Rename…": "이름 바꾸기…",

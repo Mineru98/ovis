@@ -36,6 +36,8 @@ import { MEMORY_ZH } from "./i18n/memory.zh.ts";
  * Placeholders in braces keep their English names.
  */
 const BASE: Record<string, string> = {
+  "Prompt copied": "已复制提示词",
+  "Couldn't copy the prompt": "无法复制提示词",
   "Connect devices": "连接设备",
   "PCs & devices": "电脑和设备",
   "Rename…": "重命名…",

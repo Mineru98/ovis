@@ -1,0 +1,30 @@
+/* the room the button moves in: the grid less --space-2 all round (SavedPromptsButton.tsx) */
+.saved-prompts-fab-room { position: absolute; pointer-events: none; }
+.saved-prompts-fab {
+  --fab-size: var(--control-h);
+  position: absolute;
+  left: calc(var(--fab-x) * max(0px, 100% - var(--fab-size)));
+  top: calc(var(--fab-y) * max(0px, 100% - var(--fab-size)));
+  border-color: var(--border-input);
+  width: var(--fab-size);
+  min-height: var(--fab-size);
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+  /* held and dragged: no page scroll, no text selection, no long-press callout */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.saved-prompts-fab svg { width: var(--icon-size); height: var(--icon-size); }
+.saved-prompts-fab[data-moving] { border-color: var(--accent); cursor: grabbing; }
+@media (hover: hover) {
+  .saved-prompts-fab:hover:not(:disabled) { border-color: var(--border-input); }
+  .saved-prompts-fab[data-moving]:hover { border-color: var(--accent); }
+}
+@media (pointer: coarse) {
+  .saved-prompts-fab { --fab-size: var(--touch-target); }
+}

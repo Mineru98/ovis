@@ -34,6 +34,8 @@ import { MEMORY_JA } from "./i18n/memory.ja.ts";
  * in English. Placeholders in braces keep their English names.
  */
 const BASE: Record<string, string> = {
+  "Prompt copied": "プロンプトをコピーしました",
+  "Couldn't copy the prompt": "プロンプトをコピーできませんでした",
   "Connect devices": "デバイス接続",
   "PCs & devices": "PCとデバイス",
   "Rename…": "名前を変更…",
