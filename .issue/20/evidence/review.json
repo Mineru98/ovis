@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "issue": 20,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "4e4d47b265e2e575fc9d1bf787a31d381bd826b2",
+  "reviewedSha": "acda35cc1babb3f85f0086469e395b4072b4b2fd",
+  "coverage": {
+    "total_files": 14,
+    "reviewed_files": 14,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/SavedPromptsButton.tsx",
+      "start_line": 122,
+      "end_line": 122,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "This reuses SavedPromptsDialog unchanged, so each prompt row keeps the title 'Tap to put it in the message box. Hold to copy it.' (SavedPromptsDialog.tsx:141). In the terminal lens that is wrong on both device types: on desktop a tap copies the prompt, and on touch it goes into the terminal input line, not the message box. The dialog needs a context-specific hint, for example a prop passed from SavedPromptsButton."
+    },
+    {
+      "path": "src/components/TerminalViewportTools.tsx",
+      "start_line": 351,
+      "end_line": 351,
+      "category": "bug",
+      "severity": "low",
+      "content": "The Saved prompts button can be dragged anywhere in the grid, including the bottom-right corner where Jump to bottom is anchored (box.anchorX/anchorY minus --space-2). It renders after Jump to bottom with the same size and no z-order rule, so dropping it there fully covers Jump to bottom and its clicks open the prompts dialog instead. This is easy to do by accident, since the demo regression itself drags the button to the bottom-right corner. Possible fixes: keep the button out of that slot, or draw Jump to bottom on top."
+    },
+    {
+      "path": "scripts/terminal-prompt-button-demo-regression.ts",
+      "start_line": 76,
+      "end_line": 81,
+      "category": "test",
+      "severity": "low",
+      "content": "inside() checks the button against the bounding box of .terminal-viewport-tools, which is the whole terminal surface (inset: 0), not the grid box the button is meant to stay in. A button that ended up over the unused strip right of or below the grid (box.anchorX/anchorY) would still pass, so the 'stays inside the grid after resize/rotation' checks are weaker than they claim. Compare against .saved-prompts-fab-room plus --space-2, or against the .xterm-screen rect, instead."
+    },
+    {
+      "path": "scripts/terminal-prompt-button-demo-regression.ts",
+      "start_line": 222,
+      "end_line": 234,
+      "category": "test",
+      "severity": "low",
+      "content": "The view-only check counts the FAB once after two animation frames. On the normal path the button appears only after TerminalViewportTools has measured its box, so a count of 0 that early can come from 'not drawn yet' rather than 'gated off', and the test can pass even if the gate is broken. Wait for something that proves the box was laid out before asserting the count. Also, neither this script nor the component tests cover the ended-pane or password-field (secretActive) gates from the done criteria."
+    }
+  ]
+}
