@@ -6,6 +6,7 @@
 import type { TelemetrySettings } from "../../shared/telemetry.ts";
 import { sanitizeCustomCommands, type CustomCommand } from "../../shared/custom-commands.ts";
 import { sanitizeSavedPrompts, type SavedPrompt } from "../../shared/saved-prompts.ts";
+import { DEFAULT_PROMPT_BUTTON_SPOT, sanitizePromptButtonSpot, type PromptButtonSpot } from "./promptButtonSpot.ts";
 import { MAX_PINS, mirrorPalette, SHARED_SETTING_KEYS, type SharedSettingKey } from "../../shared/preferences.ts";
 import { browserBlockedSites } from "../../shared/browser-policy.ts";
 import { MAX_MESSAGE_CHARS } from "../../shared/launch-rules.ts";
@@ -141,6 +142,9 @@ export interface Settings {
    *  chosen: on a touch screen, where the keyboard would learn and complete what is typed, and off with a mouse, where
    *  the grid takes it as any terminal does (secretFieldOn). The chat lens has no grid and always shows the field. */
   terminalSecretField: boolean | null;
+  /** where the terminal lens's Saved prompts button sits over the grid on this device, as fractions of the room it
+   *  moves in (lib/promptButtonSpot.ts); the top right corner until it is held and dragged elsewhere */
+  terminalPromptButton: PromptButtonSpot;
   /** a pane whose grid this device does not size and is wider than this screen (a mirrored pane: a Windows
    *  PC, no terminal attach; an attached pane it only watches, or holds under the keyboard, at the grid
    *  another device gave the pty) is drawn folded to the screen's width (lib/terminalFold.ts); false draws
@@ -263,7 +267,7 @@ type TelemetrySourceSettings = Omit<Settings,
   | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels" | "customCommands" | "savedPrompts"
   | "followHerdrFocus" | "sidebarPeek" | "phoneInbox" | "sidebarBackgroundWorkspaces" | "codexDrag" | "memoryNotes" | "composerArtifacts" | "composerPasteSend" | "composerBtw" | "composerMaxChars" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarAgents" | "foldHelpers" | "pcLoad"
   | "expandThinking" | "foldWork" | "customThemes" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "terminalImages" | "terminalAttachButton"
-  | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs">;
+  | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "terminalPromptButton" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs">;
 
 function differsFromDefault(value: unknown, defaultValue: unknown): boolean {
   return JSON.stringify(value) !== JSON.stringify(defaultValue);
@@ -344,6 +348,7 @@ export const SETTING_SCOPE = {
   terminalDoubleTapPaste: "device",
   keyBarHaptics: "device",
   terminalSecretField: "device",
+  terminalPromptButton: "device",
   terminalMirrorWrap: "device",
   // a desk that follows herdr's focus must not move a phone open on another pane
   followHerdrFocus: "device",
@@ -436,6 +441,7 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalDoubleTapPaste: false,
   keyBarHaptics: false,
   terminalSecretField: null,
+  terminalPromptButton: DEFAULT_PROMPT_BUTTON_SPOT,
   terminalMirrorWrap: null,
   releasePaneAway: false,
   followHerdrFocus: false,
@@ -675,6 +681,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     terminalDoubleTapPaste: record["terminalDoubleTapPaste"] === true,
     keyBarHaptics: record["keyBarHaptics"] === true,
     terminalSecretField: typeof record["terminalSecretField"] === "boolean" ? record["terminalSecretField"] : null,
+    terminalPromptButton: sanitizePromptButtonSpot(record["terminalPromptButton"]),
     terminalMirrorWrap: typeof record["terminalMirrorWrap"] === "boolean" ? record["terminalMirrorWrap"] : null,
     releasePaneAway: typeof record["releasePaneAway"] === "boolean" ? record["releasePaneAway"] : DEFAULT_SETTINGS.releasePaneAway,
     followHerdrFocus: typeof record["followHerdrFocus"] === "boolean" ? record["followHerdrFocus"] : DEFAULT_SETTINGS.followHerdrFocus,
@@ -791,6 +798,7 @@ export const TERMINAL_DOUBLE_TAP_PASTE_STORAGE_KEY = "ovis:terminal-double-tap-p
 export const KEY_BAR_HAPTICS_STORAGE_KEY = "ovis:key-bar-haptics";
 export const KEY_BAR_CUSTOM_STYLE_STORAGE_KEY = "ovis:key-bar-custom-style";
 export const TERMINAL_SECRET_FIELD_STORAGE_KEY = "ovis:terminal-password-field";
+export const TERMINAL_PROMPT_BUTTON_STORAGE_KEY = "ovis:terminal-prompt-button";
 export const REUSE_EXTERNAL_LINK_TAB_STORAGE_KEY = "ovis:reuse-external-link-tab";
 export const FILES_PANEL_STORAGE_KEY = "ovis:files-panel";
 export const COMPOSER_PASTE_SEND_STORAGE_KEY = "ovis:composer-paste-send";
@@ -899,6 +907,7 @@ const SEPARATE_STORAGE_KEYS: readonly (readonly [keyof Settings, string])[] = [
   ["keyBarHaptics", KEY_BAR_HAPTICS_STORAGE_KEY],
   ["keyBarCustomStyle", KEY_BAR_CUSTOM_STYLE_STORAGE_KEY],
   ["terminalSecretField", TERMINAL_SECRET_FIELD_STORAGE_KEY],
+  ["terminalPromptButton", TERMINAL_PROMPT_BUTTON_STORAGE_KEY],
 ];
 
 function coarsePointer(): boolean {
@@ -968,6 +977,7 @@ export function loadSettings(): Settings {
     keyBarHaptics: readBool(KEY_BAR_HAPTICS_STORAGE_KEY, DEFAULT_SETTINGS.keyBarHaptics),
     keyBarCustomStyle,
     terminalSecretField: readChosen(TERMINAL_SECRET_FIELD_STORAGE_KEY),
+    terminalPromptButton: sanitizePromptButtonSpot(readStorageJson(TERMINAL_PROMPT_BUTTON_STORAGE_KEY)),
     customThemes: sanitizeCustomThemes(readStorageJson(CUSTOM_THEMES_STORAGE_KEY)),
     markdownStyle: savedMarkdownStyle(() => window.localStorage),
   };

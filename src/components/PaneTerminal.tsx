@@ -876,6 +876,12 @@ export function PaneTerminal({
       if (line && document.activeElement === line && line.value === next) line.selectionStart = line.selectionEnd = next.length;
     });
   }, [commitComposing, machineId, t, toggleDirect]);
+  // a prompt picked from the terminal lens's Saved prompts button, never sent: into the input line on a touch screen,
+  // as History puts a line; copied with a mouse, where opening the line would change this device's input mode for good
+  const pickPrompt = useCallback((prompt: string) => {
+    if (coarseRef.current) { putInLine(prompt); return; }
+    void copyText(prompt).then((copied) => noteClipboard(copied ? t("Prompt copied") : t("Couldn't copy the prompt")));
+  }, [noteClipboard, putInLine, t]);
   const typeText = useCallback((item: KeyBarTextItem) => {
     // a word still composed goes out first, as before any key-bar key
     commitComposing();
@@ -1356,7 +1362,8 @@ export function PaneTerminal({
           onApplicationPage={sendApplicationPage}
           onApplicationWheel={sendApplicationWheel}
           enabled={presented && connected && outputReady && !chatView && !held && !ended && !released && !unsupported}
-          interactive={!viewOnly && !secretActive && !viewportSearching} search={searchState} onError={setInputError} />}
+          interactive={!viewOnly && !secretActive && !viewportSearching} search={searchState} onError={setInputError}
+          onPickPrompt={viewOnly || secretActive ? undefined : pickPrompt} />}
         {paneId !== null && chatMounted && (
           <RenderBoundary resetKey={paneId} fallback={(retry) => (
             <div className="chat-view"><div className="chat-empty" role="alert">

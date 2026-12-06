@@ -10,6 +10,7 @@ import { PAGE_OVERLAP_ROWS, pageScrollDistance } from "../lib/pageScroll.ts";
 import { SCROLL_POLL_BUSY_MS, SCROLL_POLL_SETTLE_MS, scrollPollDelay, validScroll, visibleFindRects, type FindCellRect } from "../lib/terminalViewport.ts";
 import { GHOSTTY_VIEW_EVENT, VIEW_MOVED_EVENT, ghosttyRowsAbove } from "../lib/ghostty/viewMoved.ts";
 import { viewRows } from "../lib/terminalScreen.ts";
+import { SavedPromptsButton } from "./SavedPromptsButton.tsx";
 import "./TerminalViewportTools.css";
 
 export interface TerminalSearchState { query: string; result: PaneFindResponse }
@@ -27,13 +28,15 @@ interface Props {
   interactive: boolean;
   search: TerminalSearchState | null;
   onError(message: string): void;
+  /** draws the Saved prompts button over the grid; a picked prompt goes here (PaneTerminal), never sent */
+  onPickPrompt?: (prompt: string) => void;
 }
 
 /** UI over the attach stream. History belongs to herdr; xterm still has zero scrollback. */
 const HELD_PAGE_MS = 1000;
 const HELD_PAGE_RETURN_MS = 3 * HELD_PAGE_MS;
 
-export function TerminalViewportTools({ viewportIntent, terminal, paneId, pageScroll, lineScroll, onApplicationPage, onApplicationWheel, enabled, interactive, search, onError }: Props) {
+export function TerminalViewportTools({ viewportIntent, terminal, paneId, pageScroll, lineScroll, onApplicationPage, onApplicationWheel, enabled, interactive, search, onError, onPickPrompt }: Props) {
   const t = useT();
   const api = useMachineApi();
   const layer = useRef<HTMLDivElement>(null);
@@ -345,5 +348,6 @@ export function TerminalViewportTools({ viewportIntent, terminal, paneId, pageSc
         if (localBack) terminal?.scrollToBottom();
         if (validScroll(scroll) && scroll.offset_from_bottom > 0) writeRef.current(0);
       }}><ArrowDown aria-hidden="true" /></button>}
+    {enabled && box && onPickPrompt && <SavedPromptsButton grid={{ left: box.left, top: box.top, width: box.anchorX - box.left, height: box.anchorY - box.top }} onPick={onPickPrompt} />}
   </div>;
 }
