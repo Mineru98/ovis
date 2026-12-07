@@ -150,7 +150,7 @@ describe("ovis link, on the PC itself", () => {
         // the page asks for the offer after the code, never beside it: the code starts a new pairing
         expect(offers).toBe(minted - 1);
         if (++offers === 2) stop.abort();
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: String(100000 + offers) }, "https://app.ovis.sh"), expires_at: new Date(time.now() + 600_000).toISOString() });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: String(100000 + offers) }, "https://pair.example.test:8443"), expires_at: new Date(time.now() + 600_000).toISOString() });
       }
       if (path === "/api/devices/pair/cancel") { cancelled++; cancels.push(await request.json()); return Response.json({ ok: true }); }
       return undefined;
@@ -161,7 +161,8 @@ describe("ovis link, on the PC itself", () => {
     const text = out.join("");
     expect(text).toContain("ABCD-EFGH-JK");
     expect(text).toContain("MNPQ-RSTV-WX");
-    expect(text).toContain("On the other device, open app.ovis.sh, choose Pair with a code");
+    expect(text).toContain("On the other device, open pair.example.test:8443, choose Pair with a code");
+    expect(text).not.toContain("app.ovis.sh");
     expect(text).toContain("On the other device, open app.example.test, choose Pair with a code");
     expect(text).toContain(pc.server_id.match(/.{4}/g)!.join(" "));
     expectQrCode(text);
@@ -174,6 +175,75 @@ describe("ovis link, on the PC itself", () => {
       expect(call.headers.get("origin")).toBe(ORIGIN);
       expect(call.headers.get("authorization")).toBe("Bearer t0k3n");
     }
+  });
+
+  it("--code refuses unconfigured upstream apps without showing a pairing and cancels only its own", async () => {
+    for (const scenario of [
+      { offerApp: "https://app.ovis.sh", codeApp: "https://code.example.test", offerId: "ours" },
+      { offerApp: "https://pair.example.test", codeApp: "https://app-ap.ovis.sh", offerId: "ours" },
+    ]) {
+      const pc = identity();
+      const cancels: unknown[] = [];
+      const local = localPc(async (request, path) => {
+        if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
+        if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", app: scenario.codeApp, expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id, pairing: { id: "ours" } });
+        if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, scenario.offerApp), expires_at: new Date(Date.now() + 600_000).toISOString(), pairing: { id: scenario.offerId } });
+        if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
+        return Response.json({ error: { code: "not_found" } }, { status: 404 });
+      });
+      const out: string[] = [];
+      const result = await link(["--code"], { origin: ORIGIN, headers: {}, fetch: local.fetch, out: (text) => out.push(text), signal: new AbortController().signal, lines: answers(), accountService: SERVICE });
+      const text = out.join("");
+      expect(result).toBe(1);
+      expect(text).toContain("The server offered an upstream app that is not configured for this command.");
+      expect(text).not.toContain("Code to type: ABCD-EFGH-JK");
+      expect(text).not.toContain("app.ovis.sh");
+      expect(text).not.toContain("app-ap.ovis.sh");
+      expect(text).not.toContain("scan this QR code");
+      expect(text).not.toContain("█ █▀▀▀█ █");
+      expect(cancels).toEqual([{ id: "ours", code: "123456" }]);
+    }
+  });
+
+  it("--code shows the custom QR when an upstream typed code belongs to a different pairing", async () => {
+    const pc = identity();
+    const stop = new AbortController();
+    const cancels: unknown[] = [];
+    const local = localPc(async (request, path) => {
+      if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
+      if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", app: "https://app.ovis.sh", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id, pairing: { id: "ours" } });
+      if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://pair.example.test"), expires_at: new Date(Date.now() + 600_000).toISOString(), pairing: { id: "other" } });
+      if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
+      return Response.json({ error: { code: "not_found" } }, { status: 404 });
+    });
+    const out: string[] = [];
+    const result = await link(["--code"], { origin: ORIGIN, headers: {}, fetch: local.fetch, out: (text) => { out.push(text); if (text.includes("Scan this QR code with the phone")) stop.abort(); }, signal: stop.signal, lines: answers(), accountService: SERVICE });
+    const text = out.join("");
+    expect(result).toBe(0);
+    expect(text).toContain("No code to type this time (it ended as the QR code was made).");
+    expect(text).not.toContain("ABCD-EFGH-JK");
+    expect(text).not.toContain("app.ovis.sh");
+    expectQrCode(text);
+    expect(cancels).toEqual([{ id: "ours" }]);
+  });
+
+  it("--code permits an explicitly configured upstream app", async () => {
+    const pc = identity();
+    const stop = new AbortController();
+    const cancels: unknown[] = [];
+    const local = localPc(async (request, path) => {
+      if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
+      if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", app: "https://app.ovis.sh", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id, pairing: { id: "ours" } });
+      if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString(), pairing: { id: "ours" } });
+      if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
+      return Response.json({ error: { code: "not_found" } }, { status: 404 });
+    });
+    const out: string[] = [];
+    const result = await link(["--code"], { origin: ORIGIN, headers: {}, fetch: local.fetch, app: "https://app.ovis.sh", out: (text) => { out.push(text); if (text.includes("Code to type:")) stop.abort(); }, signal: stop.signal, lines: answers(), accountService: SERVICE });
+    expect(result).toBe(0);
+    expect(out.join("")).toContain("On the other device, open app.ovis.sh, choose Pair with a code");
+    expectQrCode(out.join(""));
+    expect(cancels).toEqual([{ id: "ours", code: "123456" }]);
   });
 
   it("--code takes the pairing code back on an error too, not only on Ctrl+C", async () => {
@@ -201,7 +271,7 @@ describe("ovis link, on the PC itself", () => {
       if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(time.now() + 600_000).toISOString(), server_id: pc.server_id, pairing: { id: `p${offers + 1}` } });
       if (path === "/api/relay/offer") {
         if (++offers === 2) return Response.json({ error: { code: "internal_error", message: "internal error (x)" } }, { status: 500 });
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "111111" }, "https://app.ovis.sh"), expires_at: new Date(time.now() + 600_000).toISOString(), pairing: { id: request.headers.get("x-ovis-pairing") } });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "111111" }, "https://pair.example.test"), expires_at: new Date(time.now() + 600_000).toISOString(), pairing: { id: request.headers.get("x-ovis-pairing") } });
       }
       if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
       return undefined;
@@ -224,7 +294,7 @@ describe("ovis link, on the PC itself", () => {
       }
       if (path === "/api/relay/start") { phase = "connecting"; return Response.json({ phase, blocked: null }); }
       if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id });
-      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
+      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://pair.example.test"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
       if (path === "/api/relay/code/cancel") return Response.json({ ok: true });
       return undefined;
     });
@@ -241,7 +311,7 @@ describe("ovis link, on the PC itself", () => {
     const local = localPc((request, path) => {
       if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
       if (path === "/api/relay/code") return Response.json({ error: { code: "internal_error", message: "internal error (x)" } }, { status: 500 });
-      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
+      if (path === "/api/relay/offer") { stop.abort(); return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://pair.example.test"), expires_at: new Date(Date.now() + 600_000).toISOString() }); }
       if (path === "/api/devices/pair/cancel") { cancelled++; return Response.json({ ok: true }); }
       return undefined;
     });
@@ -263,7 +333,7 @@ describe("ovis link, on the PC itself", () => {
         if (path === "/api/relay" && request.method === "GET") return Response.json({ phase: "online", blocked: null });
         if (path === refusing) return Response.json({ error: { code: "machine_profile", message: "A machine takes devices through its account." } }, { status: 409 });
         if (path === "/api/relay/code") return Response.json({ error: { code: "code_unavailable", message: "no typed code" } }, { status: 409 });
-        if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() });
+        if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://pair.example.test"), expires_at: new Date(Date.now() + 600_000).toISOString() });
         if (path === "/api/devices/pair/cancel") return Response.json({ ok: true });
         return undefined;
       });
@@ -2227,6 +2297,7 @@ describe("ovis link, on the PC itself", () => {
     settings?: Record<string, string | undefined>;
     /** the app this PC's codes name, as a PC on its own relay answers */
     codeApp?: string;
+    offerApp?: string;
     confirm?: string | false;
     ends?: boolean;
     soon?: boolean;
@@ -2282,7 +2353,7 @@ describe("ovis link, on the PC itself", () => {
         renewedAt.push(time.now() - began);
         // as the PC reads it: live until its ten minutes are over (no device waits under it here)
         until.set(`p${offers.length}`, time.now() + 600_000);
-        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: offers.at(-1)! }, options.settings?.["OVIS_RELAY_APP_URL"] ?? "https://app.ovis.sh"), expires_at: new Date(time.now() + 600_000).toISOString(), ...forAccount(request, tied?.expect?.offer, `p${offers.length}`) });
+        return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: offers.at(-1)! }, options.offerApp ?? options.settings?.["OVIS_RELAY_APP_URL"] ?? "https://pair.example.test:8443"), expires_at: new Date(time.now() + 600_000).toISOString(), ...forAccount(request, tied?.expect?.offer, `p${offers.length}`) });
       }
       if (path === "/api/relay/offer/keep" && tied !== undefined) {
         const { id } = await request.json() as { id: string };
@@ -2463,9 +2534,47 @@ describe("ovis link, on the PC itself", () => {
     const own = await scanning({ isTty: false, args: ["--print"], discard: true, confirm: "no", step: joins, codeApp: "https://app.example.test" });
     expect(own.code).toBe(0);
     expect(own.text).toContain("Or, on that device, open app.example.test, choose Pair with a code and type it.\n");
+    expect(own.text).toContain("No device in the account yet? Open pair.example.test:8443 on your phone, sign in, then scan.");
   });
 
-  it("with the fleet preview off, writes the QR code with --print where its output is not a terminal, asks for no Enter, and names app.ovis.sh and ovis whatever OVIS_RELAY_APP_URL and OVIS_CLI_NAME say, as before it", async () => {
+  it("refuses an unconfigured upstream offer or code app before showing a pairing and takes back its own code", async () => {
+    for (const settings of [{}, FLEET, { OVIS_RELAY_APP_URL: "https://custom.example.test" }]) {
+      for (const extra of [{ offerApp: "https://app.ovis.sh" }, { codeApp: "https://app-ap.ovis.sh" }]) {
+        const run = await scanning({ settings, ...extra, tied: {}, discard: true });
+        expect(run.code).toBe(1);
+        expect(run.text).toContain("The server offered an upstream app that is not configured for this command.");
+        expect(run.text).not.toContain("app.ovis.sh");
+        expect(run.text).not.toContain("app-ap.ovis.sh");
+        expect(run.text).not.toContain("Code to type: ABCD-EFGH-J1");
+        expect(run.text).not.toContain("Scan this QR code with a device");
+        expect(run.text).not.toContain("█ █▀▀▀█ █");
+        expect(run.cancels).toEqual([{ id: "p1", code: "100001" }]);
+      }
+    }
+  });
+
+  it("shows a pairing for an explicitly configured upstream app, including under preview", async () => {
+    for (const settings of [{ OVIS_RELAY_APP_URL: "https://app.ovis.sh" }, { ...FLEET, OVIS_RELAY_APP_URL: "https://app.ovis.sh" }]) {
+      const run = await scanning({ settings, codeApp: "https://app.ovis.sh", discard: true, step: joins });
+      expect(run.code).toBe(0);
+      expect(run.text).toContain("Or, on that device, open app.ovis.sh, choose Pair with a code");
+      expectQrCode(run.text);
+    }
+  });
+
+  it("uses an explicitly configured upstream app for approval, but does not invent one when settings are empty", async () => {
+    for (const preview of [undefined, "fleet"]) {
+      const upstream = await approving({ OVIS_PREVIEW: preview, OVIS_RELAY_APP_URL: "https://app.ovis.sh" });
+      expect(upstream.text).toContain("(the Ovis app or app.ovis.sh), choose Add on");
+      expect(upstream.text).not.toContain("No hosted app address is configured");
+      const missing = await approving({ OVIS_PREVIEW: preview, OVIS_RELAY_APP_URL: "" });
+      expect(missing.text).toContain("(the Ovis app), choose Add on");
+      expect(missing.text).toContain("Set OVIS_RELAY_APP_URL to your hosted app address");
+      expect(missing.text).not.toContain("app.ovis.sh");
+    }
+  });
+
+  it("with the fleet preview off, preserves QR and approval flows while naming only the available app", async () => {
     for (const names of [{}, WRAPPER_NAMES]) {
       for (const value of [undefined, "", "fleets", "no-fleet"]) {
         const printed = await scanning({ settings: { ...names, OVIS_PREVIEW: value }, isTty: false, args: ["--print"], discard: true, confirm: "no", step: joins });
@@ -2473,7 +2582,10 @@ describe("ovis link, on the PC itself", () => {
         expectQrCode(printed.text);
         expect(printed.text).not.toContain("\x1b");
         expect(printed.text).not.toContain("Press Enter");
-        expect(printed.text).toContain("Or, on that device, open app.ovis.sh, choose Pair with a code and type it.\n");
+        const host = "OVIS_RELAY_APP_URL" in names ? "app.example.test:17541" : "pair.example.test:8443";
+        expect(printed.text).toContain(`Or, on that device, open ${host}, choose Pair with a code and type it.\n`);
+        expect(printed.text).toContain(`No device in the account yet? Open ${host} on your phone, sign in, then scan.`);
+        expect(printed.text).not.toContain("app.ovis.sh");
         expect(printed.out).toContain(`     Signed in. This PC is listed in your account as ${printed.service.pcs("acct_1")[0]?.label}.\n`);
         expect(printed.offers).toEqual(["100001"]);
       }
@@ -2490,7 +2602,9 @@ describe("ovis link, on the PC itself", () => {
       const late = await scanning({ settings: names });
       expect(late.out.slice(-2)).toEqual(["The code and the QR code no longer work.\n", "Stopped after 30 minutes. Run ovis add again.\n"]);
       const approve = await approving(names);
-      expect(approve.text).toContain("(the Ovis app or app.ovis.sh), choose Add on");
+      expect(approve.text).toContain("OVIS_RELAY_APP_URL" in names ? "(the Ovis app or app.example.test:17541), choose Add on" : "(the Ovis app), choose Add on");
+      if (!("OVIS_RELAY_APP_URL" in names)) expect(approve.text).toContain("Set OVIS_RELAY_APP_URL to your hosted app address");
+      expect(approve.text).not.toContain("app.ovis.sh");
       expect(approve.text).toContain("If it shows Join there instead, choose Join, then Ask to join or Type the number.");
     }
   });
@@ -3691,7 +3805,7 @@ describe("ovis link, on the PC itself", () => {
         if (path === "/api/relay") return Response.json({ phase: "online", blocked: null });
         if (path === "/api/relay/code") return Response.json({ code: "ABCD-EFGH-JK", expires_at: new Date(Date.now() + 600_000).toISOString(), server_id: pc.server_id });
         if (path === "/api/relay/offer") {
-          return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://app.ovis.sh"), expires_at: new Date(Date.now() + 600_000).toISOString() });
+          return Response.json({ url: encodeOffer({ v: 1, server_id: pc.server_id, server_public_key: pc.public_key, relay: RELAY, code: "123456" }, "https://pair.example.test"), expires_at: new Date(Date.now() + 600_000).toISOString() });
         }
         if (path === "/api/devices/pair/cancel") { cancels.push(await request.json()); return Response.json({ ok: true }); }
         return new Response(null, { status: 404 });

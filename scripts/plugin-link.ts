@@ -35,6 +35,7 @@ import { isLoopbackHost } from "../server/access.ts";
 import { fleetPreview } from "../server/preview.ts";
 import { accountOsOfPlatform, type AccountOs } from "../shared/account-asker.ts";
 import { decodeOffer } from "../shared/relay-offer.ts";
+import { GLOBAL_APP, REGIONAL_APPS } from "../shared/relay-regions.ts";
 import { DEFAULT_ACCOUNT_SERVICE } from "../shared/web-policy.ts";
 import { importPublicKey } from "../shared/relay-e2ee.ts";
 import { startDeviceSignIn, startLinkPageSignIn } from "../src/lib/account/deviceSignIn.ts";
@@ -809,9 +810,20 @@ export async function askLine(options: AnswerInput, prompt: string): Promise<str
 
 const PROVIDER_NAMES: Readonly<Record<AccountProvider, string>> = { github: "GitHub", google: "Google", apple: "Apple" };
 
-function appHost(options: LinkOptions, url: string): string {
-  if (options.preview !== true) return "app.ovis.sh";
+function appHost(url: string): string {
   try { return new URL(url.includes("://") ? url : `https://${url}`).host; } catch { return url; }
+}
+
+function checkPairingApps(options: LinkOptions, offer: string, codeApp?: string): void {
+  const upstream = [GLOBAL_APP, ...Object.values(REGIONAL_APPS)];
+  let configured: string | null = null;
+  try { if (options.app) configured = new URL(options.app.includes("://") ? options.app : `https://${options.app}`).origin; } catch {}
+  if ([offer, ...codeApp ? [codeApp] : []].some((url) => {
+    const origin = new URL(url).origin;
+    return upstream.includes(origin) && origin !== configured;
+  })) {
+    throw new LocalError("The server offered an upstream app that is not configured for this command. No pairing code or QR code was shown. Check OVIS_RELAY_APP_URL and the server's app configuration, restart the server if needed, then run this again.");
+  }
 }
 
 const remaining = (ms: number): string => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
@@ -849,18 +861,22 @@ async function linkWithCode(options: LinkOptions, api: Api): Promise<number> {
       }
       const decoded = decodeOffer(offer.url);
       if (decoded === null) throw new LocalError("The relay's pairing link did not parse.");
-      mine = mineOf(decoded.code, offer.pairing?.id) ?? mine;
+      const made = code?.pairing?.id;
+      if (offer.pairing === undefined ? made === undefined : made === undefined || made === offer.pairing.id) {
+        mine = mineOf(decoded.code, offer.pairing?.id) ?? mine;
+      }
       // a code to type that the QR code does not carry ended as the QR code was made: it is not shown
       if (code !== null && offer.pairing !== undefined && code.pairing?.id !== offer.pairing.id) {
         code = null;
         refused = "it ended as the QR code was made";
       }
+      checkPairingApps(options, offer.url, code?.app);
       const until = Math.min(code === null ? Infinity : Date.parse(code.expires_at), Date.parse(offer.expires_at));
       const left = remaining(Math.max(0, until - now()));
       out([
         "",
         ...code !== null
-          ? [`Code to type: ${code.code}   (works once, expires in ${left})`, `On the other device, open ${code.app === undefined ? appHost(options, offer.url) : new URL(code.app).host}, choose Pair with a code and type it,`, "or scan this QR code with the phone's camera:"]
+          ? [`Code to type: ${code.code}   (works once, expires in ${left})`, `On the other device, open ${code.app === undefined ? appHost(offer.url) : new URL(code.app).host}, choose Pair with a code and type it,`, "or scan this QR code with the phone's camera:"]
           : [`No code to type this time (${refused}).`, `Scan this QR code with the phone's camera (expires in ${left}):`],
         "",
         qr(offer.url),
@@ -1095,7 +1111,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
       ...card.typed !== null
         ? [`Code to type: ${card.typed}   (works once, expires in ${left})`, `Or, on that device, open ${card.typedApp}, choose Pair with a code and type it.`]
         : [`No code to type this time (${card.refused}). The QR code expires in ${left}.`],
-      `No device in the account yet? Open ${appHost(options, card.url)} on your phone, sign in, then scan.`,
+      `No device in the account yet? Open ${appHost(card.url)} on your phone, sign in, then scan.`,
       `That device then shows an ID: pair only if it matches this PC's ID, every group: ${groups(card.serverId)}`,
       "Anyone who can read this screen can pair with this PC while the code is shown.",
       `${minted < MAX_CODES ? "A new one comes when this one runs out. " : ""}Press Ctrl+C to stop.`,
@@ -1171,6 +1187,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
     const own = offer.pairing === undefined ? made === undefined : made === undefined || offer.pairing.id === made;
     if (!own) throw new LocalError(`This PC's QR code carries a code made elsewhere (in Settings, by ${cli(options)} pair, or by another run): it is not shown, and is left as it is. Run ${cli(options)} add again.`);
     mine = mineOf(decoded.code, offer.pairing?.id) ?? mine;
+    checkPairingApps(options, offer.url, typed?.app);
     offered = true;
     // the QR code's code is the one the PC made for the account that signed in, or one from an older Ovis
     tied = offer.expect_account !== undefined;
@@ -1184,7 +1201,7 @@ async function addByQr(options: LinkOptions, api: Api, joining: Joining): Promis
       older = true;
       say(`${OLDER_PC}\n`);
     }
-    card = { url: offer.url, typed: typed?.code ?? null, typedApp: typed?.app === undefined ? appHost(options, offer.url) : new URL(typed.app).host, refused, serverId: typed?.server_id ?? decoded.server_id, until: Math.min(typed === null ? Infinity : Date.parse(typed.expires_at), Date.parse(offer.expires_at)) };
+    card = { url: offer.url, typed: typed?.code ?? null, typedApp: typed?.app === undefined ? appHost(offer.url) : new URL(typed.app).host, refused, serverId: typed?.server_id ?? decoded.server_id, until: Math.min(typed === null ? Infinity : Date.parse(typed.expires_at), Date.parse(offer.expires_at)) };
     draw();
   };
   // a device got in, or this PC joined an account: from then on no code is shown again, whatever becomes of that device
@@ -2217,7 +2234,8 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
       `${STEP_INDENT}Signed in. This PC is listed in your account as ${name}.`,
       "",
       "2/2  Approve the device that adds this PC",
-      `On a device already signed in to this account (the Ovis app or ${appHost(options, options.app ?? "https://app.ovis.sh")}), choose Add on ${name}.`,
+      `On a device already signed in to this account (the Ovis app${options.app ? ` or ${appHost(options.app)}` : ""}), choose Add on ${name}.`,
+      ...options.app ? [] : ["No hosted app address is configured on this PC. Set OVIS_RELAY_APP_URL to your hosted app address if you need to open it in a browser."],
       "If it shows Join there instead, choose Join, then Ask to join or Type the number.",
       "Its request shows here to approve. Press Ctrl+C to stop.",
       "",
