@@ -1,4 +1,54 @@
 {
+  "0.5.14": {
+    "en": {
+      "new": [
+        "Save prompts across devices and place a movable prompts button over the terminal.",
+        "Start Prime Agent and move panes between tabs."
+      ],
+      "improved": [
+        "Use fork-hosted installers and release services."
+      ],
+      "fixed": [
+        "Antigravity usage limits remain visible after a token expires."
+      ]
+    },
+    "ko": {
+      "new": [
+        "기기 간에 프롬프트를 저장하고 터미널 위에 이동 가능한 버튼을 둘 수 있습니다.",
+        "Prime Agent를 시작하고 탭 사이에서 창을 이동할 수 있습니다."
+      ],
+      "improved": [
+        "포크에서 제공하는 설치 프로그램과 릴리즈 서비스를 사용합니다."
+      ],
+      "fixed": [
+        "토큰이 만료되어도 Antigravity 사용량 제한을 확인할 수 있습니다."
+      ]
+    },
+    "ja": {
+      "new": [
+        "プロンプトを端末間で保存し、移動できるボタンをターミナル上に配置できます。",
+        "Prime Agentを起動し、ペインをタブ間で移動できます。"
+      ],
+      "improved": [
+        "フォークが提供するインストーラーとリリースサービスを使用します。"
+      ],
+      "fixed": [
+        "トークンの期限切れ後もAntigravityの使用量制限を確認できます。"
+      ]
+    },
+    "zh": {
+      "new": [
+        "跨设备保存提示词，并在终端上放置可移动的提示词按钮。",
+        "启动 Prime Agent，并在标签页之间移动窗格。"
+      ],
+      "improved": [
+        "使用由分支提供的安装程序和发布服务。"
+      ],
+      "fixed": [
+        "令牌过期后仍可查看 Antigravity 用量限制。"
+      ]
+    }
+  },
   "0.5.13": {
     "en": {
       "new": [
