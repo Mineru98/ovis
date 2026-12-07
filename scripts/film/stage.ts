@@ -318,7 +318,7 @@ function drawKeys(k, t) {
     e.style.boxShadow = down ? "0 0 0 1px rgba(240,168,48,0.55), 0 14px 32px -12px rgba(0,0,0,0.7)" : "0 18px 40px -12px rgba(0,0,0,0.7)";
   });
 }
-const CMD = "curl -fsSL https://ovis.sh/install.sh | sh";
+const CMD = "curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh";
 function drawEnd(e, t) {
   const root = $("end");
   if (!e) { root.style.display = "none"; return; }
