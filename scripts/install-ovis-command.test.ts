@@ -246,7 +246,6 @@ class Pc {
       for await (const chunk of child.stdout) {
         out += decoder.decode(chunk, { stream: true });
         if (again !== undefined || typed === undefined || !out.includes(typed.after)) continue;
-        // Ctrl-C is a signal, and the add step's own handlers come a moment after its first words: pressed until it lands
         type(typed.text);
         again = setInterval(() => { if (!typed.once) type(typed.text); }, 100);
       }
@@ -1067,7 +1066,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
 
     it.concurrent("Ctrl-C ends the add, not the install", async () => {
       const pc = new Pc().flag("running").flag("add-waits");
-      const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "waiting for an approval", text: CTRL_C });
+      const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "waiting for an approval", text: CTRL_C, once: true });
       expect(exitCode, out).toBe(0);
       expect(pc.addCalls()).toHaveLength(1);
       expect(out).toContain(ADD_LINE);
