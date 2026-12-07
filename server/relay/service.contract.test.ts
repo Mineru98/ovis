@@ -298,6 +298,9 @@ it("relay off makes no connection", async () => {
 it("reuses the active device pairing code for the relay offer", async () => {
   const f = await fixture();
   await f.start();
+  const relay = `wss://127.0.0.1:${f.localRelay.port}`;
+  expect((await (await f.request()).json() as RelayStatus).relay).toBe(relay);
+  expect(f.service.publicFields()?.relay).toBe(relay);
   const guard = { origin: f.base, "x-herdr-machine": "1" };
   const started = await fetch(`${f.base}/api/devices/pair/start`, { method: "POST", headers: guard });
   expect(started.status).toBe(200);
@@ -1566,7 +1569,7 @@ it("opens no connection to any relay when none is named, and says so", async () 
   const savedUrl = process.env["OVIS_RELAY_URL"];
   delete process.env["OVIS_RELAY_URL"];
   const attempts: string[] = [];
-  const service = new RelayService({ stateDir, connect: (url) => { attempts.push(url); throw new Error("no relay is named, so nothing connects"); },
+  const service = new RelayService({ stateDir, pairCodeRelay: GLOBAL_RELAY, connect: (url) => { attempts.push(url); throw new Error("no relay is named, so nothing connects"); },
     probe: async (relay) => { attempts.push(relay); return null; } });
   const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, accountOpensAll: false, sidecar: false, relay: service });
   cleanup.push(async () => { await service.shutdown(); app.stop(); rmSync(stateDir, { recursive: true, force: true }); if (savedUrl !== undefined) process.env["OVIS_RELAY_URL"] = savedUrl; });
@@ -1574,8 +1577,12 @@ it("opens no connection to any relay when none is named, and says so", async () 
   const response = await fetch(`${base}/api/relay/start`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
   const status = await response.json() as RelayStatus;
   expect(response.status).toBe(500);
-  expect(status).toMatchObject({ phase: "off", blocked: null, error_code: "start_failed", named: false });
+  expect(status).toMatchObject({ phase: "off", relay: "", blocked: null, error_code: "start_failed", named: false });
+  expect((await (await fetch(`${base}/api/relay`)).json() as RelayStatus).relay).toBe("");
   expect(status.error).toContain("OVIS_RELAY_URL");
+  expect(service.publicFields()).toBeNull();
+  expect(() => service.offer()).toThrow("No relay is set up");
+  expect(() => service.pairingLink()).toThrow("No relay is set up");
   expect(await service.pairCode()).toBeNull();
   expect(attempts).toEqual([]);
   expect(service.linked).toBe(false);

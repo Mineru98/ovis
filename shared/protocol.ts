@@ -675,9 +675,10 @@ export type { PortalAuth, PortalAuthMethod, PortalInvite, PortalSignIn, PortalSt
 export type RelayErrorCode = "start_failed" | "identity_unreadable" | "relay_unreachable" | "server_key_refused"
   | "pass_required" | "pass_not_listed" | "pass_limit" | "pass_unavailable" | "pass_refused" | "pass_unsupported";
 
-/** GET /api/relay; relay and app are configured secure origins, never pairing credentials. */
+/** GET /api/relay; relay and app never contain pairing credentials. */
 export interface RelayStatus {
   readonly phase: "off" | "connecting" | "online" | "error";
+  /** Configured relay origin, or an empty string when no relay is named. */
   readonly relay: string;
   readonly app: string;
   readonly sessions: number;
