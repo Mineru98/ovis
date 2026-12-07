@@ -1412,7 +1412,7 @@ No. Both attach to the same terminals at the same time. Use the TUI at your desk
 
 No, but a phone needs two things Tailscale gives at once: a way to reach the PC from outside your network, and HTTPS, which installing the app and push alerts both require. Without it:
 
-- **The Ovis relay**, built in and off by default: turn it on under **Settings → PCs & devices** and scan its QR code, signing in on the PC and the phone first where it asks for that. The phone needs nothing else, and what passes through the relay is end-to-end encrypted ([Through the Ovis relay](#through-the-ovis-relay)).
+- **A relay you host**: first configure your own relay and hosted app for this fork. Then turn the relay on under **Settings → PCs & devices** and scan its QR code, signing in on the PC and the phone first where it asks for that. What passes through the relay is end-to-end encrypted ([Through the Ovis relay](#through-the-ovis-relay)).
 - **An SSH tunnel from the phone** (Termux, Blink): `ssh -L 7317:127.0.0.1:7317 <pc>`, then open `http://localhost:7317` on the phone. Browsers treat localhost as secure, so installing and alerts should work while the tunnel is up (not verified on iOS yet). The phone still has to reach the PC over SSH.
 - **A VPN into your home** (WireGuard, ZeroTier, a router VPN): the LAN address works in the browser, but a plain `http://` address can neither install the app nor receive alerts.
 - **A reverse proxy with a real certificate** on a domain you own, with a token set and the proxy sending `X-Forwarded-For`: [Behind a reverse proxy](#behind-a-reverse-proxy) has Caddy, nginx and Cloudflare Tunnel examples to copy. This exposes the server to the internet, so read [Access and safety](#access-and-safety) first.

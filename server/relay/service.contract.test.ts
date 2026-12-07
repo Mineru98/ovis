@@ -1280,8 +1280,7 @@ it("a relay that is not Ovis's own has no codes to type while the app is Ovis's,
     await f.start();
     const response = await f.request("/code", "POST");
     expect(response.status).toBe(409);
-    // the refusal names the setting a self-hosted relay is missing
-    expect(await response.json()).toMatchObject({ error: { code: "code_unavailable", message: expect.stringContaining("OVIS_RELAY_APP_URL") } });
+    expect(await response.json()).toMatchObject({ error: { code: "code_unavailable", message: "The selected app cannot look up typed codes on this relay. Configure your own app with OVIS_RELAY_APP_URL, or scan the QR code instead." } });
   }
 });
 

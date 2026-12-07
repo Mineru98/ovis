@@ -162,6 +162,7 @@ export const DEVICES_KO: Record<string, string> = {
   "Code to type": "입력할 코드",
   "Type the code in {app}.": "코드는 {app}에서 입력하세요.",
   "On the other device, open {app}, choose Pair with a code and type it. Expires in {time}. It works once.": "다른 기기에서 {app}에 접속해 코드로 페어링을 골라 입력하세요. {time} 후 만료되며, 한 번만 쓸 수 있습니다.",
+  "The app address is unavailable. Update Ovis on this PC, then show a new code. Expires in {time}. It works once.": "앱 주소를 알 수 없습니다. 이 PC에서 Ovis를 업데이트한 다음 새 코드를 표시하세요. {time} 후 만료되며, 한 번만 쓸 수 있습니다.",
   "That device then shows an ID: pair only if it matches this PC's ID below, every group.": "그러면 그 기기에 ID가 뜹니다. 아래 이 PC의 ID와 모든 묶음이 같을 때만 페어링하세요.",
   "A new device joined at {time}: {name}, approved on {approver}. If that was not you, revoke it.": "{time}에 새 기기 {name}이(가) {approver}의 승인으로 들어왔습니다. 본인이 아니라면 취소하세요.",
   "{name} was removed from this PC at {time}.": "{time}에 이 PC에서 {name}의 연결이 끊겼습니다.",
