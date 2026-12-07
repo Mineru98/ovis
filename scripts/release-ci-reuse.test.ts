@@ -8,7 +8,7 @@ import {
 } from "./release-ci-reuse.ts";
 
 const root = join(import.meta.dir, "..");
-const REPO = "devswha/ovis";
+const REPO = "Mineru98/ovis";
 const SHA = "c99017754cb330143589afb2f74473828b86615e";
 const RUN = 42426987381;
 const commit = { repository: REPO, sha: SHA };
@@ -629,7 +629,7 @@ describe("the script as the reuse job runs it", () => {
   }, 30_000);
 });
 
-describe("runs of devswha/ovis", () => {
+describe("runs of Mineru98/ovis", () => {
   const real = (id: number, sha: string, status: string, conclusion: string | null, attempt: number, listed: Array<[string, string]>) => {
     const at = { repository: REPO, sha };
     const run = pushRun(runs(listedRun({ id, head_sha: sha, status, conclusion, run_attempt: attempt })), at) as Run;

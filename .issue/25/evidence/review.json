@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "issue": 25,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "5878763ecd93a8b490bcc448a0a9d96dd38b21cd",
+  "reviewedSha": "3eb2433c71c14fe00036914bd267fc18645ce8d2",
+  "coverage": {
+    "total_files": 23,
+    "reviewed_files": 23,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "ovis-site/privacy/index.html",
+      "start_line": 44,
+      "end_line": 105,
+      "category": "documentation",
+      "severity": "medium",
+      "content": "The public pages point visitors at a private repository, so these sentences are false and the links 404: 'devswha, who publishes its source on GitHub', the relay and push-relay code being 'open source' (lines 65, 88), and the privacy contact 'open an issue on GitHub' (line 105), which a visitor cannot do, leaving the privacy policy with no working contact there. The same applies to ko/privacy, support and ko/support (their only help channel now that Discord is removed), the four beta pages, site/demo/index.html and llms.txt ('The source is at ...')."
+    },
+    {
+      "path": "ovis-site/_redirects",
+      "start_line": 7,
+      "end_line": 17,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The download addresses no longer 404, but they open a releases page that holds only remote-vN and pty-sidecar bundles, no desktop app (as the new comment says). The site still offers one: the download buttons, and 'On a Mac or Linux, you can download the desktop app instead, which sets everything up for you' (index.html lines 1880 and 2176). ovis-site/README.md lines 87-89 also still says the button downloads the desktop app, 'handed to the newest release by _redirects'."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "start_line": 8,
+      "end_line": 9,
+      "category": "documentation",
+      "severity": "low",
+      "content": "'A `#N` that is not a link names an upstream pull request or issue' will be false after the next fold: changelog.d/phone-sheets-side-inset.md (lines 4 and 6) writes a plain (#13), which is this repository's own issue 13 ('Layout breaks on iPhone Duo screen states'). Folding at this head leaves both mentions unlinked in 0.5.14. Link them in the fragment."
+    },
+    {
+      "path": "ovis-site/index.html",
+      "start_line": 1911,
+      "end_line": 1911,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The GitHub pill links to the fork while its live star count still describes the public upstream repository. The desktop release caption likewise uses upstream metadata while the download redirects open the fork's public releases page (ovis-site/assets/platform.js and ovis-site/_redirects). Track the displayed metadata and link destinations together in follow-up #38."
+    }
+  ]
+}

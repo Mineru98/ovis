@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -7,9 +7,9 @@ export const FRAGMENTS_README = "README.md";
 export const FRAGMENT_NAME = /^[a-z0-9][a-z0-9.-]*\.md$/;
 export const SECTIONS = ["Added", "Changed", "Removed", "Fixed", "Maintenance"] as const;
 
-const REPO = "https://github.com/devswha/ovis";
-/** the repository before its rename: the links CHANGELOG.md already has keep it, and GitHub redirects them */
-const LEGACY_REPO = "https://github.com/devswha/herdr-web-ui";
+const REPO = "https://github.com/Mineru98/ovis";
+/** the last upstream commit: a PR merged up to it is not in this repository, so its number gets no link */
+const FORKED_AT = "857ecf5260750bf95053948461526130636e4fe4";
 const UNRELEASED = "## [Unreleased]";
 const HINT = `see ${FRAGMENTS_DIR}/${FRAGMENTS_README}`;
 const CHANGELOG_HINT = `fix the entry, or move it into a ${FRAGMENTS_DIR}/ fragment (${HINT})`;
@@ -58,9 +58,10 @@ export function parseFragment(text: string, name: string): Sections {
   return sections;
 }
 
-export function linkPr(sections: Sections, pr: number): Sections {
-  const link = `  ([#${pr}](${REPO}/pull/${pr}))`;
-  return new Map([...sections].map(([name, entries]) => [name, entries.map((entry) => entry.includes(`${REPO}/pull/${pr})`) ? entry : `${entry}\n${link}`)]));
+export function linkPr(sections: Sections, pr: number, upstream = false): Sections {
+  const link = upstream ? `  (#${pr})` : `  ([#${pr}](${REPO}/pull/${pr}))`;
+  const there = upstream ? new RegExp(`#${pr}(?!\\d)`) : new RegExp(`${REPO}/pull/${pr}\\)`);
+  return new Map([...sections].map(([name, entries]) => [name, entries.map((entry) => there.test(entry) ? entry : `${entry}\n${link}`)]));
 }
 
 export function foldChangelog(changelog: string, fragments: { name: string; sections: Sections }[], version: string, date: string): string {
@@ -86,8 +87,7 @@ export function foldChangelog(changelog: string, fragments: { name: string; sect
   const notes = order.flatMap((name) => ["", `### ${name}`, ...merged.get(name)!]);
 
   const unreleasedLink = `[Unreleased]: ${REPO}/compare/v${previous}...HEAD`;
-  const legacyLink = lines.indexOf(`[Unreleased]: ${LEGACY_REPO}/compare/v${previous}...HEAD`);
-  const link = legacyLink >= end ? legacyLink : lines.indexOf(unreleasedLink);
+  const link = lines.indexOf(unreleasedLink);
   if (link < end) throw new Error(`CHANGELOG.md must end its links with "${unreleasedLink}"`);
   const tail = lines.slice(end);
   tail.splice(link - end, 1, `[Unreleased]: ${REPO}/compare/v${version}...HEAD`, `[${version}]: ${REPO}/compare/v${previous}...v${version}`);
@@ -98,10 +98,12 @@ export function foldChangelog(changelog: string, fragments: { name: string; sect
  * The PR whose squash merge added `path` (its subject ends in `(#N)`), if it is merged yet.
  * `--follow` so a later PR that renamed the fragment counts as a rename, not as the add.
  */
-function addedBy(path: string): number | undefined {
-  const subjects = execFileSync("git", ["log", "--follow", "--diff-filter=A", "--format=%s", "--", path], { encoding: "utf8" });
-  const pr = subjects.split("\n").map((subject) => /\(#(\d+)\)$/.exec(subject.trim())?.[1]).find(Boolean);
-  return pr ? Number(pr) : undefined;
+function addedBy(path: string): { pr: number; upstream: boolean } | undefined {
+  const log = execFileSync("git", ["log", "--follow", "--diff-filter=A", "--format=%H %s", "--", path], { encoding: "utf8" });
+  const added = log.split("\n").map((line) => /^([0-9a-f]+) .*\(#(\d+)\)$/.exec(line.trim())).find(Boolean);
+  if (!added) return undefined;
+  const upstream = spawnSync("git", ["merge-base", "--is-ancestor", added[1]!, FORKED_AT]).status === 0;
+  return { pr: Number(added[2]), upstream };
 }
 
 export function fragmentFiles(dir: string): string[] {
@@ -117,10 +119,10 @@ if (import.meta.main) {
   const unlinked: string[] = [];
   const fragments = fragmentFiles(FRAGMENTS_DIR).map((name) => {
     const path = join(FRAGMENTS_DIR, name);
-    const pr = addedBy(path);
-    if (!pr) unlinked.push(path);
+    const added = addedBy(path);
+    if (!added) unlinked.push(path);
     const sections = parseFragment(readFileSync(path, "utf8"), name);
-    return { name, sections: pr ? linkPr(sections, pr) : sections };
+    return { name, sections: added ? linkPr(sections, added.pr, added.upstream) : sections };
   });
   writeFileSync("CHANGELOG.md", foldChangelog(readFileSync("CHANGELOG.md", "utf8"), fragments, version, date));
   for (const { name } of fragments) unlinkSync(join(FRAGMENTS_DIR, name));

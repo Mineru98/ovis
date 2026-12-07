@@ -1,0 +1,35 @@
+ 96/96  CHANGELOG.md  e.g. https://github.com/Mineru98/ovis/blob/main/CHANGELOG.md#053---2026-11-12
+  2/2   CONTRIBUTING.md  e.g. https://github.com/Mineru98/ovis.git
+  1/1   INSTALL.md  e.g. https://github.com/Mineru98/ovis.git
+  1/1   SECURITY.md  e.g. https://github.com/Mineru98/ovis/issues/new
+  1/1   crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch  e.g. https://github.com/Mineru98/ovis
+  1/1   crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch  e.g. https://github.com/Mineru98/ovis
+  1/1   crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch  e.g. https://github.com/Mineru98/ovis
+  1/1   crates/ovis-tui/patches/0005-feat-embed-let-an-embedding-program-forbid-starting-.patch  e.g. https://github.com/Mineru98/ovis
+  1/1   crates/ovis-tui/patches/0006-feat-embed-let-an-embedding-program-hide-the-version.patch  e.g. https://github.com/Mineru98/ovis
+  1/1   crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch  e.g. https://github.com/Mineru98/ovis
+  1/1   docs/agent-setup.md  e.g. https://github.com/Mineru98/ovis/blob/main/skills/ovis-setup/SKILL.md
+  1/1   docs/brand/README.md  e.g. https://github.com/Mineru98/ovis/settings
+  1/1   docs/guide.md  e.g. https://github.com/Mineru98/ovis.git
+  1/1   docs/remote-pcs.md  e.g. https://github.com/Mineru98/ovis-releases/releases/download/remote-v
+  2/2   ovis-site/404.html  e.g. https://github.com/Mineru98/ovis
+  4/4   ovis-site/_redirects  e.g. https://github.com/Mineru98/ovis-releases/releases
+  1/2   ovis-site/assets/platform.js  e.g. https://api.github.com/repos/Mineru98/ovis/releases/latest
+  3/3   ovis-site/beta/index.html  e.g. https://github.com/Mineru98/ovis
+  6/6   ovis-site/index.html  e.g. https://api.github.com/repos/Mineru98/ovis
+  3/3   ovis-site/ja/beta/index.html  e.g. https://github.com/Mineru98/ovis
+  3/3   ovis-site/ko/beta/index.html  e.g. https://github.com/Mineru98/ovis
+  7/7   ovis-site/ko/privacy/index.html  e.g. https://github.com/Mineru98/ovis
+  5/5   ovis-site/ko/support/index.html  e.g. https://github.com/Mineru98/ovis
+  8/8   ovis-site/llms.txt  e.g. https://github.com/Mineru98/ovis
+  7/7   ovis-site/privacy/index.html  e.g. https://github.com/Mineru98/ovis
+  5/5   ovis-site/support/index.html  e.g. https://github.com/Mineru98/ovis
+  3/3   ovis-site/zh/beta/index.html  e.g. https://github.com/Mineru98/ovis
+  1/1   push-relay/test-push.ts  e.g. https://github.com/Mineru98/ovis
+  1/1   scripts/changelog-fold.ts  e.g. https://github.com/Mineru98/ovis
+  1/1   scripts/plugin-cli.ts  e.g. https://github.com/Mineru98/ovis/blob/main/docs/guide.md
+  1/1   scripts/relay-client-skew-regression.ts  e.g. https://github.com/Mineru98/ovis.git
+  2/2   scripts/self-hosted-runner/vm-runner.sh  e.g. https://github.com/Mineru98/ovis
+  1/1   site/demo/index.html  e.g. https://github.com/Mineru98/ovis
+files with a new link: 33, distinct links: 121, failed: 0
+

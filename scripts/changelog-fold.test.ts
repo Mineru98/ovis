@@ -6,12 +6,12 @@ import { conflictMarkers, foldChangelog, FRAGMENTS_DIR, fragmentFiles, linkPr, p
 import { releaseNotes } from "./release-notes.ts";
 
 const root = join(import.meta.dir, "..");
-const pull = (n: number) => `https://github.com/devswha/ovis/pull/${n}`;
+const pull = (n: number) => `https://github.com/Mineru98/ovis/pull/${n}`;
 const changelog = [
   "# Changelog", "", "Intro.", "", "## [Unreleased]", "", "### Fixed", "- Old fix.", "  Continued.", "",
   "### Added", "- Old feature. ([#1](" + pull(1) + "))", "", "## [1.2.2] - 2026-01-01", "", "### Fixed", "- Older.", "",
-  "[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.2...HEAD",
-  "[1.2.2]: https://github.com/devswha/ovis/compare/v1.2.1...v1.2.2", "",
+  "[Unreleased]: https://github.com/Mineru98/ovis/compare/v1.2.2...HEAD",
+  "[1.2.2]: https://github.com/Mineru98/ovis/compare/v1.2.1...v1.2.2", "",
 ].join("\n");
 const fragment = (name: string, text: string) => ({ name, sections: parseFragment(text, name) });
 
@@ -27,9 +27,9 @@ describe("changelog fold", () => {
       "### Changed", "- Tweak.", "",
       "### Fixed", "- Old fix.", "  Continued.", "- New fix.", "  Wrapped.", "- Second fix.", "",
       "## [1.2.2] - 2026-01-01", "", "### Fixed", "- Older.", "",
-      "[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.3...HEAD",
-      "[1.2.3]: https://github.com/devswha/ovis/compare/v1.2.2...v1.2.3",
-      "[1.2.2]: https://github.com/devswha/ovis/compare/v1.2.1...v1.2.2", "",
+      "[Unreleased]: https://github.com/Mineru98/ovis/compare/v1.2.3...HEAD",
+      "[1.2.3]: https://github.com/Mineru98/ovis/compare/v1.2.2...v1.2.3",
+      "[1.2.2]: https://github.com/Mineru98/ovis/compare/v1.2.1...v1.2.2", "",
     ].join("\n"));
   });
 
@@ -62,7 +62,7 @@ describe("changelog fold", () => {
       [changelog.replace("## [Unreleased]\n", "## [Unreleased]\nStray text.\n"), "before the first section"],
       [changelog.replace("  Continued.", "\n  Continued."), "neither"],
       [changelog.replace("## [Unreleased]", "## Unreleased"), "exactly one"],
-      [changelog.replace("[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.2...HEAD\n", ""), "end its links"],
+      [changelog.replace("[Unreleased]: https://github.com/Mineru98/ovis/compare/v1.2.2...HEAD\n", ""), "end its links"],
       [changelog.replace("## [1.2.2] - 2026-01-01", "## [1.2.3] - 2026-01-01"), "already has 1.2.3"],
     ];
     for (const [text, message] of cases) expect(() => foldChangelog(text, [], "1.2.3", "2026-02-03")).toThrow(message);
@@ -92,6 +92,11 @@ describe("changelog fold", () => {
   test("the release links the PR that merged a fragment, unless an entry already links that PR", () => {
     const linked = linkPr(parseFragment(`### Fixed\n- A.\n  Wrapped.\n- B. ([#9](${pull(9)}) by @x)\n- Follow-up to [#80](${pull(80)}).\n`, "x.md"), 9);
     expect(linked.get("Fixed")).toEqual([`- A.\n  Wrapped.\n  ([#9](${pull(9)}))`, `- B. ([#9](${pull(9)}) by @x)`, `- Follow-up to [#80](${pull(80)}).\n  ([#9](${pull(9)}))`]);
+  });
+
+  test("a PR merged before the fork is named without a link: this repository does not carry it", () => {
+    const named = linkPr(parseFragment("### Fixed\n- A.\n- B. (#5117 by @x)\n", "x.md"), 5117, true);
+    expect(named.get("Fixed")).toEqual(["- A.\n  (#5117)", "- B. (#5117 by @x)"]);
   });
 
   test("only regular, visible files besides the README are fragments", () => {
