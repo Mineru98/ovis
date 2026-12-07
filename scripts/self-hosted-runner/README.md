@@ -565,15 +565,17 @@ tunes to keep a loaded host out of the pool.
 
 ## Cloud VM runners
 
+Run `vm-runner.sh setup` from a checkout of this repository on the VM. The image uses that checkout, so authenticate the checkout separately if it is private.
+
 `vm-runner.sh` turns a 4-vCPU cloud VM without systemd (a Cursor cloud agent's VM, say) into a runner of this
 repository with the same image, guard and per-job fresh container as above, for when this PC's cores are needed
 elsewhere:
 
 ```sh
-vm-runner.sh setup                                  # docker.io, dockerd, the image built from main, the firewall
+scripts/self-hosted-runner/vm-runner.sh setup       # docker.io, dockerd, the image built from this checkout, the firewall
 gh api -X POST repos/Mineru98/ovis/actions/runners/registration-token --jq .token \
-  | ssh vm 'vm-runner.sh register vm-NAME ovis-vm'  # once; the token goes in on stdin and is used once
-vm-runner.sh supervise                              # forever: one container per job (run.sh --once)
+  | ssh vm 'cd /path/to/ovis && scripts/self-hosted-runner/vm-runner.sh register vm-NAME ovis-vm'  # once; the token goes in on stdin and is used once
+scripts/self-hosted-runner/vm-runner.sh supervise   # forever: one container per job (run.sh --once)
 ```
 
 - Registration is not ephemeral: the VM keeps the runner's credential (a root-owned docker volume) and each job's

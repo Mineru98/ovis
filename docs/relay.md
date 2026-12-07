@@ -331,7 +331,7 @@ ovis pair --relay       # a code to type and the relay QR code, renewed until Ct
 ```
 
 The installer runs `ovis add` as its last step when it is given `--add`
-(`curl -fsSL https://ovis.sh/install.sh | sh -s -- --add`), at a terminal you can answer at and
+(`curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- --add`), at a terminal you can answer at and
 while the app runs. What was typed in that terminal while the installer worked is discarded before
 the step starts, so it answers nothing the step asks; where the installer cannot discard it, it
 prints the command instead. On a PC where herdr was not running (installed just now, or stopped),
@@ -341,7 +341,7 @@ line adds a new server from a script or a coding agent, with no terminal
 ([INSTALL.md](../INSTALL.md) says how an agent runs it and relays the sign-in code):
 
 ```bash
-curl -fsSL https://ovis.sh/install.sh | sh -s -- --add --account <id>
+curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- --add --account <id>
 ```
 
 It runs `ovis add --account <id>` and exits non-zero when the PC was not added. A release whose add
@@ -354,7 +354,7 @@ have (`ovis join`, below), nothing is signed in to on the PC, and the installer 
 line in its environment (`OVIS_INVITE`), never on a command line:
 
 ```bash
-curl -fsSL https://ovis.sh/install.sh | sh -s -- --join-file ./ovis-invite.txt --account <id>
+curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- --join-file ./ovis-invite.txt --account <id>
 ```
 
 `OVIS_JOIN=<line>` does the same where arguments cannot be given; `--join <line>` too, but the line then
@@ -1352,9 +1352,8 @@ them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/rel
   `app.ovis.sh` stays there, and a browser's list of PCs is then split between the two addresses
   (each lists the PCs paired on it). The iOS and Android apps stay on `app.ovis.sh`. The page moves
   only once the copy answers with the build `app.ovis.sh` serves, so a copy that is down or a
-  release behind is never moved to. Each file of the copy is checked byte for byte against
-  `app.ovis.sh` before it is served ([relay/README.md](../relay/README.md#a-regional-copy-of-the-app)),
-  but the box still delivers the code that holds the phone's keys: whoever controls it is a trust
+  release behind is never moved to. This fork does not operate or verify the regional hosted app.
+  The box delivers the code that holds the phone's keys: whoever controls it is a trust
   root, as Cloudflare Pages is for `app.ovis.sh`
   ([The hosted app is a trust root](#the-hosted-app-is-a-trust-root)).
 

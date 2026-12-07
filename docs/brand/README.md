@@ -5,7 +5,7 @@ The Ovis artwork is the sleeping sheep on navy that the mobile/macOS apps and
 `app/assets/ovis-sheep.png` (the sheep on transparent), `public/favicon.svg` +
 `app/assets/icon-mono-light.png` / `app/assets/icon-mono-dark.png` (the borderless monochrome
 transparent sheep for desktop taskbars, system trays, favicons and desktop PWAs) and ovis.sh's
-link preview `ovis-site/assets/og-icon.png`. Exports preserve the artwork. `icon-source.png` here
+link preview `docs/brand/social-preview-source.png`. Exports preserve the artwork. `icon-source.png` here
 is the earlier ram artwork, still read by `scripts/film/` until the film is made again.
 
 Run `bun scripts/generate-brand.ts` to regenerate the web app's icons, favicon,

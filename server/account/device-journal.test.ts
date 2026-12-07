@@ -44,7 +44,7 @@ async function frames(port: number, cookie: string, count: number): Promise<{ li
   const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { cookie } } as unknown as string[]);
   const list: { type: string; [field: string]: unknown }[] = [];
   await new Promise<void>((resolve, reject) => {
-    socket.onmessage = (event) => { list.push(JSON.parse(String(event.data))); if (list.length >= count) resolve(); };
+    socket.onmessage = (event) => { if (list.length < count) { list.push(JSON.parse(String(event.data))); if (list.length === count) resolve(); } };
     socket.onerror = () => reject(new Error("socket failed"));
   });
   return { list, socket };
