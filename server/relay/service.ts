@@ -637,7 +637,8 @@ export class RelayService {
     if (account === undefined && this.services.options.profile === "machine") throw new MachineCodeForAccountError();
     if (account !== undefined && this.services.devices.account() !== null) throw new PcInAccountError();
     if (account !== undefined && this.services.accountMailbox.serviceOff()) throw new AccountServiceOffError();
-    const relay = this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
+    // with no relay named no code is made: this.relay is then only a placeholder, never somewhere to connect
+    const relay = this.options.pairCodeRelay ?? (!this.named ? null : this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
     if (relay === null) return null;
     // the typed code's host carries a pass as the links do: only one its own service's passes go to this relay
     this.pairCodes ??= new RelayPairCodes({ relay, devices: this.services.devices, offer: (code) => this.offerFor(code), identity: () => this.identity!, connect: this.options.connect,

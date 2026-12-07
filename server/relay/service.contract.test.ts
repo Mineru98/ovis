@@ -1576,6 +1576,7 @@ it("opens no connection to any relay when none is named, and says so", async () 
   expect(response.status).toBe(500);
   expect(status).toMatchObject({ phase: "off", blocked: null, error_code: "start_failed" });
   expect(status.error).toContain("OVIS_RELAY_URL");
+  expect(await service.pairCode()).toBeNull();
   expect(attempts).toEqual([]);
   expect(service.linked).toBe(false);
 });
