@@ -1020,6 +1020,64 @@ describe("providers", () => {
     expect(requests).toHaveLength(1);
   });
 
+  it.each([false, true])("reads expired Antigravity usage through the CLI (renewed: %s)", async (renewed) => {
+    const file = join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token");
+    const credential = (access: string, expiry: number, refresh = "same-refresh") => ({
+      token: { access_token: access, refresh_token: refresh, expiry: new Date(expiry).toISOString() },
+      id_token: jwt({ sub: "alice", email: "alice@example.test" }),
+    });
+    write(file, credential("old", NOW - HOUR));
+    const ctx: UsageContext = { ...context("win32"), async run() {
+      if (renewed) write(file, credential("new", NOW + HOUR));
+      return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [
+        { id: "gemini-5h", remaining_fraction: 0.75 }, { id: "gemini-weekly", remaining_fraction: 0.5 },
+        { id: "3p-5h", remaining_fraction: 1 }, { id: "3p-weekly", remaining_fraction: 0.25 },
+      ] }] } } });
+    } };
+    const service = new UsageService(ctx, only("antigravity"));
+    const response = await handleUsageRequest(new Request("http://x/api/usage"), new URL("http://x/api/usage"), service);
+    expect(response.status).toBe(200);
+    const [usage] = ((await response.json()) as UsageReport).providers;
+    expect(usage).toMatchObject({ problem: null, windows: [
+      { kind: "session", scope: null, used_percent: 25 }, { kind: "week", scope: null, used_percent: 50 },
+      { kind: "session", scope: "Other models", used_percent: 0 }, { kind: "week", scope: "Other models", used_percent: 75 },
+    ] });
+    expect(requests).toEqual([]);
+  });
+
+  it.each(["missing", "failure", "timeout", "replaced", "mode"])("handles expired Antigravity CLI %s safely", async (scenario) => {
+    const dir = join(home, ".gemini", "antigravity-cli");
+    const file = join(dir, "antigravity-oauth-token");
+    const credential = (access: string, refresh: string) => ({ token: { access_token: access, refresh_token: refresh, expiry: new Date(NOW - HOUR).toISOString() } });
+    write(file, credential("old", "refresh-old"));
+    let calls = 0;
+    const ctx: UsageContext = { ...context("win32"), async run(_argv, _timeout, signal) {
+      calls++;
+      if (scenario === "missing") return null;
+      if (scenario === "failure" || scenario === "timeout") throw new Error(scenario);
+      if (scenario === "replaced") write(file, credential("new", "refresh-other"));
+      if (scenario === "mode") write(join(dir, "settings.json"), { modelProvider: "gemini" });
+      expect(signal).toBeDefined();
+      return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.5 }] }] } } });
+    } };
+    const report = await new UsageService(ctx, only("antigravity")).report();
+    if (scenario === "mode") expect(report.providers).toEqual([]);
+    else expect(report.providers).toMatchObject([{ problem: "expired", windows: [] }]);
+    expect(calls).toBe(1);
+    expect(requests).toEqual([]);
+  });
+
+  it("stops waiting for an unresponsive Antigravity CLI within the route budget", async () => {
+    write(join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token"), {
+      token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() },
+    });
+    const ctx: UsageContext = { ...context("win32"), run: async () => new Promise(() => {}) };
+    const start = performance.now();
+    const [usage] = (await new UsageService(ctx, only("antigravity")).report()).providers;
+    expect(usage).toMatchObject({ problem: "expired", windows: [] });
+    expect(performance.now() - start).toBeLessThan(24_000);
+  }, 25_000);
+
   it("reads Antigravity from its token file on Linux", async () => {
     write(join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token"), {
       token: { access_token: "ya29-file", expiry: new Date(NOW + HOUR).toISOString() },
