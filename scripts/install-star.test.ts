@@ -30,27 +30,27 @@ type Gh = "starred" | "not" | "refuses" | "denied" | "upstream" | "signed-out" |
 const STAND_INS: Record<string, string> = {
   herdr: `case "$*" in
   --version) echo "herdr 0.9.3" ;;
-  "plugin list") [ ! -e "$SCRATCH/installed" ] || echo "devswha.ovis 0.0.0"; [ ! -e "$SCRATCH/legacy" ] || echo "devswha.herdr-web-ui 0.0.0" ;;
+  "plugin list") [ ! -e "$SCRATCH/installed" ] || echo "mineru98.ovis 0.0.0"; for id in devswha.ovis devswha.herdr-web-ui; do [ ! -e "$SCRATCH/old/$id" ] || echo "$id 0.0.0"; done ;;
   "plugin list --json")
     # a herdr whose list cannot be read: install.sh learns no plugin root
     [ ! -e "$SCRATCH/no-json" ] || exit 1
     printf '{"result":{"plugins":['
-    [ ! -e "$SCRATCH/installed" ] || printf '{"plugin_id":"devswha.ovis","plugin_root":"%s"},' "$SCRATCH/plugin"
-    [ ! -e "$SCRATCH/legacy" ] || printf '{"plugin_id":"devswha.herdr-web-ui","plugin_root":"%s"},' "$SCRATCH/legacy-plugin"
+    [ ! -e "$SCRATCH/installed" ] || printf '{"plugin_id":"mineru98.ovis","plugin_root":"%s"},' "$SCRATCH/plugin"
+    for id in devswha.ovis devswha.herdr-web-ui; do [ ! -e "$SCRATCH/old/$id" ] || printf '{"plugin_id":"%s","plugin_root":"%s"},' "$id" "$SCRATCH/old/$id"; done
     printf '{"plugin_id":"someone.else","plugin_root":"/nowhere"}]}}\\n' ;;
   # under the id the ref's manifest names
   "plugin install "*)
     printf '%s\n' "\${OVIS_FROM_SOURCE:-}" > "$SCRATCH/plugin-source"
-    if [ "$(cat "$SCRATCH/ref-id" 2>/dev/null)" = devswha.herdr-web-ui ]; then
-      : > "$SCRATCH/legacy"
-      mkdir -p "$SCRATCH/legacy-plugin/scripts"
-      cp "$SCRATCH/plugin/scripts/plugin.ts" "$SCRATCH/legacy-plugin/scripts/plugin.ts"
-      echo "Installed devswha.herdr-web-ui"
+    id=$(cat "$SCRATCH/ref-id" 2>/dev/null || echo mineru98.ovis)
+    if [ "$id" = mineru98.ovis ]; then
+      : > "$SCRATCH/installed"
     else
-      : > "$SCRATCH/installed"; echo "Installed devswha.ovis"
-    fi ;;
+      mkdir -p "$SCRATCH/old/$id/scripts"
+      cp "$SCRATCH/plugin/scripts/plugin.ts" "$SCRATCH/old/$id/scripts/plugin.ts"
+    fi
+    echo "Installed $id" ;;
   "plugin config-dir "*) echo "$SCRATCH/herdr-config/$3" ;;
-  "plugin uninstall devswha.herdr-web-ui") echo "$*" >> "$SCRATCH/herdr.calls"; rm "$SCRATCH/legacy" ;;
+  "plugin uninstall devswha."*) echo "$*" >> "$SCRATCH/herdr.calls"; rm -r "$SCRATCH/old/$3" ;;
   "status server --json") if [ -e "$SCRATCH/running" ]; then echo '{"running":true}'; else echo '{"running":false}'; fi ;;
   "plugin action invoke "*) ;;
   *) echo "unexpected herdr $*" >&2; exit 1 ;;
@@ -124,16 +124,31 @@ exec '${real}' "$@"
   }
 
   running(): this { writeFileSync(join(this.scratch, "running"), ""); return this; }
-  legacy(options: { stopFails?: boolean } = {}): this {
-    writeFileSync(join(this.scratch, "legacy"), "");
-    mkdirSync(join(this.scratch, "legacy-plugin", "scripts"), { recursive: true });
-    writeFileSync(join(this.scratch, "legacy-plugin", "scripts", "plugin.ts"), options.stopFails
+  /** a plugin installed under the old id `id`, whose `stop` notes the state dir it was run with */
+  legacy(id = "devswha.herdr-web-ui", options: { stopFails?: boolean; token?: string } = {}): this {
+    const scripts = join(this.scratch, "old", id, "scripts");
+    mkdirSync(scripts, { recursive: true });
+    writeFileSync(join(scripts, "plugin.ts"), options.stopFails
       ? `if (process.argv[2] === "stop") process.exit(1);\n`
-      : `if (process.argv[2] === "stop") await Bun.write(process.env.SCRATCH + "/legacy-stopped", "");\n`);
-    const config = join(this.scratch, "herdr-config", "devswha.herdr-web-ui");
+      : `import { appendFileSync } from "node:fs";\nif (process.argv[2] === "stop") appendFileSync(process.env.SCRATCH + "/stopped", process.env.HERDR_PLUGIN_STATE_DIR + "\\n");\n`);
+    const config = join(this.scratch, "herdr-config", id);
     mkdirSync(config, { recursive: true });
-    writeFileSync(join(config, "env"), "OVIS_TOKEN=kept-secret\n", { mode: 0o600 });
+    writeFileSync(join(config, "env"), `OVIS_TOKEN=${options.token ?? "kept-secret"}\n`, { mode: 0o600 });
     return this;
+  }
+  has(id: string): boolean { return existsSync(join(this.scratch, "old", id)); }
+  /** the old ids whose server was stopped, by the state dir `stop` was given */
+  stopped(): string[] {
+    const log = join(this.scratch, "stopped");
+    return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((dir) => dir.replace(join(this.scratch, ".local", "state", "herdr", "plugins") + "/", "")) : [];
+  }
+  uninstalled(): string[] {
+    const log = join(this.scratch, "herdr.calls");
+    return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((call) => call.replace("plugin uninstall ", "")) : [];
+  }
+  token(id: string): string | null {
+    const file = join(this.scratch, "herdr-config", id, "env");
+    return existsSync(file) ? readFileSync(file, "utf8") : null;
   }
   async opened(wait: boolean): Promise<string | null> {
     const calls = join(this.scratch, "open.calls");
@@ -173,7 +188,7 @@ exec '${real}' "$@"
     return existsSync(file) ? Number(readFileSync(file, "utf8").trim()) : null;
   }
   private environment(extra: Record<string, string> = {}): Record<string, string> {
-    return { PATH: join(this.scratch, "bin"), HOME: this.scratch, TMPDIR: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_REF: "v0.4.14", OVIS_FROM_SOURCE: "1", ...extra };
+    return { PATH: join(this.scratch, "bin"), HOME: this.scratch, TMPDIR: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_REF: "v0.5.15", OVIS_FROM_SOURCE: "1", ...extra };
   }
 
   async unattended(extra?: Record<string, string>): Promise<{ out: string; exitCode: number }> {
@@ -248,70 +263,89 @@ it("extracts only the URL from a PID-bearing Windows status line", () => {
 });
 
 // install.sh is the Linux and macOS installer: Windows has install.ps1 and scripts/windows-install.test.ps1
-describe.skipIf(platform() === "win32")("install.sh over an install under the old plugin id", () => {
-  it.concurrent("stops it, brings its token to the new id and removes it", async () => {
-    const pc = new Pc().legacy();
+describe.skipIf(platform() === "win32")("install.sh over an install under an old plugin id", () => {
+  for (const id of ["devswha.ovis", "devswha.herdr-web-ui"]) it.concurrent(`stops ${id}, brings its token to the new id and removes it`, async () => {
+    const pc = new Pc().legacy(id);
     const { out, exitCode } = await pc.unattended();
     expect(exitCode, out).toBe(0);
-    expect(out).toContain("Installed devswha.ovis");
-    expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(true);
-    const moved = join(pc.scratch, "herdr-config", "devswha.ovis", "env");
-    expect(readFileSync(moved, "utf8")).toBe("OVIS_TOKEN=kept-secret\n");
-    expect(statSync(moved).mode & 0o777).toBe(0o600);
-    expect(readFileSync(join(pc.scratch, "herdr.calls"), "utf8")).toBe("plugin uninstall devswha.herdr-web-ui\n");
+    expect(out).toContain("Installed mineru98.ovis");
+    expect(pc.stopped()).toEqual([id]);
+    expect(pc.token("mineru98.ovis")).toBe("OVIS_TOKEN=kept-secret\n");
+    expect(statSync(join(pc.scratch, "herdr-config", "mineru98.ovis", "env")).mode & 0o777).toBe(0o600);
+    expect(pc.uninstalled()).toEqual([id]);
+  });
+
+  it.concurrent("moves both old ids, with the newest one's settings, and a second run moves nothing", async () => {
+    const pc = new Pc().legacy("devswha.herdr-web-ui", { token: "older" }).legacy("devswha.ovis", { token: "newer" });
+    const { out, exitCode } = await pc.unattended();
+    expect(exitCode, out).toBe(0);
+    expect(pc.token("mineru98.ovis")).toBe("OVIS_TOKEN=newer\n");
+    expect(pc.uninstalled()).toEqual(["devswha.ovis", "devswha.herdr-web-ui"]);
+    const again = await pc.unattended();
+    expect(again.exitCode, again.out).toBe(0);
+    expect(again.out).toContain("already installed as a herdr plugin");
+    expect(pc.uninstalled()).toEqual(["devswha.ovis", "devswha.herdr-web-ui"]);
+  });
+
+  it.concurrent("finishes a move cut off after the new id was installed", async () => {
+    const pc = new Pc().legacy("devswha.ovis").installed();
+    const { out, exitCode } = await pc.unattended();
+    expect(exitCode, out).toBe(0);
+    expect(pc.token("mineru98.ovis")).toBe("OVIS_TOKEN=kept-secret\n");
+    expect(pc.uninstalled()).toEqual(["devswha.ovis"]);
   });
 
   it.concurrent("moves nothing while the old id's server will not stop", async () => {
     // removed with its server still up, the old checkout would keep serving: the new start finds the port answering
-    const pc = new Pc().legacy({ stopFails: true });
+    const pc = new Pc().legacy("devswha.ovis", { stopFails: true });
     const { out, exitCode } = await pc.unattended();
     expect(exitCode, out).not.toBe(0);
-    expect(out).toContain("could not stop the server of the old id");
-    expect(out).not.toContain("Installed devswha.ovis");
-    expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "herdr-config", "devswha.ovis", "env"))).toBe(false);
+    expect(out).toContain("could not stop the server of the old id devswha.ovis");
+    expect(out).not.toContain("Installed mineru98.ovis");
+    expect(pc.uninstalled()).toEqual([]);
+    expect(pc.token("mineru98.ovis")).toBeNull();
   });
 });
 
-describe.skipIf(platform() === "win32")("install.sh with a release from before the rename", () => {
+describe.skipIf(platform() === "win32")("install.sh with a release from before a rename", () => {
   const LEGACY = "devswha.herdr-web-ui";
-  const OLD_RELEASE = { OVIS_REF: "v0.4.13" };
-  it.concurrent("installs under the old id on a fresh PC when the tag predates the rename", async () => {
-    const pc = new Pc().refNames(LEGACY);
-    const { out, exitCode } = await pc.unattended(OLD_RELEASE);
-    expect(exitCode, out).toBe(0);
-    expect(out).toContain("Installed devswha.herdr-web-ui");
-    expect(existsSync(join(pc.scratch, "curl.calls"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "installed"))).toBe(false);
-  });
+  for (const [ref, id] of [["v0.4.13", LEGACY], ["v0.4.14", "devswha.ovis"], ["v0.5.14", "devswha.ovis"]] as const) {
+    it.concurrent(`installs ${ref} under ${id} on a fresh PC`, async () => {
+      const pc = new Pc().refNames(id);
+      const { out, exitCode } = await pc.unattended({ OVIS_REF: ref });
+      expect(exitCode, out).toBe(0);
+      expect(out).toContain(`Installed ${id}`);
+      expect(existsSync(join(pc.scratch, "curl.calls"))).toBe(false);
+      expect(existsSync(join(pc.scratch, "installed"))).toBe(false);
+    });
 
-  it.concurrent("leaves an install under the old id running when the tag predates the rename", async () => {
-    const pc = new Pc().legacy().refNames(LEGACY);
-    const { out, exitCode } = await pc.unattended(OLD_RELEASE);
-    expect(exitCode, out).toBe(0);
-    expect(out).toContain("already installed as a herdr plugin");
-    expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "herdr-config", "devswha.ovis", "env"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "legacy"))).toBe(true);
-  });
+    it.concurrent(`leaves an install under ${id} running when the release is ${ref}`, async () => {
+      const pc = new Pc().legacy(id);
+      const { out, exitCode } = await pc.unattended({ OVIS_REF: ref });
+      expect(exitCode, out).toBe(0);
+      expect(out).toContain("already installed as a herdr plugin");
+      expect(pc.stopped()).toEqual([]);
+      expect(pc.uninstalled()).toEqual([]);
+      expect(pc.token("mineru98.ovis")).toBeNull();
+      expect(pc.has(id)).toBe(true);
+    });
+  }
 
-  it.concurrent("moves an install under the old id to a release after the rename, told by its version", async () => {
-    const pc = new Pc().legacy();
-    const { out, exitCode } = await pc.unattended({ OVIS_REF: "v0.4.14" });
+  it.concurrent("moves the oldest id to devswha.ovis for v0.5.14, the release before the new id", async () => {
+    const pc = new Pc().legacy(LEGACY).refNames("devswha.ovis");
+    const { out, exitCode } = await pc.unattended({ OVIS_REF: "v0.5.14" });
     expect(exitCode, out).toBe(0);
-    expect(out).toContain("Installed devswha.ovis");
-    expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(true);
-    expect(readFileSync(join(pc.scratch, "herdr.calls"), "utf8")).toBe("plugin uninstall devswha.herdr-web-ui\n");
+    expect(pc.token("devswha.ovis")).toBe("OVIS_TOKEN=kept-secret\n");
+    expect(pc.uninstalled()).toEqual([LEGACY]);
   });
 
   it.concurrent("explains why a private branch cannot replace an installed legacy plugin", async () => {
-    const pc = new Pc().legacy();
+    const pc = new Pc().legacy("devswha.ovis");
     const { out, exitCode } = await pc.unattended({ OVIS_REF: "main" });
     expect(exitCode, out).not.toBe(0);
-    expect(out).toContain("Use a version tag to migrate the existing plugin");
-    expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
-    expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
+    expect(out).toContain("Use a version tag to migrate the existing plugin devswha.ovis");
+    expect(pc.stopped()).toEqual([]);
+    expect(pc.uninstalled()).toEqual([]);
     expect(existsSync(join(pc.scratch, "installed"))).toBe(false);
     expect(existsSync(join(pc.scratch, "curl.calls"))).toBe(false);
   });

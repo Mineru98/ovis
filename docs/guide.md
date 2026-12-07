@@ -190,7 +190,7 @@ standard input and output are terminals. Otherwise it prints the same output and
 An `ovis` of your own that is already in `~/.local/bin` is left as it is, and the installer says so. So is another `ovis` elsewhere on your PATH: where `~/.local/bin` comes before it, the installer writes no command, since that would take its name; where it comes first, the installer writes the command and says to call it by its path. That other `ovis` keeps the name only until `~/.local/bin` comes before it on your PATH (a shell profile that puts `~/.local/bin` first does that at the next login), and from then on `ovis` is the installer's command. Without the command (an install from before it, until the installer is run again; Windows; a checkout), run the script itself, `bun scripts/plugin.ts <command>`, in the folder that holds Ovis: a checkout, or the plugin's own folder:
 
 ```bash
-root=$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "devswha.ovis")?.plugin_root ?? "")')
+root=$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "mineru98.ovis")?.plugin_root ?? "")')
 bun "$root/scripts/plugin.ts" status
 ```
 
@@ -212,25 +212,27 @@ To install and add in one line, give the installer `--add`: `curl -fsSL https://
 
 `login` (also `add` and `link`: one command) signs the PC in to your Ovis account with a code you enter on any device. Whoever signs in with that code names the account the PC joins, so keep it to yourself: before anything is listed the command shows the start of the account's id, says where to compare it (**Settings → Manage account → Account ID**, or `ovis status` on a PC you already use), lists what that account calls its PCs and asks you to type `yes`. Compare the id: another account can name its PCs like yours. With `--account <id>` it checks that id instead of asking; the id is the account's shown by `ovis status` on a PC already in it, or under **Manage account** in Settings. That is the way to run it where nobody can type, as a script or a coding agent does: there it refuses without `--account`, and prints plain lines. Then it lists the PC; open Ovis on your phone or another PC signed in to that account: it asks **Add this PC to your account?** with the PC's name, its system and roughly where it asked from, and **Add** adds it. In the phone app or at app.ovis.sh that works however long ago the device signed in there, since the app proves the sign-in with the key it registered then; a sign-in older than ten minutes that has no such key (made on a PC's own page, in the desktop app or from a pairing screen), or an account service that cannot take the proof yet, is asked to sign in again first. The terminal waits for that press for up to 10 minutes, then the PC comes online and the command says **Added.** The phone that pressed **Add** usually opens the PC at once. If the phone shows six digits instead, only the PC may accept them; that happens when the PC does not list that phone from the account yet, for example the phone whose sign-in created the account, during that sign-in's first day. At a terminal the command goes on and asks for them (**Open (the PC) from My PCs on your phone. If the phone shows six digits, type them here**), for up to 10 minutes; elsewhere it says to run `ovis approve` on the PC and type them there. On Ctrl+C, or after 10 minutes without Add, it tries to take the PC off the account's list again and says what is left: off the list; still listed, when a device pressed Add just then (run `ovis add` again to finish) or an earlier run listed it (remove it on a device of your account); or already in the account. `add --qr` shows one QR code instead: scan it with a device signed in to the same account and the PC joins the account, with nothing to approve. The QR code is a key to the PC, so it is drawn only on a terminal and cleared when it ends. It ends once the PC is in the account you signed in to, naming the device that added it, and stops by itself after 30 minutes. A device that got in with the code without being in that account is removed unless you type `keep` when asked. The QR code needs the relay online, which the Ovis account service gives a PC listed this way only once a device of the account pressed **Add**, so plain `add` is the way there. `add --approve` asks in the terminal about the device of your account that adds it instead: it shows that device's six digits, and typing them (or their last three) approves it, Enter by itself declines, and any other line (a `y`, a mistyped digit) answers nothing and is asked again. `link --code` shows a code to type and the relay QR code instead, or the QR code alone when the relay mints no code ([A PC with no screen](relay.md#a-pc-with-no-screen)). In-app updates do not replace the plugin's checkout, so `ovis add` runs the release that runs: with a checkout from before `link`, it works once **Settings → About** has installed a release that has it. Without the `ovis` command, such a checkout needs a plugin reinstall first; one from before `add` and `login` still has `link`.
 
+An install under the old id `devswha.ovis` moves to `mineru98.ovis` by itself: run `herdr plugin install Mineru98/ovis`, then restart herdr or invoke `mineru98.ovis.start`. The old server is stopped, its settings and token are copied, and the old plugin is uninstalled ([details](../INSTALL.md)).
+
 The actions start, stop and report on the server:
 
 ```bash
-herdr plugin action invoke devswha.ovis.start    # leaves a running server alone
-herdr plugin action invoke devswha.ovis.status
-herdr plugin action invoke devswha.ovis.phone    # visible phone setup pane
-herdr plugin action invoke devswha.ovis.stop
+herdr plugin action invoke mineru98.ovis.start    # leaves a running server alone
+herdr plugin action invoke mineru98.ovis.status
+herdr plugin action invoke mineru98.ovis.phone    # visible phone setup pane
+herdr plugin action invoke mineru98.ovis.stop
 ```
 
-Its PID and log live under `HERDR_PLUGIN_STATE_DIR`. For persistent settings (see [Configuration](#configuration)), add `KEY=value` lines to the `env` file (no dot) in the directory that `herdr plugin config-dir devswha.ovis` prints. A plugin checkout from 0.3.25 on also reads `.env` there, which wins where both set a key; an older one needs a plugin reinstall first, since in-app updates do not replace the checkout. The plugin's `status` prints the files it read. Protect that file if it holds a token.
+Its PID and log live under `HERDR_PLUGIN_STATE_DIR`. For persistent settings (see [Configuration](#configuration)), add `KEY=value` lines to the `env` file (no dot) in the directory that `herdr plugin config-dir mineru98.ovis` prints. A plugin checkout from 0.3.25 on also reads `.env` there, which wins where both set a key; an older one needs a plugin reinstall first, since in-app updates do not replace the checkout. The plugin's `status` prints the files it read. Protect that file if it holds a token.
 
 ### Uninstall
 
-On Windows the actions end in `-windows` (`devswha.ovis.stop-windows`). Where `install.ps1` set herdr to start at your sign-in, remove that too, only when it is the installer's (the Ovis app's **Remove** takes away its own); herdr keeps running: `$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; if ("$((Get-ItemProperty $run -Name Ovis -ErrorAction SilentlyContinue).Ovis)" -like '*\ovis\start-herdr.ps1"') { Remove-ItemProperty $run -Name Ovis }`.
+On Windows the actions end in `-windows` (`mineru98.ovis.stop-windows`). Where `install.ps1` set herdr to start at your sign-in, remove that too, only when it is the installer's (the Ovis app's **Remove** takes away its own); herdr keeps running: `$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; if ("$((Get-ItemProperty $run -Name Ovis -ErrorAction SilentlyContinue).Ovis)" -like '*\ovis\start-herdr.ps1"') { Remove-ItemProperty $run -Name Ovis }`.
 
 ```bash
-# an install from before the rename runs, or is registered, under its old id until the installer moves it
-herdr plugin action invoke devswha.ovis.stop || herdr plugin action invoke devswha.herdr-web-ui.stop
-herdr plugin uninstall devswha.ovis || herdr plugin uninstall devswha.herdr-web-ui
+# an install under an older id runs, or is registered, under it until it is moved
+herdr plugin action invoke mineru98.ovis.stop || herdr plugin action invoke devswha.ovis.stop || herdr plugin action invoke devswha.herdr-web-ui.stop
+herdr plugin uninstall mineru98.ovis || herdr plugin uninstall devswha.ovis || herdr plugin uninstall devswha.herdr-web-ui
 tailscale serve --https=<port> off    # the port the installer printed, if it served the app
 # the installer's ovis command, and only that: an ovis of your own there stays
 [ ! -L ~/.local/bin/ovis ] && [ "$(sed -n 2p ~/.local/bin/ovis 2>/dev/null)" = "# ovis launcher, written by install.sh" ] && rm -f ~/.local/bin/ovis
@@ -789,17 +791,17 @@ With several PCs, you don't need Ovis on each of them. Install it on one PC that
 2. **On each other PC, stop its own Ovis** if it has one, and keep herdr from starting it again:
 
    ```sh
-   # an install from before the rename has the old id
-   herdr plugin action invoke devswha.ovis.stop || herdr plugin action invoke devswha.herdr-web-ui.stop
-   herdr plugin disable devswha.ovis || herdr plugin disable devswha.herdr-web-ui
+   # an install not moved yet has an older id
+   herdr plugin action invoke mineru98.ovis.stop || herdr plugin action invoke devswha.ovis.stop || herdr plugin action invoke devswha.herdr-web-ui.stop
+   herdr plugin disable mineru98.ovis || herdr plugin disable devswha.ovis || herdr plugin disable devswha.herdr-web-ui
    ```
 
    On Windows:
 
    ```powershell
-   herdr plugin action invoke devswha.ovis.stop-windows
-   herdr plugin disable devswha.ovis
-   # an install from before the rename: devswha.herdr-web-ui.stop-windows, then disable devswha.herdr-web-ui
+   herdr plugin action invoke mineru98.ovis.stop-windows
+   herdr plugin disable mineru98.ovis
+   # an install under an older id (devswha.ovis, devswha.herdr-web-ui): the same two commands with that id
    ```
 
    From a checkout, stop `bun run start` instead, and whatever starts it again.
@@ -1058,7 +1060,7 @@ launcher (the herdr plugin or `bun run start`), which restarts the server. When 
 is set in the environment, it decides, and Settings says to change it there. On a server
 started directly (`bun server/index.ts`), Settings says how to switch by hand: set
 `OVIS_RUNTIME=herdr-core` and restart Ovis (for herdr's plugin, in the `.env` file in the folder
-`herdr plugin config-dir devswha.ovis` prints). The look for hc behind these facts skips the
+`herdr plugin config-dir mineru98.ovis` prints). The look for hc behind these facts skips the
 login shell, whose profile could run any command, so it never starts a core on a PC that did not
 choose herdr-core; the start on herdr-core looks there too, and so does finding hc again after an
 update moved it, each candidate asked `--version` afresh. While Ovis serves herdr-core, herdr's
@@ -1242,10 +1244,10 @@ An update is built and typechecked in a private checkout while the current serve
 After a herdr plugin reinstall, or a `git pull` and a build, in the checkout the app runs from, reloading the page cannot bring the update in: the server keeps running its old code. The page says so on its next status read, in place of the **Reload app** notice, and asks you to restart Ovis on the PC. The notice goes away once it restarts:
 
 ```sh
-herdr plugin action invoke devswha.ovis.stop    # plugin install
-herdr plugin action invoke devswha.ovis.start
-herdr plugin action invoke devswha.ovis.stop-windows    # on Windows
-herdr plugin action invoke devswha.ovis.start-windows
+herdr plugin action invoke mineru98.ovis.stop    # plugin install
+herdr plugin action invoke mineru98.ovis.start
+herdr plugin action invoke mineru98.ovis.stop-windows    # on Windows
+herdr plugin action invoke mineru98.ovis.start-windows
 ```
 
 From a checkout, stop `bun run start` and run it again.

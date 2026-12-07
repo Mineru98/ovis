@@ -840,7 +840,7 @@ describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)("ovis 
     const env = {
       PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: scratch, HC_SOCKET: socket,
       HERDR_TEST_SESSION: "row60-config", XDG_RUNTIME_DIR: join(scratch, "run"), PORT: "1",
-      HERDR_PLUGIN_CONFIG_DIR: join(config, "devswha.ovis"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
+      HERDR_PLUGIN_CONFIG_DIR: join(config, "mineru98.ovis"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
     };
     const child = Bun.spawn([process.execPath, "scripts/plugin.ts", "tui", ...args], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);

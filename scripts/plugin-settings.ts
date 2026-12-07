@@ -5,14 +5,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { mergeEnvLayers } from "../server/legacy-env.ts";
+import { PLUGIN_IDS } from "../shared/plugin-id.ts";
 
 /**
  * Read in this order, so `.env` wins: `env` is what this plugin read first, `.env` is what herdr's
  * plugin docs suggest, and a user who edits `.env` from those docs must not be overridden by an old `env`.
  */
 export const ENV_FILES = ["env", ".env"];
-export const PLUGIN_ID = "devswha.ovis";
-export const LEGACY_PLUGIN_ID = "devswha.herdr-web-ui";
 
 /** An installed launcher from before the app's first start after an upgrade has only its config directory. */
 export function desktopCommandRecord(env: Readonly<Record<string, string | undefined>>): string | undefined {
@@ -47,7 +46,7 @@ export function pluginConfigDir(env: Record<string, string | undefined>, home: s
   const pathName = process.platform === "win32" ? Object.keys(env).find((name) => name.toUpperCase() === "PATH") : "PATH";
   const herdr = Bun.which("herdr", { PATH: env[pathName ?? "PATH"] ?? "" });
   if (herdr !== null) {
-    for (const id of [PLUGIN_ID, LEGACY_PLUGIN_ID]) {
+    for (const id of PLUGIN_IDS) {
       try {
         const result = Bun.spawnSync([herdr, "plugin", "config-dir", id], {
           env, windowsHide: true, stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 3000,

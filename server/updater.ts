@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { PLUGIN_ID } from "../shared/plugin-id.ts";
 import { CHECKOUT_CHANGED_REASON, latestTag, noInstalledNotes, readUpdateChannel, tagVersion, type UpdateChannel, noUpdateNotes, unmanagedUpdateStatus, type InstalledNotes, type UpdateCommand, type UpdateNotes, type UpdateStatus } from "../shared/update.ts";
 import { compareVersions, releaseNotes, releaseSummaries, SUMMARIES_FILE } from "./release-notes.ts";
 import { releaseVersion } from "./pc-update.ts";
@@ -42,7 +43,7 @@ export function pluginBinaryOf(checkout: string | undefined, compiled: boolean):
   catch { return { checkout, version: "" }; }
 }
 /** herdr updates a plugin's compiled server, not this app */
-export const PLUGIN_BINARY_REASON = "Ovis runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.ovis), then restart Ovis.";
+export const PLUGIN_BINARY_REASON = `Ovis runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin install Mineru98/ovis), then restart Ovis with herdr plugin action invoke ${PLUGIN_ID}.stop and herdr plugin action invoke ${PLUGIN_ID}.start.`;
 /** Whether a compiled server runs from where install.sh or install.ps1 put it: `<home>/ovis/releases/<id>`, or on
  * Windows `<home>\\ovis\\bin` (its bin is the release folder itself); a herdr plugin's is under `.ovis/server` */
 export function installedBinaryAt(root: string, compiled: boolean): boolean {
@@ -229,7 +230,7 @@ export class Updater {
      * accepted when it is an ancestor of origin/main (a user's own detached checkout is not). */
     pluginCheckout?: boolean;
     /** The herdr plugin checkout whose launcher runs this compiled server, and its version: its updates come from
-     * `herdr plugin update`, so the app offers none and says so (the binary's own updates are todo 7's). */
+     * `herdr plugin install`, so the app offers none and says so (the binary's own updates are todo 7's). */
     pluginBinary?: { checkout: string; version: string };
     installedBinary?: boolean;
     afterInstall?: (release: Release) => void | Promise<void>;

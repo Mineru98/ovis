@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronRight, Monitor } from "lucide-react";
+import { PLUGIN_ID } from "../../shared/plugin-id.ts";
 
 import { STORE_PAGES } from "../lib/appShell.ts";
 import { copyText } from "../lib/clipboard.ts";
@@ -138,7 +139,7 @@ export function KeyIds({ mismatch, named }: { readonly mismatch: KeyMismatch; re
   );
 }
 
-export const PLUGIN_COMMANDS = "herdr plugin install Mineru98/ovis\nherdr plugin action invoke devswha.ovis.stop\nherdr plugin action invoke devswha.ovis.start";
+export const PLUGIN_COMMANDS = `herdr plugin install Mineru98/ovis\nherdr plugin action invoke ${PLUGIN_ID}.stop\nherdr plugin action invoke ${PLUGIN_ID}.start`;
 
 function CopyableCommand({ command }: { readonly command: string }) {
   const t = useT();

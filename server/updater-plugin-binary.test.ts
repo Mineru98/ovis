@@ -1,9 +1,10 @@
 import { afterEach, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BUNDLE_DIR, WINDOWS_BUNDLE_BASE } from "./remote-host.ts";
+import { PLUGIN_ID } from "../shared/plugin-id.ts";
 import { INSTALLED_BINARY_REASON, installedBinaryAt, PLUGIN_BINARY_REASON, pluginBinaryOf, Updater } from "./updater.ts";
 
 // A herdr plugin checkout that scripts/plugin-launch.ts runs as the release's binary: the server's root is the release
@@ -40,7 +41,10 @@ it("tells a plugin's compiled server to update through herdr, and offers no in-a
   expect(updater.status.managed).toBe(false);
   expect(updater.status.current_version).toBe("0.5.4");
   expect(updater.status.blocked_reason).toBe(PLUGIN_BINARY_REASON);
-  expect(PLUGIN_BINARY_REASON).toContain("herdr plugin update");
+  expect(PLUGIN_BINARY_REASON).toContain("herdr plugin install Mineru98/ovis");
+  expect(PLUGIN_BINARY_REASON).toContain(`herdr plugin action invoke ${PLUGIN_ID}.stop and herdr plugin action invoke ${PLUGIN_ID}.start`);
+  // the app translates the reason by its exact words (src/components/UpdateControls.tsx)
+  expect(readFileSync(join(import.meta.dir, "..", "src", "components", "UpdateControls.tsx"), "utf8")).toContain(`t(${JSON.stringify(PLUGIN_BINARY_REASON)})`);
   expect(updater.status.blocked_reason).not.toContain("main");
 });
 

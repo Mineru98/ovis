@@ -46,7 +46,9 @@ import { activePluginScript, releaseCheckout } from "./plugin-runtime.ts";
 import { isBareTui, runBareTui, runTui } from "./plugin-tui.ts";
 import { parseCommand, shortAccount, unknownCommand, type CliContext } from "./plugin-cli.ts";
 import { discardTyped } from "./libc.ts";
-import { desktopCommandRecord, ENV_FILES, LEGACY_PLUGIN_ID, ownDir, PLUGIN_ID, pluginConfigDir, readEnvFile } from "./plugin-settings.ts";
+import { desktopCommandRecord, ENV_FILES, ownDir, pluginConfigDir, readEnvFile } from "./plugin-settings.ts";
+import { moveOldPlugins } from "./plugin-move.ts";
+import { LEGACY_PLUGIN_IDS, PLUGIN_ID, PLUGIN_IDS } from "../shared/plugin-id.ts";
 import { accountServiceOrigin } from "../server/static.ts";
 import { herdrStateDir } from "./plugin-state.ts";
 import { HTTPS_PORT_VARIABLE, HTTPS_PORTS, httpsPorts, parseTailscale, parseTailscaleIp, parseTailscaleOwner, readTailscale, tailscaleBinary } from "../server/tailscale.ts";
@@ -93,7 +95,7 @@ if (process.env["OVIS_DESKTOP_COMMAND"] === "1" && early.kind !== "help" && earl
 const ROOT = resolve(process.env["HERDR_PLUGIN_ROOT"] ?? SERVER_ROOT);
 const DEFAULT_STATE_DIR = ownDir(join(homedir(), ".local", "state"));
 const HERDR_PLUGIN_STATE = join(herdrStateDir(process.env, platform(), homedir()), "plugins");
-const MANAGED_STATE_DIR = [PLUGIN_ID, LEGACY_PLUGIN_ID].map((id) => join(HERDR_PLUGIN_STATE, id)).find((dir) => existsSync(dir)) ?? join(HERDR_PLUGIN_STATE, PLUGIN_ID);
+const MANAGED_STATE_DIR = PLUGIN_IDS.map((id) => join(HERDR_PLUGIN_STATE, id)).find((dir) => existsSync(dir)) ?? join(HERDR_PLUGIN_STATE, PLUGIN_ID);
 // run by hand, without herdr's HERDR_PLUGIN_STATE_DIR: a server started from a checkout keeps its
 // own dir while it runs; otherwise the dir herdr gives the plugin, where its startup hook wrote
 const REQUESTED_STATE_DIR = process.env["HERDR_PLUGIN_STATE_DIR"]
@@ -132,21 +134,26 @@ const PHONE_AGAIN = platform() === "win32"
   : "curl -fsSL https://ovis.sh/install.sh | sh";
 
 /**
- * herdr keeps a plugin's config dir by its id (`plugins/config/<id>`), so the settings and token
- * an install wrote under the old id are copied to the new id's dir the first time it has none.
- * The old dir stays: the plugin under the old id, still installed until the installer removes
- * it, reads it too.
+ * herdr keeps a plugin's config dir by its id (`plugins/config/<id>`), so the settings and token an install wrote under
+ * an old id are copied to this id's dir, from the newest old id that has any. A file this id has of its own is never
+ * overwritten, and files that are still exact copies are a copy cut off, which this finishes. The old dirs stay: a
+ * plugin under an old id, still installed until it is moved, reads its own.
  */
 function adoptLegacyConfig(dir: string): void {
-  if (basename(dir) !== PLUGIN_ID || ENV_FILES.some((name) => existsSync(join(dir, name)))) return;
-  const legacy = join(dirname(dir), LEGACY_PLUGIN_ID);
+  if (basename(dir) !== PLUGIN_ID) return;
+  const present = ENV_FILES.filter((name) => existsSync(join(dir, name)));
+  const legacy = LEGACY_PLUGIN_IDS.map((id) => join(dirname(dir), id)).find((old) => ENV_FILES.some((name) => existsSync(join(old, name)))
+    && present.every((name) => existsSync(join(old, name)) && readFileSync(join(old, name)).equals(readFileSync(join(dir, name)))));
+  if (legacy === undefined) return;
   for (const name of ENV_FILES) {
     const from = join(legacy, name);
-    if (!existsSync(from)) continue;
+    if (present.includes(name) || !existsSync(from)) continue;
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    copyFileSync(from, join(dir, name));
+    const partial = join(dir, `${name}.tmp`);
+    copyFileSync(from, partial);
     // the token is in there: keep the old file's owner-only mode
-    chmodSync(join(dir, name), statSync(from).mode & 0o777);
+    chmodSync(partial, statSync(from).mode & 0o777);
+    renameSync(partial, join(dir, name));
   }
 }
 
@@ -455,14 +462,13 @@ function startedAfter(birth: string, time: number): boolean {
 }
 
 /**
- * herdr keeps a plugin's state dir by its id too. A server started under the old id keeps its pid
- * in the old id's dir until it stops (the installer stops it before moving the install to the new
- * id; `herdr plugin update` never moves the id), so `stop` and `status` read that dir while it runs.
+ * herdr keeps a plugin's state dir by its id too. A server started under an old id keeps its pid in
+ * that id's dir until it stops (the move to this id stops it first, scripts/plugin-move.ts), so `stop`
+ * and `status` read that dir while it runs.
  */
 function runningStateDir(dir: string): string {
   if (basename(dir) !== PLUGIN_ID || pidIn(join(dir, "server.pid")) !== null) return dir;
-  const legacy = join(dirname(dir), LEGACY_PLUGIN_ID);
-  return pidIn(join(legacy, "server.pid")) !== null ? legacy : dir;
+  return LEGACY_PLUGIN_IDS.map((id) => join(dirname(dir), id)).find((legacy) => pidIn(join(legacy, "server.pid")) !== null) ?? dir;
 }
 
 function pidIn(file: string): number | null {
@@ -594,8 +600,28 @@ async function settlePort(): Promise<"ready" | "running" | "failed"> {
   return "ready";
 }
 
+/**
+ * Only herdr's start of this id (its startup hook, or the Start action) moves an old install: never a hand-run command.
+ * Before the health check, which an old server on the port would answer. In a turn, so two starts do not both move it.
+ */
+async function moveFromOldIds(): Promise<void> {
+  if (process.env["HERDR_PLUGIN_ID"] !== PLUGIN_ID || platform() === "win32") return;
+  mkdirSync(REQUESTED_STATE_DIR, { recursive: true });
+  const turn = await takeTurn();
+  if (typeof turn === "string") {
+    process.stderr.write(`Ovis: could not move an install under an old plugin id: ${turn}\n`);
+    return;
+  }
+  try {
+    moveOldPlugins({ env: { ...process.env, PATH: toolPath() }, stateDir: REQUESTED_STATE_DIR, configDir: CONFIG_DIR });
+  } finally {
+    turn.release();
+  }
+}
+
 async function start(): Promise<number> {
   warnShadowed();
+  await moveFromOldIds();
   if (await health()) {
     process.stdout.write(`Ovis already running at ${origin}\n`);
     return 0;

@@ -651,6 +651,78 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(snapshot(ovis)).toEqual(before);
   });
 
+  /**
+   * install_plugin_binary with a herdr that reads a linked entry's id from the manifest in its folder, as herdr 0.9.3
+   * does: the old and the new id are linked from the same folder.
+   */
+  function linkedPlugin(version: string, { stopFails = false } = {}) {
+    const machine = pc();
+    release(machine.releases, version, machine.key.privateKeyPem);
+    const registry = join(machine.home, "registry");
+    const calls = join(machine.home, "calls");
+    const plugin = join(machine.ovis, "plugin");
+    const config = join(machine.home, "herdr-config");
+    mkdirSync(plugin, { recursive: true });
+    writeFileSync(join(plugin, "herdr-plugin.toml"), 'id = "devswha.ovis"\n');
+    writeFileSync(registry, `devswha.ovis ${plugin}\n`);
+    mkdirSync(join(config, "devswha.ovis"), { recursive: true });
+    writeFileSync(join(config, "devswha.ovis", "env"), "OVIS_TOKEN=kept-secret\n", { mode: 0o600 });
+    machine.standIn("herdr", `case "$1 $2" in
+  "plugin list") while read -r key root; do echo "- $(sed -n '1s/^id = "\\(.*\\)"$/\\1/p' "$root/herdr-plugin.toml") (Ovis) enabled"; done < "${registry}" ;;
+  "plugin config-dir") echo "${config}/$3" ;;
+  "plugin link") echo "$(sed -n '1s/^id = "\\(.*\\)"$/\\1/p' "$3/herdr-plugin.toml") $3" >> "${registry}" ;;
+  "plugin uninstall") echo "uninstall $3" >> "${calls}"; grep -v "^$3 " "${registry}" > "${registry}.new" || true; mv "${registry}.new" "${registry}" ;;
+  "plugin action") echo "invoke $4" >> "${calls}" ;;
+  *) echo "unexpected herdr $*" >&2; exit 1 ;;
+esac`);
+    const call = `binary=1; version=${version}; new_install=0
+ovis_cli() { case "$1" in status) echo "running http://127.0.0.1:1" ;; stop) echo "stop \${HERDR_PLUGIN_STATE_DIR##*/}" >> "${calls}"; ${stopFails ? "return 1" : "return 0"} ;; esac; }
+herdr_running() { return 0; }
+unit_not_wanted() { :; }
+install_plugin_binary`;
+    return {
+      install: () => machine.run(call),
+      registered: () => readFileSync(registry, "utf8").trim().split("\n").map((line) => line.split(" ")[0]),
+      manifestId: () => /^id = "(.*)"$/m.exec(readFileSync(join(plugin, "herdr-plugin.toml"), "utf8"))?.[1],
+      calls: () => readFileSync(calls, "utf8").trim().split("\n"),
+      token: () => existsSync(join(config, "mineru98.ovis", "env")) ? readFileSync(join(config, "mineru98.ovis", "env"), "utf8") : null,
+    };
+  }
+
+  it("moves a linked devswha.ovis binary to mineru98.ovis once: stopped, settings copied, its entry removed", () => {
+    const plugin = linkedPlugin("0.5.15");
+    const first = plugin.install();
+    expect(first.code, first.out).toBe(0);
+    expect(plugin.registered()).toEqual(["mineru98.ovis"]);
+    expect(plugin.manifestId()).toBe("mineru98.ovis");
+    expect(plugin.token()).toBe("OVIS_TOKEN=kept-secret\n");
+    expect(plugin.calls().slice(0, 2)).toEqual(["stop devswha.ovis", "uninstall devswha.ovis"]);
+    expect(plugin.calls().at(-1)).toBe("invoke mineru98.ovis.start");
+    const again = plugin.install();
+    expect(again.code, again.out).toBe(0);
+    expect(plugin.registered()).toEqual(["mineru98.ovis"]);
+    expect(plugin.calls().filter((line) => line.startsWith("uninstall"))).toEqual(["uninstall devswha.ovis"]);
+  });
+
+  it("leaves a linked devswha.ovis binary as it is when its server will not stop", () => {
+    const plugin = linkedPlugin("0.5.15", { stopFails: true });
+    const result = plugin.install();
+    expect(result.code).not.toBe(0);
+    expect(result.out).toContain("could not stop the server of the old id devswha.ovis");
+    expect(plugin.registered()).toEqual(["devswha.ovis"]);
+    expect(plugin.manifestId()).toBe("devswha.ovis");
+    expect(plugin.token()).toBeNull();
+  });
+
+  it("keeps devswha.ovis for v0.5.14, whose server knows no other id", () => {
+    const plugin = linkedPlugin("0.5.14");
+    const result = plugin.install();
+    expect(result.code, result.out).toBe(0);
+    expect(plugin.registered()).toEqual(["devswha.ovis"]);
+    expect(plugin.manifestId()).toBe("devswha.ovis");
+    expect(plugin.calls().filter((line) => line.startsWith("uninstall"))).toEqual([]);
+  });
+
   it("replaces nothing that is not its own: a bin folder someone made stays", () => {
     const { releases, key, run, ovis } = pc();
     release(releases, "1.2.3", key.privateKeyPem);

@@ -252,28 +252,30 @@ and `scripts/plugin.ts` run by Bun) when `OVIS_FROM_SOURCE=1` is set (a develope
   branch, or a tag without the binary), it stops before installing anything and says how to remove the binary first;
   when the latest release cannot be checked, it leaves the installed Ovis as it is.
 
-- Success: the command exits 0 and `herdr plugin list` shows `devswha.ovis`.
+- Success: the command exits 0 and `herdr plugin list` shows `mineru98.ovis`.
 - The first build step is a check that prints, in one line, what is missing (`bun`, or a version
   too old) and how to fix it. `bun` not found means herdr runs build commands
   with **its own** environment: make sure it is on the `PATH` of the shell that started herdr
   (Bun installs to `~/.bun/bin`), ask the user to restart herdr from that shell, then retry.
 - On Windows, the plugin launcher reads the current user PATH and Bun's user-local directory,
   so installing Bun while herdr is running does not require restarting herdr.
-- "installing over a locally linked plugin is refused": run `herdr plugin unlink devswha.ovis`
+- "installing over a locally linked plugin is refused": run `herdr plugin unlink mineru98.ovis`
   first.
-- Installed before the rename, the plugin is `devswha.herdr-web-ui`. The one-line installer moves
-  it: it stops that plugin's server, installs `devswha.ovis`, copies the `env` and `.env` files
-  from `herdr plugin config-dir devswha.herdr-web-ui` to the new id's config dir (unless that one
-  has its own), then uninstalls the old id. By hand, do the same in that order.
+- An install under `devswha.ovis` (up to v0.5.14) or `devswha.herdr-web-ui` moves by itself. After
+  `herdr plugin install Mineru98/ovis`, the next start of `mineru98.ovis` (herdr starting, or the
+  command below) stops the old plugin's server, copies its `env` and `.env` files to the new id's
+  config dir (never over files of its own), and uninstalls the old id. The one-line installer does
+  the same. If the old server does not stop, the old plugin stays and `herdr plugin log list` says
+  what to run. Windows does not move by itself.
 
 Start it now. Otherwise it starts the next time herdr starts:
 
 ```bash
-herdr plugin action invoke devswha.ovis.start
+herdr plugin action invoke mineru98.ovis.start
 ```
 
-On Windows, the start and stop action IDs are `devswha.ovis.start-windows` and
-`devswha.ovis.stop-windows`. The menu titles are the same on every platform.
+On Windows, the start and stop action IDs are `mineru98.ovis.start-windows` and
+`mineru98.ovis.stop-windows`. The menu titles are the same on every platform.
 
 The command only queues the action and prints herdr's JSON acknowledgement; the action's own output
 (`Ovis listening at http://127.0.0.1:7317`, and possibly `no token set: ...`, expected for a
@@ -282,7 +284,7 @@ local-only install) goes to the plugin log (`herdr plugin log list`). Check it w
 Plugin settings do **not** come from the user's shell. They go in an `env` file (no dot):
 
 ```bash
-CONFIG_DIR="$(herdr plugin config-dir devswha.ovis)"
+CONFIG_DIR="$(herdr plugin config-dir mineru98.ovis)"
 echo "$CONFIG_DIR/env"
 ```
 
@@ -293,15 +295,15 @@ relying on `.env`. The plugin path comes from `herdr plugin list`, since herdr 0
 checkouts. Run:
 
 ```bash
-root=$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "devswha.ovis")?.plugin_root ?? "")')
+root=$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "mineru98.ovis")?.plugin_root ?? "")')
 bun "$root/scripts/plugin.ts" status
 ```
 
 This prints the files it read. After editing, restart the plugin:
 
 ```bash
-herdr plugin action invoke devswha.ovis.stop
-herdr plugin action invoke devswha.ovis.start
+herdr plugin action invoke mineru98.ovis.stop
+herdr plugin action invoke mineru98.ovis.start
 ```
 
 ## 3B. Install from source
@@ -384,7 +386,7 @@ code, or the exact command still to run. Who gets in:
   then run:
 
   ```bash
-  root=$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "devswha.ovis")?.plugin_root ?? "")')
+  root=$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "mineru98.ovis")?.plugin_root ?? "")')
   bun "$root/scripts/plugin.ts" pair
   ```
 
@@ -394,7 +396,7 @@ code, or the exact command still to run. Who gets in:
   without printing it. For the plugin:
 
    ```bash
-   CONFIG_ENV="$(herdr plugin config-dir devswha.ovis)/env"
+   CONFIG_ENV="$(herdr plugin config-dir mineru98.ovis)/env"
    touch "$CONFIG_ENV" && chmod 600 "$CONFIG_ENV"
    printf 'OVIS_TOKEN=%s\n' "$(openssl rand -hex 32)" >> "$CONFIG_ENV"
    ```
@@ -436,9 +438,9 @@ The old `HERDR_WEB_*` names still work. The [user guide](docs/guide.md#configura
 ## Uninstall
 
 ```bash
-# an install from before the rename runs, or is registered, under its old id until the installer moves it
-herdr plugin action invoke devswha.ovis.stop || herdr plugin action invoke devswha.herdr-web-ui.stop
-herdr plugin uninstall devswha.ovis || herdr plugin uninstall devswha.herdr-web-ui
+# an install under an older id runs, or is registered, under it until it is moved
+herdr plugin action invoke mineru98.ovis.stop || herdr plugin action invoke devswha.ovis.stop || herdr plugin action invoke devswha.herdr-web-ui.stop
+herdr plugin uninstall mineru98.ovis || herdr plugin uninstall devswha.ovis || herdr plugin uninstall devswha.herdr-web-ui
 ```
 
 Where the one-line installer started herdr, also remove its service, without stopping herdr (it may
@@ -463,7 +465,7 @@ launchctl bootout gui/$(id -u)/sh.ovis.server; rm ~/Library/LaunchAgents/sh.ovis
 rm -rf ~/.local/share/ovis/app
 ```
 
-On Windows the actions are `devswha.ovis.stop-windows` and the uninstall the same. Where the
+On Windows the actions are `mineru98.ovis.stop-windows` and the uninstall the same. Where the
 installer set herdr to start at sign-in, remove that too, and only that (the Ovis app's **Remove**
 removes its own); herdr keeps running:
 
@@ -476,7 +478,7 @@ Remove-Item "$env:LOCALAPPDATA\ovis\start-herdr.ps1" -ErrorAction SilentlyContin
 On herdr-core (no herdr), stop Ovis with its own settings and state, and remove its sign-in start (only
 the installer's) and its files; `~\.config\ovis` stays (on an install from before the rename, where only
 `~\.config\herdr-web-ui` exists, use the `herdr-web-ui` folders below). Where `herdr plugin list` still shows
-`devswha.ovis`, the plugin shares `%LOCALAPPDATA%\ovis`: remove only `start-ovis.ps1` and `runtime`
+`mineru98.ovis`, the plugin shares `%LOCALAPPDATA%\ovis`: remove only `start-ovis.ps1` and `runtime`
 there, not the folder.
 
 ```powershell

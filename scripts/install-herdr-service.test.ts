@@ -332,11 +332,11 @@ WantedBy=default.target
 describe.skipIf(process.platform === "win32")("stop_plugin_server", () => {
   it("stops Ovis by the state dir herdr gives the plugin, and leaves the installer's environment as it was", () => {
     const { env } = pc({ id });
-    const call = `PLUGIN=devswha.ovis; ovis_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}"; }; stop_plugin_server; stop_plugin_server >/dev/null; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
+    const call = `PLUGIN=mineru98.ovis; ovis_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}"; }; stop_plugin_server; stop_plugin_server >/dev/null; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
     expect(sh(call, env).out).toBe("after=none\n");
-    const shown = `PLUGIN=devswha.ovis; ovis_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}" >&3; }; stop_plugin_server 3>&1; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
-    expect(sh(shown, env).out).toBe(`stop dir=${env["HOME"]}/.local/state/herdr/plugins/devswha.ovis\nafter=none\n`);
-    expect(sh(shown, { ...env, XDG_STATE_HOME: "/srv/state" }).out).toBe("stop dir=/srv/state/herdr/plugins/devswha.ovis\nafter=none\n");
+    const shown = `PLUGIN=mineru98.ovis; ovis_cli() { echo "$* dir=\${HERDR_PLUGIN_STATE_DIR:-none}" >&3; }; stop_plugin_server 3>&1; echo "after=\${HERDR_PLUGIN_STATE_DIR:-none}"`;
+    expect(sh(shown, env).out).toBe(`stop dir=${env["HOME"]}/.local/state/herdr/plugins/mineru98.ovis\nafter=none\n`);
+    expect(sh(shown, { ...env, XDG_STATE_HOME: "/srv/state" }).out).toBe("stop dir=/srv/state/herdr/plugins/mineru98.ovis\nafter=none\n");
   });
 });
 

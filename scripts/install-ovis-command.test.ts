@@ -131,7 +131,7 @@ class Pc {
   }
 
   /** `joins`: the release has `ovis join` (scripts/plugin-join.ts, the file install.sh knows it by) */
-  plugin(name: string, knows: "add" | "link" | "neither" = "add", id = "devswha.ovis", reader: "new" | "old" | "before-account" = "new", joins = knows !== "neither"): string {
+  plugin(name: string, knows: "add" | "link" | "neither" = "add", id = "mineru98.ovis", reader: "new" | "old" | "before-account" = "new", joins = knows !== "neither"): string {
     const root = join(this.scratch, name);
     mkdirSync(join(root, "scripts"), { recursive: true });
     writeFileSync(join(root, "scripts", "plugin.ts"), pluginScript(knows));
@@ -175,7 +175,7 @@ class Pc {
   updated(name: string, knows: "add" | "link" | "neither"): string {
     return this.release(this.checkout(name), knows);
   }
-  settings(name: "env" | ".env", text: string, id = "devswha.ovis"): this {
+  settings(name: "env" | ".env", text: string, id = "mineru98.ovis"): this {
     mkdirSync(join(this.scratch, "herdr-config", id), { recursive: true });
     writeFileSync(join(this.scratch, "herdr-config", id, name), text);
     return this;
@@ -287,10 +287,12 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     expect(JSON.parse(pc.ovis([]).out)).toMatchObject({ root: join(moved, "scripts"), command: "status", rest: [] });
   });
 
-  it("finds a plugin still installed under the id before the rename", () => {
-    const pc = new Pc().written();
-    const root = pc.plugin("legacy-plugin", "add", "devswha.herdr-web-ui");
-    expect(JSON.parse(pc.ovis(["status"]).out)).toMatchObject({ root: join(root, "scripts") });
+  it("finds a plugin still installed under an older id", () => {
+    for (const id of ["devswha.ovis", "devswha.herdr-web-ui"]) {
+      const pc = new Pc().written();
+      const root = pc.plugin("legacy-plugin", "add", id);
+      expect(JSON.parse(pc.ovis(["status"]).out), id).toMatchObject({ root: join(root, "scripts") });
+    }
   });
 
   it("runs Ovis on herdr-core from its checkout, with the dirs its service gives it", () => {
@@ -881,7 +883,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
 
   it.concurrent("with --account, does not start the add of a release that would not check that account, and exits non-zero", async () => {
     const pc = new Pc().flag("running");
-    pc.plugin("plugin", "add", "devswha.ovis", "before-account");
+    pc.plugin("plugin", "add", "mineru98.ovis", "before-account");
     const { out, exitCode } = await pc.unattended(["--add", "--account", ACCOUNT]);
     expect(exitCode, out).toBe(1);
     expect(pc.addCalls()).toEqual([]);
@@ -992,7 +994,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
     // line typed ahead from an answer, a "y" and Enter typed during its sign-in would approve the first device that asks
     it.concurrent("does not run the add step of a release whose reader takes a line typed ahead (v0.5.2), and says to update first", async () => {
       const pc = new Pc().flag("running").flag("add-reads");
-      pc.plugin("plugin", "link", "devswha.ovis", "old");
+      pc.plugin("plugin", "link", "mineru98.ovis", "old");
       const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "Ovis", text: "y\n" });
       expect(exitCode, out).toBe(0);
       expect(pc.addCalls()).toEqual([]);
@@ -1000,7 +1002,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
       expect(out).toContain(`Ovis: ${OLD_READER_LINE}${pc.launcher} add`);
       expect(out).not.toContain(HINT_LINE);
       const next = new Pc().flag("running");
-      next.plugin("plugin", "link", "devswha.ovis", "new");
+      next.plugin("plugin", "link", "mineru98.ovis", "new");
       const ran = await next.atTerminal("--add");
       expect(ran.exitCode, ran.out).toBe(0);
       expect(next.addCalls()).toEqual([{ command: "link", rest: [], terminal: true }]);
@@ -1198,7 +1200,7 @@ describe.skipIf(platform() === "win32")("install.sh --join", () => {
 
   it.concurrent("does not start ovis join on a release without it, nor where the app did not come up, and exits non-zero", async () => {
     const old = new Pc().flag("running");
-    old.plugin("plugin", "add", "devswha.ovis", "new", false);
+    old.plugin("plugin", "add", "mineru98.ovis", "new", false);
     const file = inviteFile(old);
     const before = await old.unattended(["--join-file", file, "--account", ACCOUNT]);
     expect(before.exitCode, before.out).toBe(1);
