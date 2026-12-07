@@ -83,6 +83,7 @@ export async function checkTelemetrySettings(browser: Browser): Promise<void> {
         return new Response(null, { status: 204 });
       }) as typeof fetch,
       now: () => fixtureNow,
+      url: "https://telemetry.test/v1/events", activeUrl: "https://telemetry.test/v1/active", countsUrl: "https://telemetry.test/v1/counts",
       noticeGraceMs: SEND_GRACE_MS,
     });
     server = createServer({

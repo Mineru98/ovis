@@ -10,8 +10,11 @@ import type { Transport } from "../../shared/relay-e2ee.ts";
 import { MuxEngine } from "../../shared/relay-mux-engine.ts";
 import type { HttpRequest, MuxClock, SessionFrame } from "../../shared/relay-mux-engine.ts";
 import { decodeFrame, FrameType } from "../../shared/relay-mux.ts";
+import { GLOBAL_RELAY } from "../../shared/relay-regions.ts";
 import type { MuxFrame, SessionError } from "../../shared/relay-mux.ts";
+import { passAccountService } from "../account/mailbox.ts";
 import { createServer } from "../index.ts";
+import { RelayService } from "./service.ts";
 import { RelaySession, relayClock } from "./session.ts";
 import type { RelaySessionOptions } from "./session.ts";
 
@@ -121,7 +124,9 @@ class DuplexTransport implements Transport {
 
 export function relayFixture(serveOnly = false, options: NonNullable<Parameters<typeof createServer>[0]> = {}) {
   const stateDir = options.stateDir ?? mkdtempSync(join(tmpdir(), "ovis-relay-session-"));
-  const app = createServer({ port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, sidecar: false, tailscaleServeOnly: serveOnly, ...options, stateDir });
+  // a relay is named: with none, a RelayService opens no link (and the tests here never reach the network)
+  const relay = options.relay ?? new RelayService({ stateDir, relay: GLOBAL_RELAY, regionalRelays: [], accountService: passAccountService(options.accountService?.url), ...(options.accountService?.fetch ? { accountFetch: options.accountService.fetch } : {}) });
+  const app = createServer({ port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, sidecar: false, tailscaleServeOnly: serveOnly, ...options, relay, stateDir });
   const closes: (() => void)[] = [];
   return {
     stateDir, app, closes,

@@ -1,8 +1,8 @@
 /**
  * How long a phone takes to open a PC through the relay: the phone's own code (src/lib/relay/channel.ts) in
  * Bun, against a PC (`createServer` + RelayService) in a child process with its own mkdtemp state dir and HOME,
- * port 0, and HERDR_SOCKET at a path that does not exist (no herdr is touched). The relay is the real one
- * (wss://relay.ovis.sh) unless --relay names another.
+ * port 0, and HERDR_SOCKET at a path that does not exist (no herdr is touched). The relay is the one --relay
+ * names, or this tree's own with --emulate; no hosted relay is built in.
  *
  *   bun scripts/relay-open-bench.ts --arms A,B,B,A --rounds 8 [--a-dir <tree with the A files>] [--files a,b] [--relay wss://...]
  *
@@ -51,6 +51,7 @@ async function bench(): Promise<void> {
   const RELAY = option("relay", "");
   const OUT = option("out", "");
   const EMULATE = Number(option("emulate", "0"));
+  if (!RELAY && !(EMULATE > 0)) throw new Error("Name a relay with --relay wss://..., or use --emulate <rtt ms> for this tree's own.");
   const root = join(import.meta.dir, "..");
   let localWs = "";
   if (EMULATE > 0) {
@@ -185,7 +186,7 @@ async function bench(): Promise<void> {
     summary[arm] = { n: mine.length };
     for (const key of ["open", "assigned", "pc", "admitted", "first"] as const) summary[arm]![key] = median(mine.map((sample) => sample[key]));
   }
-  const result = { at: new Date().toISOString(), relay: EMULATE ? `local Bun relay, emulated RTT ${EMULATE} ms per leg` : RELAY || "wss://relay.ovis.sh", arms: ARMS, rounds: ROUNDS, files: FILES, load: loadavg(), summary, samples };
+  const result = { at: new Date().toISOString(), relay: EMULATE ? `local Bun relay, emulated RTT ${EMULATE} ms per leg` : RELAY, arms: ARMS, rounds: ROUNDS, files: FILES, load: loadavg(), summary, samples };
   console.log(`BENCH-RESULT ${JSON.stringify({ ...result, samples: undefined })}`);
   if (OUT) writeFileSync(OUT, JSON.stringify(result, null, 2));
   // the emulated relay and its proxy would keep this process alive

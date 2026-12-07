@@ -47,7 +47,7 @@ import { isBareTui, runBareTui, runTui } from "./plugin-tui.ts";
 import { parseCommand, shortAccount, unknownCommand, type CliContext } from "./plugin-cli.ts";
 import { discardTyped } from "./libc.ts";
 import { desktopCommandRecord, ENV_FILES, LEGACY_PLUGIN_ID, ownDir, PLUGIN_ID, pluginConfigDir, readEnvFile } from "./plugin-settings.ts";
-import { accountServiceOrigin, DEFAULT_ACCOUNT_SERVICE } from "../server/static.ts";
+import { accountServiceOrigin } from "../server/static.ts";
 import { herdrStateDir } from "./plugin-state.ts";
 import { HTTPS_PORT_VARIABLE, HTTPS_PORTS, httpsPorts, parseTailscale, parseTailscaleIp, parseTailscaleOwner, readTailscale, tailscaleBinary } from "../server/tailscale.ts";
 import { descendantProcesses, terminateWindowsTree, windowsArgv, windowsProcessTable } from "../server/windows-processes.ts";
@@ -1333,7 +1333,7 @@ async function linkCommand(args: readonly string[]): Promise<number> {
   return linkPc(args, {
     ...(openBrowser === null ? {} : { openBrowser }),
     ...ownerCalls(), headers, signal,
-    accountService: accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE),
+    accountService: accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"]),
     ...linkSettings(env),
     out: (text) => process.stdout.write(text),
     lines: console[Symbol.asyncIterator](),
@@ -1360,7 +1360,7 @@ async function joinCommand(args: readonly string[]): Promise<number> {
   const json = args.includes("--json");
   return joinPc(args, {
     ...ownerCalls(), headers, signal, running,
-    accountService: accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE),
+    accountService: accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"]),
     ...linkSettings(env),
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
@@ -1653,7 +1653,7 @@ async function logout(): Promise<number> {
  * it again. False where it did not happen: a service from before that route, the service off or away.
  */
 async function leaveListing(account: string): Promise<boolean> {
-  const service = accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE);
+  const service = accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"]);
   if (service === null) return false;
   try {
     const headers: Record<string, string> = { "content-type": "application/json", "x-herdr-machine": "1", "x-herdr-update": "1", origin: serverOrigin() };
