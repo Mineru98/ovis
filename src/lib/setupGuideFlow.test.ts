@@ -323,6 +323,7 @@ describe("phoneWay", () => {
 
   it("keeps the other ways where the relay cannot lead: an older server, the hosted shell, a block, a read-only browser", () => {
     expect(phoneWay(relay("unsupported"), false, auth("local"))).toBe("other");
+    expect(phoneWay({ unsupported: false, status: { blocked: null, named: false } }, false, auth("local"))).toBe("other");
     expect(phoneWay(relay(null), true, auth("relay"))).toBe("other");
     expect(phoneWay(relay("serve_only"), false, auth("local"))).toBe("other");
     expect(phoneWay(relay("identity_unreadable"), false, auth("local"))).toBe("other");

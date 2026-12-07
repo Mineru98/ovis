@@ -5,7 +5,6 @@ import { STORE_PAGES } from "../lib/appShell.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";
 import { ExternalLink } from "../lib/externalLink.ts";
-import { useSettings } from "../lib/settings.ts";
 import type { KeyMismatch } from "../lib/relay/shellState.ts";
 import { serverScopePath } from "../lib/shellMode.ts";
 import { describeUpdate } from "../lib/updateProgress.ts";
@@ -139,8 +138,7 @@ export function KeyIds({ mismatch, named }: { readonly mismatch: KeyMismatch; re
   );
 }
 
-export const INSTALLER_COMMAND = "curl -fsSL https://ovis.sh/install.sh | sh";
-export const PLUGIN_COMMANDS = "herdr plugin install devswha/ovis\nherdr plugin action invoke devswha.ovis.stop\nherdr plugin action invoke devswha.ovis.start";
+export const PLUGIN_COMMANDS = "herdr plugin install Mineru98/ovis\nherdr plugin action invoke devswha.ovis.stop\nherdr plugin action invoke devswha.ovis.start";
 
 function CopyableCommand({ command }: { readonly command: string }) {
   const t = useT();
@@ -165,15 +163,6 @@ export interface RelayShellCardContentProps {
   readonly props: RelayShellProps;
   /** a saved PC's failure: the button that opens it by another way the phone app saved it by */
   readonly other?: ReactNode;
-}
-
-/** What continuing agrees to: Ovis's privacy policy (ovis.sh/privacy, in English and Korean), linked. */
-function AgreementLine() {
-  const t = useT();
-  const { resolvedLanguage } = useSettings();
-  const privacy = resolvedLanguage === "ko" ? "https://ovis.sh/ko/privacy/" : "https://ovis.sh/privacy/";
-  const [before = "", after = ""] = t("By continuing, you agree to the {privacy}.").split("{privacy}");
-  return <p className="relay-shell-agreement">{before}<ExternalLink kind="ovis" href={privacy}>{t("Privacy Policy")}</ExternalLink>{after}</p>;
 }
 
 /**
@@ -326,7 +315,6 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
           <AccountSignIn nameOnly onSignIn={onSignIn} error={pairSignIn?.kind === "signed-out" ? pairSignIn.error : null} busy={pairSignIn?.kind === "signing-in"}
             busyProvider={pairSignIn?.kind === "signing-in" ? (pairSignIn.provider ?? null) : null} failedProvider={pairSignIn?.kind === "signed-out" ? (pairSignIn.provider ?? null) : null}
             {...(accountProviders ? { providers: accountProviders } : {})} />
-          <AgreementLine />
           {failure.detail !== null && <p className="relay-shell-detail"><code>{failure.detail}</code></p>}
           {back && <div className="relay-shell-actions relay-shell-quiet">{back}</div>}
         </div>
@@ -351,7 +339,7 @@ export function RelayShellCardContent({ props, other = null }: RelayShellCardCon
           <p className="relay-shell-copy">{t("{name} runs Ovis {version}; this app needs {min} or newer.", { name: pc, version: state.serverVersion, min: state.minVersion })}</p>
           {state.update.phase === "reading" && <div className="relay-shell-wait"><div className="boot-spinner" aria-hidden="true" /><p className="relay-shell-detail">{t("Checking {name}…", { name: pc })}</p></div>}
           {state.update.phase === "offer" && <><p className="relay-shell-copy relay-shell-more">{t("Update it from here: the PC installs the latest release and restarts Ovis, then this app reconnects.")}</p><div className="relay-shell-actions"><button type="button" className="btn btn-primary" onClick={onUpdate}>{t("Update now")}</button>{back}</div></>}
-          {state.update.phase === "manual" && <><p className="relay-shell-copy relay-shell-more">{t("Its Ovis does not update itself. On the PC, run the installer:")}</p><CopyableCommand command={INSTALLER_COMMAND} /><p className="relay-shell-copy relay-shell-more">{t("Or, for the herdr plugin, reinstall it and restart Ovis:")}</p><CopyableCommand command={PLUGIN_COMMANDS} /><div className="relay-shell-actions">{retry}{back}</div></>}
+          {state.update.phase === "manual" && <><p className="relay-shell-copy relay-shell-more">{t("Its Ovis does not update itself. On the PC, run the installer again.")}</p><p className="relay-shell-copy relay-shell-more">{t("Or, for the herdr plugin, reinstall it and restart Ovis:")}</p><CopyableCommand command={PLUGIN_COMMANDS} /><div className="relay-shell-actions">{retry}{back}</div></>}
           {state.update.phase === "installing" && <div className="relay-shell-wait"><div className="boot-spinner" aria-hidden="true" /><p className="relay-shell-detail">{progress ? `${progress.step}: ${t(progress.label)}` : t("Asking the PC to update…")}</p></div>}
           {state.update.phase === "restarting" && <div className="relay-shell-wait"><div className="boot-spinner" aria-hidden="true" /><p className="relay-shell-detail">{t("Waiting for {name} to restart…", { name: pc })}</p></div>}
           {state.update.phase === "failed" && <><p className="relay-shell-copy relay-shell-more">{t("The update did not finish.")}</p>{state.update.detail !== null && <p className="relay-shell-detail"><code>{state.update.detail}</code></p>}<div className="relay-shell-actions"><button type="button" className="btn btn-primary" onClick={onUpdate}>{t("Update now")}</button>{back}</div></>}
