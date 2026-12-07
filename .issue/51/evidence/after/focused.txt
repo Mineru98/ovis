@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+scripts/install-ovis-command.test.ts:
+(pass) install.sh --add > at a terminal > Ctrl-C ends the add, not the install [124.16ms]
+
+ 1 pass
+ 68 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [178.00ms]

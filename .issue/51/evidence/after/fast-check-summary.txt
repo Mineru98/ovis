@@ -1,0 +1,12 @@
+Command: bun run check fast
+Environment: isolated Docker container, external networking disabled, separate temporary home, 8 unit-test workers
+Result: PASS
+Generated types: PASS
+Generated themes: PASS
+Typecheck: PASS
+Build: PASS
+Unit tests: 27360 passed, 0 failed, 309 skipped, 1344 files
+Workflow syntax: SKIPPED on Linux ARM64; the check is pinned to Linux x64
+Check report: success; source unchanged during the run
+The full fast check ran before the test-only commit, with identical source contents.
+Earlier attempts failed or were stopped due to isolation setup; their raw logs remain local and were not published.
