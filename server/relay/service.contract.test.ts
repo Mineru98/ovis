@@ -1560,3 +1560,22 @@ it("machine profile tells a paired relay device why its classic engine is absent
   expect(await response.json()).toMatchObject({ ok: true, auth: { authenticated: true, via: "relay" },
     machine_profile: { engine: "herdr", runtime_down: true, reason: "herdr is not running for the selected session" } });
 });
+
+it("opens no connection to any relay when none is named, and says so", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-unnamed-"));
+  const savedUrl = process.env["OVIS_RELAY_URL"];
+  delete process.env["OVIS_RELAY_URL"];
+  const attempts: string[] = [];
+  const service = new RelayService({ stateDir, connect: (url) => { attempts.push(url); throw new Error("no relay is named, so nothing connects"); },
+    probe: async (relay) => { attempts.push(relay); return null; } });
+  const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, accountOpensAll: false, sidecar: false, relay: service });
+  cleanup.push(async () => { await service.shutdown(); app.stop(); rmSync(stateDir, { recursive: true, force: true }); if (savedUrl !== undefined) process.env["OVIS_RELAY_URL"] = savedUrl; });
+  const base = `http://127.0.0.1:${app.port}`;
+  const response = await fetch(`${base}/api/relay/start`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+  const status = await response.json() as RelayStatus;
+  expect(response.status).toBe(500);
+  expect(status).toMatchObject({ phase: "off", blocked: null, error_code: "start_failed" });
+  expect(status.error).toContain("OVIS_RELAY_URL");
+  expect(attempts).toEqual([]);
+  expect(service.linked).toBe(false);
+});

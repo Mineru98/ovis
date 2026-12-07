@@ -103,9 +103,9 @@ export function shellContentSecurityPolicy(connect: readonly string[] = []): str
 
 /**
  * The account service the PC's own pages sign in to: OVIS_ACCOUNT_SERVICE_URL's origin when it is
- * https, account.ovis.sh when it is unset, and none when it is `off` or not https.
+ * https, and none when it is unset, `off` or not https.
  */
-export function accountServiceOrigin(value = process.env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE): string | null {
+export function accountServiceOrigin(value = process.env["OVIS_ACCOUNT_SERVICE_URL"]): string | null {
   if (!value || accountServiceOff(value)) return null;
   try {
     const url = new URL(value);

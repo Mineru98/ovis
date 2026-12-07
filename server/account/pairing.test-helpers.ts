@@ -26,7 +26,7 @@ import { registerSnapshotPc } from "./listed-pc.test-helpers.ts";
 /** The relay id the harness's sessions sign in to (relayConnection), which a link names. */
 export const SERVER_ID = "0123456789abcdef0123456789abcdef";
 
-function idleSocket(): WebSocket {
+export function idleSocket(): WebSocket {
   return Object.assign(new EventTarget(), { binaryType: "arraybuffer", readyState: 0, send() {}, close() {}, onopen: null, onmessage: null, onerror: null, onclose: null }) as unknown as WebSocket;
 }
 

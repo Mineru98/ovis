@@ -20,7 +20,8 @@ import { DirectCarrier } from "../relay/direct.ts";
 import { loadRelayIdentity } from "../relay/identity.ts";
 import { bounded, relayConnection } from "../relay/test-helpers.ts";
 import { pressOnce } from "./one-press.ts";
-import { ask, linkRecord, pairingPc, phone, sendLink, SERVER_ID, setUpFor, vouchFor, type Pc, type Phone } from "./pairing.test-helpers.ts";
+import { RelayService } from "../relay/service.ts";
+import { ask, idleSocket, linkRecord, pairingPc, phone, sendLink, SERVER_ID, setUpFor, vouchFor, type Pc, type Phone } from "./pairing.test-helpers.ts";
 
 const ACCOUNT = "acct_1";
 const ends: (() => Promise<void>)[] = [];
@@ -69,6 +70,7 @@ async function startedAgain(f: Pc, from: Served): Promise<Served> {
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-readd-"));
   cpSync(from.stateDir, stateDir, { recursive: true });
   const app = createServer({ stateDir, port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, registerBridge: false, sidecar: false,
+    relay: new RelayService({ stateDir, relay: "wss://relay.test", connect: () => idleSocket(), accountService: "https://account.test", accountFetch: f.account.fetch }),
     accountOpensAll: true, accountService: { url: "https://account.test", fetch: f.account.fetch } });
   const closes: (() => void)[] = [];
   ends.push(async () => { for (const end of closes) end(); await app.stop(); rmSync(stateDir, { recursive: true, force: true }); });

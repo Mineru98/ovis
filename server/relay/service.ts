@@ -140,6 +140,8 @@ export class RelayService {
   private error: string | null = null;
   private errorCode: RelayErrorCode | null = null;
   private blocked: RelayStatus["blocked"] = null;
+  /** Whether a relay was named (options.relay or OVIS_RELAY_URL): Ovis's hosted relays are never reached unasked. */
+  private readonly named: boolean;
   private link: RelayLink | undefined;
   private regionalLink: RelayLink | undefined;
   private regionalPhase: RelayStatus["phase"] = "off";
@@ -188,6 +190,7 @@ export class RelayService {
     const staging = asked && typeof service === "string" && originKey(service) === STAGING_SERVICE;
     if (asked && !staging) console.error(JSON.stringify({ event: "relay.staging.ignored", reason: `OVIS_RELAY_STAGING needs OVIS_ACCOUNT_SERVICE_URL=${STAGING_ACCOUNT_SERVICE}` }));
     this.stagingRelay = staging ? origin : null;
+    this.named = origin !== undefined;
     this.pinned = !staging && origin !== undefined && REGIONAL_RELAYS.includes(origin) ? origin : null;
     this.relay = origin === undefined || this.pinned ? GLOBAL_RELAY : origin;
     this.ovisRelays = options.ovisRelays ?? (staging ? [origin] : [GLOBAL_RELAY, ...REGIONAL_RELAYS]);
@@ -440,7 +443,7 @@ export class RelayService {
     writePrivateState(this.directPath(), { on });
     this.directOn = on;
     if (!on) await this.stopDirect();
-    else if (this.link && this.identity && this.services) {
+    else if ((this.link || (this.enabled && !this.named)) && this.identity && this.services) {
       this.startDirect(this.services, this.identity);
       await this.directStarting;
     }
@@ -549,6 +552,14 @@ export class RelayService {
       this.enabled = true;
       this.blocked = null;
       this.error = null;
+      // with no relay named nothing leaves this PC for one: only the direct connections on its own networks open
+      if (!this.named) {
+        this.phase = "off";
+        this.error = "No relay is set up on this PC: name one with OVIS_RELAY_URL.";
+        this.errorCode = "start_failed";
+        this.startDirect(services, this.identity);
+        return this.status();
+      }
       this.phase = "connecting";
       this.startPass(this.identity);
       const link = new RelayLink({

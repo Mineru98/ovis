@@ -13,6 +13,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 /** a fixture receiver: never the real ACTIVE_URL */
+const TEST_URL = "https://telemetry.test/v1/events";
 const TEST_ACTIVE_URL = "https://telemetry.test/v1/active";
 const TEST_COUNTS_URL = "https://telemetry.test/v1/counts";
 
@@ -39,7 +40,7 @@ function setup(options: { version?: string; env?: Record<string, string>; status
   const timers: { fn: () => void; ms: number; cleared: boolean }[] = [];
   const telemetry = new Telemetry({
     stateDir, version: options.version ?? "0.4.1", env: options.env ?? {}, fetch: fake,
-    activeUrl: TEST_ACTIVE_URL, countsUrl: TEST_COUNTS_URL,
+    url: TEST_URL, activeUrl: TEST_ACTIVE_URL, countsUrl: TEST_COUNTS_URL,
     platform: "linux", arch: "x64", previousVersion: () => options.previous ?? null, runtime: options.runtime, countsOn: options.countsOn,
     now: () => clock.now, noticeGraceMs: options.grace ?? 0,
     setTimer: (fn, ms) => {
@@ -125,6 +126,19 @@ describe("telemetry events", () => {
     await again.telemetry.report();
     expect(again.sent).toEqual([]);
     expect(again.telemetry.status().next).toBeNull();
+  });
+
+  test("with no receiver named, as the real entrypoint builds it, nothing is counted and nothing is fetched", async () => {
+    const stateDir = mkdtempSync(join(tmpdir(), "telemetry-"));
+    dirs.push(stateDir);
+    const requests: string[] = [];
+    const telemetry = new Telemetry({ stateDir, version: "0.4.1", env: {}, noticeGraceMs: 0, fetch: (async (url: string | URL | Request) => { requests.push(String(url)); return new Response(null, { status: 204 }); }) as typeof fetch });
+    telemetry.change({ notice_seen: true, notice_version: NOTICE_VERSION });
+    await telemetry.report();
+    await telemetry.active([], {});
+    expect(telemetry.counting()).toBe(false);
+    expect(telemetry.status().blocked_by_env).toBe(true);
+    expect(requests).toEqual([]);
   });
 
   test("a new version sends one update from the version last reported", async () => {
@@ -749,7 +763,7 @@ describe("daily active message", () => {
     writeFileSync(join(stateDir, "telemetry.json"), JSON.stringify({ install_id: "0b5f3c2e-8a51-4c47-9d0e-3f6a2b1c9e84", enabled: true, notice_seen_at: null, notice_version: NOTICE_VERSION, reported_version: "0.4.1", replaced_forgotten: false, forgotten: 0, visits_after_notice: true, settings: null, usage_after_notice: true, active: [], counts: [] }));
     let offAtClock = false;
     const telemetry = new Telemetry({
-      stateDir, version: "0.4.1", env: {}, fetch: (async () => new Response(null, { status: 204 })) as unknown as typeof fetch, platform: "linux", arch: "x64", noticeGraceMs: 600_000,
+      stateDir, version: "0.4.1", env: {}, url: TEST_URL, fetch: (async () => new Response(null, { status: 204 })) as unknown as typeof fetch, platform: "linux", arch: "x64", noticeGraceMs: 600_000,
       now: () => {
         if (offAtClock) { offAtClock = false; setup({ stateDir }).telemetry.change({ enabled: false }); }
         return Date.parse("2026-10-08T12:00:00Z");

@@ -98,6 +98,10 @@ async function twoPcs(options: { direct?: { reachable: (dial: number, host: stri
     return socket;
   };
   const startA = () => {
+    // A looks a typed code up at the relay it names; none is built in
+    const named = process.env["OVIS_RELAY_URL"];
+    process.env["OVIS_RELAY_URL"] = `wss://127.0.0.1:${relay.port}`;
+    cleanup.push(() => { if (named === undefined) delete process.env["OVIS_RELAY_URL"]; else process.env["OVIS_RELAY_URL"] = named; });
     const a = createServer({ port: 0, hostname: "127.0.0.1", stateDir: aState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relayPcSocket: local, relayPcDirectSocket: onLan,
       accountOpensAll: opensAll, pcUpdateTimings: { pollMs: 20, startMs: 5_000, checkMs: 1_000 } });
     let stopped = false;

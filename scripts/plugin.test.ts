@@ -1002,11 +1002,12 @@ describe("the state dir when run by hand", () => {
 });
 
 describe("ovis join, as the command runs it", () => {
-  const env = () => ({ HOST: "127.0.0.1", PORT: "1", OVIS_STATE_DIR: join(scratch, "app-state") });
+  // no account service is built in: the command uses the one this PC names
+  const env = () => ({ HOST: "127.0.0.1", PORT: "1", OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_ACCOUNT_SERVICE_URL: "https://account.example.test" });
 
   it("reads the invite from a file or standard input, checks it before anything else, and answers --json with one object and its exit code", async () => {
-    // a line for the account service the command uses by default
-    const line = (await newInvite("https://account.ovis.sh", "acct_1", null)).line;
+    // a line for the account service this PC names
+    const line = (await newInvite("https://account.example.test", "acct_1", null)).line;
     const payload = line.slice("ovis-join:1:".length);
     const file = join(scratch, "invite");
     writeFileSync(file, `${line}\n`, { mode: 0o600 });

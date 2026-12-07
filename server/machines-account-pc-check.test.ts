@@ -51,3 +51,17 @@ it("waits as long for another PC of the account to answer as a device does, befo
   for (let turn = 0; turn < 50 && answer === null; turn++) await new Promise((resolve) => setImmediate(resolve));
   expect(answer).toEqual([{ server_id: pc.server_id, state: "offline" }]);
 });
+
+it("looks a typed code up only at the relay this PC names, so with none it opens no socket", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ovis-typed-code-"));
+  const saved = process.env["OVIS_RELAY_URL"];
+  delete process.env["OVIS_RELAY_URL"];
+  const opened: string[] = [];
+  const manager = new MachineManager(dir, {} as PushService, {} as CompletionTracker, async () => { throw new Error("local offline"); }, { relaySocket: (url) => {
+    opened.push(url);
+    throw new Error("a socket was opened");
+  } });
+  ends.push(() => { manager.stop(); rmSync(dir, { recursive: true, force: true }); if (saved !== undefined) process.env["OVIS_RELAY_URL"] = saved; });
+  await expect(manager.relayFoundByCode("ABCD-EFGH-JK")).rejects.toMatchObject({ failure: "unreachable" });
+  expect(opened).toEqual([]);
+});
