@@ -1,0 +1,23 @@
+Final code at 2b157d98bace761d21f6dc40b4e8903c1b8d5085
+Command: bun test server/usage.test.ts server/agent-catalog-detect.test.ts server/agent-catalog-routes.test.ts
+
+bun test v1.4.3 (c6da4a4d3)
+
+server/agent-catalog-routes.test.ts:
+ovis recover is not available: state_dir_unsafe
+
+server/usage.test.ts:
+usage: Claude's status line could not be changed: JSON Parse error: Unexpected identifier "API_KEY"
+usage: devin could not be read: HTTP 307
+usage: devin could not be read (bad_response): Devin answered without a user status object
+usage: devin could not be read (bad_response): Devin answered without a user status object
+usage: devin could not be read (bad_response): Devin answered without a user status object
+agents: interactive shell PATH not read (/bin/false -l ended with exit 1); agents only it puts on PATH are not offered
+
+ 253 pass
+ 1 skip
+ 0 fail
+ 672 expect() calls
+Ran 254 tests across 3 files. [25.41s]
+
+The tests use fake credentials and CLI responses. The baseline covers one file and does not contain the new regression cases.
