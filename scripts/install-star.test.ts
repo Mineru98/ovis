@@ -59,7 +59,7 @@ esac`,
   curl: `echo "$*" >> "$SCRATCH/curl.calls"
 case "$*" in
   # a release from before the compiled server: no ovis-server.json
-  *" https://github.com/Mineru98/ovis-releases/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+  *" https://github.com/Mineru98/ovis-releases/releases/download/$OVIS_REF/ovis-server.json") printf 404; echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
   *) echo "unexpected curl $*" >&2; exit 1 ;;
 esac`,
   "xdg-open": `echo "$*" > "$SCRATCH/open.tmp" && mv "$SCRATCH/open.tmp" "$SCRATCH/open.calls"`,

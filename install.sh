@@ -905,7 +905,7 @@ releases_base() {
 # fetch <url> <file> <most bytes>: curl over https (a redirect to anything else is refused) or from a
 # file:// folder, stopped past the size it is given. Its exit code is curl's: 63 for a file too large.
 fetch() {
-  curl -fsSL --proto '=https,file' --proto-redir '=https' --max-filesize "$3" --retry 3 -o "$2" "$1" </dev/null
+  curl -fsSL --proto '=https,file' --proto-redir '=https' --max-filesize "$3" --retry 3 -o "$2" -w "${4:-}" "$1" </dev/null
 }
 
 # A signature checker: <checker> <public key, base64> <message file> <signature file, one base64 line>.
@@ -1877,7 +1877,7 @@ pick_install() {
   fi
   probe=$(mktemp) || fail "could not make a temporary file"
   probe_status=0
-  fetch "$releases/$ref/ovis-server.json" "$probe" 65536 2>/dev/null || probe_status=$?
+  probe_http=$(fetch "$releases/$ref/ovis-server.json" "$probe" 65536 '%{http_code}' 2>/dev/null) || probe_status=$?
   if [ "$probe_status" = 0 ] && ! grep -q '^  "schema": ' "$probe"; then
     # a manifest without a schema is of the shape releases had before this installer (todo 5's): signed, for this
     # version, it ships no compiled server this installer runs, as a release without one; the signature comes first
@@ -1887,9 +1887,11 @@ pick_install() {
   rm -f "$probe"
   case "$probe_status" in
     0) binary=1 ;;
-    22 | 37)
-      fail "Ovis $ref has no supported server release at $releases; nothing was changed"
+    22)
+      [ "$probe_http" != 404 ] || fail "Ovis $ref has no supported server release at $releases; nothing was changed"
+      fail "could not reach $releases/$ref (HTTP $probe_http). Check the connection and run this again."
       ;;
+    37) fail "Ovis $ref has no supported server release at $releases; nothing was changed" ;;
     *) fail "could not reach $releases/$ref (curl exit $probe_status). Check the connection and run this again." ;;
   esac
 }

@@ -5,11 +5,16 @@
   "status": "reviewed",
   "base": "main",
   "mergeBase": "d83481a2bdde32daebf9140eef04456917777b1f",
-  "reviewedSha": "46ba79a12bfa05115304cb2461b3998bccf7bb3e",
+  "reviewedSha": "cc348393bbd6c5d956201cb9dc4f37c7c366bf4b",
   "coverage": {
     "total_files": 1,
     "reviewed_files": 1,
     "skipped_files": []
   },
-  "findings": []
+  "findings": [],
+  "equivalence": {
+    "originalReviewedSha": "46ba79a12bfa05115304cb2461b3998bccf7bb3e",
+    "tree": "6dbebe97ba40d6a39da4285c9a1f98dbf8098161",
+    "verification": "Independent review confirmed identical trees and corresponding parent history for the message-only rewrite."
+  }
 }
