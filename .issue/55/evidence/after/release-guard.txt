@@ -1,0 +1,4 @@
+bun scripts/build-server.ts verify <release-dir> --expect-version 0.5.15
+PASS: signed manifest and every binary match; Windows server absent.
+bun scripts/release-guards.ts --release 0.5.15
+FAIL: remote-v59 is not published. Publishing and tagging were prohibited.

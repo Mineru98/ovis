@@ -1,0 +1,11 @@
+ovis-dist.tar.gz
+ovis-pty-sidecar-darwin-universal
+ovis-pty-sidecar-linux-arm64
+ovis-pty-sidecar-linux-x64
+ovis-server-darwin-arm64
+ovis-server-darwin-x64
+ovis-server.json
+ovis-server.json.sig
+ovis-server-linux-arm64
+ovis-server-linux-x64
+ovis-server.SHA256SUMS

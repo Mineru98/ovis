@@ -1,0 +1,11 @@
+Local fixture: real generated manifest and local bundle first bytes, not published URLs
+{
+  "version": 59,
+  "platforms": [
+    "linux-x64",
+    "linux-arm64",
+    "darwin-x64",
+    "darwin-arm64"
+  ],
+  "problems": []
+}
