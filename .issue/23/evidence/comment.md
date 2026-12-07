@@ -15,8 +15,8 @@ Commit: `76bbd2477`.
 | DNS queries for `relay.ovis.sh` / `relay-ap.ovis.sh` | 3 / 3 | **0 / 0** |
 | `/api/health` | 200 | 200 |
 
-Raw output: [grep-before](.issue/23/evidence/before/grep-before.txt), [grep-after](.issue/23/evidence/after/grep-after.txt),
-[network-before](.issue/23/evidence/before/network-before.txt), [network-after](.issue/23/evidence/after/network-after.txt).
+Raw output: [grep-before](https://github.com/Mineru98/ovis/blob/main/.issue/23/evidence/before/grep-before.txt), [grep-after](https://github.com/Mineru98/ovis/blob/main/.issue/23/evidence/after/grep-after.txt),
+[network-before](https://github.com/Mineru98/ovis/blob/main/.issue/23/evidence/before/network-before.txt), [network-after](https://github.com/Mineru98/ovis/blob/main/.issue/23/evidence/after/network-after.txt).
 Both runs: isolated state folder and herdr test session, `strace -f -e connect,sendto`, 100 s, server on loopback.
 After the change `/api/relay` answers `phase: off`, `error_code: start_failed`, "No relay is set up on this PC".
 
