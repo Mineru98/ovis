@@ -17,6 +17,7 @@ This is a test coordination change, so screenshots are not applicable. The evide
 - Focused test: 20 isolated runs and 24 runs with eight workers passed. Ten additional runs passed in the corrected container.
 - Installer test file: 69 passed in the corrected container.
 - `bun run check fast`: generated types, generated themes, typecheck, build and unit tests passed in an isolated container. Unit tests: 27,360 passed, 0 failed, 309 skipped across 1,344 files. Workflow syntax was skipped on Linux ARM64.
+- A second `bun run test:unit` in the same kind of isolated container passed with eight workers: 27,360 passed, 0 failed, 309 skipped across 1,344 files.
 - The final committed code passed the focused test in the isolated container. No live herdr session or user state was used.
 - OCR review was skipped because its default path filter excludes the only changed test file. A separate verifier inspected the change and the stub signal path; the real add implementation was not exercised.
 
