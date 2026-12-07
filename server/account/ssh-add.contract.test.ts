@@ -4,13 +4,16 @@
  * relay fields, and binds only on its own admission for that account.
  */
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { startBunRelay, type BunRelay } from "../../relay/bun.ts";
 import { importPublicKey } from "../../shared/relay-e2ee.ts";
 import { deriveServerId } from "../../shared/relay-server-proof.ts";
 import { handleRequest } from "../dispatch.ts";
+import { createServer } from "../index.ts";
+import { relayIdentityPath } from "../relay/identity.ts";
 import { pairingPc, setUpFor, type Pc } from "./pairing.test-helpers.ts";
 import { askRecovery } from "./recovery.ts";
 
@@ -123,6 +126,27 @@ test.skipIf(process.platform === "win32")("the added PC tells its public relay f
   expect(Object.keys(answer).sort()).toEqual(["account", "label", "public_key", "relay", "server_id"]);
   expect(deriveServerId(importPublicKey(answer.public_key as string))).toBe(answer.server_id as string);
   expect(answer.account).toBeNull();
+});
+
+test.skipIf(process.platform === "win32")("SSH account add asks for a relay before creating an identity", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "ovis-ssh-add-no-relay-"));
+  const configured = process.env["OVIS_RELAY_URL"];
+  delete process.env["OVIS_RELAY_URL"];
+  try {
+    const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, accountOpensAll: true, sidecar: false });
+    try {
+      expect(await askRecovery(stateDir, { act: "account_add_inspect" })).toEqual({
+        error: "Set OVIS_RELAY_URL on this PC before adding it to the account.",
+        code: "relay_not_configured",
+      });
+      expect(existsSync(relayIdentityPath(stateDir))).toBe(false);
+    } finally {
+      await app.stop();
+    }
+  } finally {
+    if (configured !== undefined) process.env["OVIS_RELAY_URL"] = configured;
+    rmSync(stateDir, { recursive: true, force: true });
+  }
 });
 
 test.skipIf(process.platform === "win32")("a bridge another PC started answers neither inspect nor take", async () => {
