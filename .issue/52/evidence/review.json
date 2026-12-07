@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 52,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "b457aac3a9dcce9634ec6a9e54969cdf61b555ed",
+  "reviewedSha": "1530ebea12d901747dc7dbc1a2f30ccf8da5caa7",
+  "coverage": {
+    "total_files": 17,
+    "reviewed_files": 17,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/relay/service.ts",
+      "start_line": 202,
+      "end_line": 203,
+      "category": "test",
+      "severity": "medium",
+      "content": "Outside the three specified acceptance conditions: scripts/relay-offline-reasons-regression.ts creates RelayService without a hosted app URL but expects an offer. The missing-app behavior prevents that fixture from reaching its original assertions. Tracked with related fixture work in #67."
+    }
+  ]
+}

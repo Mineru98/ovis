@@ -1,0 +1,3 @@
+Base b457aac3a9dcce9634ec6a9e54969cdf61b555ed
+server/relay/service.ts:197:    this.app = relayEndpoint(options.app ?? process.env["OVIS_RELAY_APP_URL"] ?? "https://app.ovis.sh", "https:");
+docs/guide.md:1214:| `OVIS_RELAY_APP_URL` | `https://app.ovis.sh` | The address the relay's QR codes open on a phone: an `https://` address with no path. Set it when you [host the app yourself](#running-your-own-relay). A value that is not such an address keeps the server from starting |
