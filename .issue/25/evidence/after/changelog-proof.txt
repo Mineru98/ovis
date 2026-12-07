@@ -1,0 +1,6 @@
+lines: base 14233 now without the added note 14233
+changed lines: 3230
+lines whose text outside links differs: 0
+#N references: base 3235 now 3235
+@ credits: base 737 now 737
+devswha/ references left: 0

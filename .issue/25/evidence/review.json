@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "issue": 25,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "5878763ecd93a8b490bcc448a0a9d96dd38b21cd",
+  "reviewedSha": "dc3b2d8e88bb638c5b2f0d4abd56756067a7f556",
+  "coverage": {
+    "total_files": 25,
+    "reviewed_files": 25,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "relay/shell-mirror.ts",
+      "start_line": 16,
+      "end_line": 16,
+      "category": "bug",
+      "severity": "medium",
+      "content": "REPOSITORY is the private Mineru98/ovis, but the mirror calls api.github.com for tags and releases and downloads assets with no token. An anonymous GET /repos/Mineru98/ovis/tags answers 404, so every run that has a new revision to mirror throws '... answered 404'. The fork also publishes no dist-shell.tar.gz release, and APP is still app.ovis.sh, whose commits are upstream's. shell-mirror.test.ts uses a fake fetch, so it does not catch this."
+    },
+    {
+      "path": "scripts/self-hosted-runner/vm-runner.sh",
+      "start_line": 46,
+      "end_line": 46,
+      "category": "bug",
+      "severity": "medium",
+      "content": "`vm-runner.sh setup` clones the private https://github.com/Mineru98/ovis.git on a cloud VM with no GitHub credential (the script and README never set one up; the registration token is only used by `register`, later). Without credentials git fails with 'could not read Username', and set -e aborts setup before the image is built. The header at line 3 ('built from public main's scripts/self-hosted-runner') is false too."
+    },
+    {
+      "path": "ovis-site/privacy/index.html",
+      "start_line": 44,
+      "end_line": 105,
+      "category": "documentation",
+      "severity": "medium",
+      "content": "The public pages point visitors at a private repository, so these sentences are false and the links 404: 'devswha, who publishes its source on GitHub', the relay and push-relay code being 'open source' (lines 65, 88), and the privacy contact 'open an issue on GitHub' (line 105), which a visitor cannot do, leaving the privacy policy with no working contact there. The same applies to ko/privacy, support and ko/support (their only help channel now that Discord is removed), the four beta pages, site/demo/index.html and llms.txt ('The source is at ...')."
+    },
+    {
+      "path": "ovis-site/index.html",
+      "start_line": 2442,
+      "end_line": 2443,
+      "category": "bug",
+      "severity": "low",
+      "content": "The star count fetch asks for the private Mineru98/ovis, which answers 404 to visitors, so the header pill permanently shows the hard-coded '1.2k' stars (line 1911) beside a link to a repository that has 0 stars. Remove the count and the fetch."
+    },
+    {
+      "path": "ovis-site/_redirects",
+      "start_line": 7,
+      "end_line": 17,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The download addresses no longer 404, but they open a releases page that holds only remote-vN and pty-sidecar bundles, no desktop app (as the new comment says). The site still offers one: the download buttons, and 'On a Mac or Linux, you can download the desktop app instead, which sets everything up for you' (index.html lines 1880 and 2176). ovis-site/README.md lines 87-89 also still says the button downloads the desktop app, 'handed to the newest release by _redirects'."
+    },
+    {
+      "path": "scripts/relay-client-skew-regression.ts",
+      "start_line": 11,
+      "end_line": 11,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The file header still says a checkout without the tag 'fetches it from the public repository'. The fix commit corrected the comment above ORIGIN_REPO and docs/development.md but missed this line; the repository is private."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "start_line": 8,
+      "end_line": 9,
+      "category": "documentation",
+      "severity": "low",
+      "content": "'A `#N` that is not a link names an upstream pull request or issue' will be false after the next fold: changelog.d/phone-sheets-side-inset.md (lines 4 and 6) writes a plain (#13), which is this repository's own issue 13 ('Layout breaks on iPhone Duo screen states'). Folding at this head leaves both mentions unlinked in 0.5.14. Link them in the fragment."
+    }
+  ]
+}
