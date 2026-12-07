@@ -840,7 +840,7 @@ describe("raw NUL bytes", () => {
   it("binary, untracked, deleted and linked files are not read", () => {
     const nul = Buffer.from([0x77, 0x4f, 0x46, 0x32, 0, 1, 0, 0]);
     expect(["bun.lock", "crates/pty-sidecar/Cargo.lock", "tools/new.ts", "LICENSE", "src/README", "app/ios/App.swift", "scripts/fixtures/a.ansi", "dist/index.js"].filter((path) => !isText(path))).toEqual([]);
-    expect(["src/fonts/a.woff2", "src/icon.png", "app/Icon.PNG", "ovis-site/a.webp", "ovis-site/a.jpg", "public/favicon.ico", "app/android/gradle/wrapper/gradle-wrapper.jar", "site/clip.webm"].filter(isText)).toEqual([]);
+    expect(["src/fonts/a.woff2", "src/icon.png", "app/Icon.PNG", "public/a.webp", "public/a.jpg", "public/favicon.ico", "app/android/gradle/wrapper/gradle-wrapper.jar", "site/clip.webm"].filter(isText)).toEqual([]);
     const outside = mkdtempSync(join(tmpdir(), "tracked-text-outside-"));
     try {
       writeFileSync(join(outside, "target.ts"), "\0");

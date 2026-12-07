@@ -70,12 +70,26 @@ describe.skipIf(process.platform === "win32")("AgentDetector", () => {
     expect(runsOf("agy")).toBe(initialRuns + 1);
   });
 
-  it("reads Antigravity auth mode from the configured app-data directory", async () => {
+  it("uses default Antigravity settings on Linux even when a custom directory is configured", async () => {
     const override = join(emptyHome, "agy-override");
-    mkdirSync(override);
+    const settings = join(emptyHome, ".gemini", "antigravity-cli", "settings.json");
+    mkdirSync(override, { recursive: true });
     writeFileSync(join(override, "settings.json"), '{"modelProvider":"gemini"}');
     const detector = new AgentDetector({ home: emptyHome, env: { ANTIGRAVITY_APP_DATA_DIR: override }, locate });
+    expect(await detector.state(entry("agy"), "linux")).not.toHaveProperty("auth_mode");
+    writeFileSync(settings, '{"modelProvider":"gemini"}');
+    rmSync(join(override, "settings.json"));
     expect(await detector.state(entry("agy"), "linux")).toMatchObject({ auth_mode: "gemini-api-key" });
+    rmSync(settings);
+  });
+
+  it.each(["macos", "windows"] as const)("reads Antigravity auth mode from the configured app-data directory on %s", async (platform) => {
+    const override = join(emptyHome, "agy-override");
+    mkdirSync(override, { recursive: true });
+    writeFileSync(join(override, "settings.json"), '{"modelProvider":"gemini"}');
+    const detector = new AgentDetector({ home: emptyHome, env: { ANTIGRAVITY_APP_DATA_DIR: override }, locate });
+    expect(await detector.state(entry("agy"), platform)).toMatchObject({ auth_mode: "gemini-api-key" });
+    rmSync(join(override, "settings.json"));
   });
 
   it("reads the version again when the executable is replaced by another file of the same size and time", async () => {

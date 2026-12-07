@@ -22,7 +22,7 @@ import { open, type FileHandle } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { AGENT_CATALOG, catalogPlatform } from "../shared/agent-catalog.ts";
-import { AgentDetector, antigravityAuthMode, captureAgentCommand, catalogLocator, defaultLoginProbe } from "./agent-catalog-detect.ts";
+import { AgentDetector, antigravityAuthMode, antigravityDataDir, captureAgentCommand, catalogLocator, defaultLoginProbe } from "./agent-catalog-detect.ts";
 import { readStatusline, STALE_MS, type StatuslinePayload } from "./statusline.ts";
 import { installStatusline, removeStatusline, StatuslineInstallError, statuslineInstallState, type StatuslineInstallState } from "./statusline-install.ts";
 import type { ProviderUsage, UsageCredits, UsageFailure, UsageProblem, UsageProviderId, UsageReport, UsageResets, UsageWindow } from "../shared/protocol.ts";
@@ -170,11 +170,11 @@ function keychainFound(result: SignIn | "locked" | null, source: string, account
  * cannot write the keychain (started outside the desktop session), so the item can hold a token that
  * expired hours ago: the later one wins. An item that names no expiry is not known to be older, and stays.
  */
-function keychainOrFile(keychain: SignIn | "locked" | null, file: SignIn | null, source: string, account: Account | null = null): Found[] {
+function keychainOrFile(keychain: SignIn | "locked" | null, file: SignIn | null, source: string, account: Account | null = null, fileSource = source): Found[] {
   const item = keychain && keychain !== "locked" ? keychain : null;
   const fileIsLater = file != null && item != null && file.expiresAt != null && item.expiresAt != null && file.expiresAt > item.expiresAt;
   if (item && !fileIsLater) return keychainFound(item, source, account);
-  return file ? [{ ...file, account: file.account ?? account, source }] : keychainFound(keychain, source, account);
+  return file ? [{ ...file, account: file.account ?? account, source: fileSource }] : keychainFound(keychain, source, account);
 }
 
 export function parseJson(source: string | null): unknown {
@@ -745,7 +745,7 @@ function antigravitySignIn(value: string | null): SignIn | null {
   if (!access) return null;
   const idToken = text(root["id_token"]);
   const claims = idToken ? jwtClaims(idToken) : {};
-  const email = text(claims["email"]);
+  const email = text(claims["email"]) ?? text(root["id_token_email"]);
   const sub = text(claims["sub"]);
   const account = sub || email ? { id: sub ?? email!, label: email } : null;
   return { token: access, expiresAt: epochMs(token["expiry"]), refreshToken: text(token["refresh_token"]), account };
@@ -767,7 +767,9 @@ function antigravityWindows(groups: unknown): UsageWindow[] {
       const shape = ANTIGRAVITY_BUCKETS[text(value["bucketId"] ?? value["id"]) ?? ""];
       const remaining = number(value["remainingFraction"] ?? value["remaining_fraction"]);
       // Missing fractions are unknown, not exhausted; bucket names do not state a start time.
-      if (shape && remaining !== null) windows.push({ ...shape, used_percent: percent((1 - remaining) * 100), resets_at: isoTime(value["resetTime"] ?? value["reset_time"]), starts_at: null });
+      const reset = value["resetTime"] ?? value["reset_time"];
+      const resetTime = number(reset) === 0 ? null : isoTime(reset);
+      if (shape && remaining !== null) windows.push({ ...shape, used_percent: percent((1 - remaining) * 100), resets_at: resetTime === "1970-01-01T00:00:00.000Z" ? null : resetTime, starts_at: null });
     }
   }
   return windows;
@@ -780,12 +782,16 @@ async function antigravityCliWindows(ctx: UsageContext, limit = 35_000, signal?:
   return cli["status"] === "SUCCESS" ? antigravityWindows(record(record(cli["command"])["data"])["groups"]) : [];
 }
 
+function antigravityDir(ctx: UsageContext): string {
+  return antigravityDataDir(ctx.home, ctx.env["ANTIGRAVITY_APP_DATA_DIR"], ctx.platform);
+}
+
 async function antigravityUsesApiKey(ctx: UsageContext): Promise<boolean> {
-  return await antigravityAuthMode(ctx.home, ctx.env["ANTIGRAVITY_APP_DATA_DIR"]) === "gemini-api-key";
+  return await antigravityAuthMode(ctx.home, antigravityDir(ctx)) === "gemini-api-key";
 }
 
 async function antigravityCredentials(ctx: UsageContext, checkLocked: boolean) {
-  const dir = ctx.env["ANTIGRAVITY_APP_DATA_DIR"] || join(ctx.home, ".gemini", "antigravity-cli");
+  const dir = antigravityDir(ctx);
   const file = antigravitySignIn(readText(join(dir, "antigravity-oauth-token")));
   const keychain = ctx.platform === "linux"
     ? ctx.has("secret-tool") ? await linuxKeyring(ctx, ["service", "gemini", "username", "antigravity"], antigravitySignIn, checkLocked || file === null) : null
@@ -793,15 +799,14 @@ async function antigravityCredentials(ctx: UsageContext, checkLocked: boolean) {
       // only agy's: other CLIs keep files on Windows, and an item read there would change what they report
       ? await ctx.keychain("gemini", "antigravity").then((found) => found.status === "found" ? antigravitySignIn(found.value) : null)
       : await fromKeychain(ctx, "gemini", ["antigravity"], antigravitySignIn);
-  return { file, keychain };
+  return { file, keychain, dir };
 }
 
 async function antigravityRefusedWindows(ctx: UsageContext, signIn: SignIn): Promise<UsageWindow[] | "api-key"> {
   // Two HTTP attempts can already have taken 30 s. Keep the remaining lookup and CLI work within the route's budget.
   // agy may ignore ANTIGRAVITY_APP_DATA_DIR. Do not attribute its default-store answer
   // to credentials found in a different directory.
-  const configuredDir = ctx.env["ANTIGRAVITY_APP_DATA_DIR"];
-  if (configuredDir && resolve(configuredDir) !== resolve(ctx.home, ".gemini", "antigravity-cli")) return [];
+  if (resolve(antigravityDir(ctx)) !== resolve(ctx.home, ".gemini", "antigravity-cli")) return [];
   const budget = 22_000;
   const start = performance.now();
   const signal = AbortSignal.timeout(budget);
@@ -840,8 +845,8 @@ const antigravity: UsageProvider = {
   id: "antigravity",
   async signIns(ctx) {
     if (await antigravityUsesApiKey(ctx)) return [];
-    const { file, keychain } = await antigravityCredentials(ctx, false);
-    return keychainOrFile(keychain, file, "keychain");
+    const { file, keychain, dir } = await antigravityCredentials(ctx, false);
+    return keychainOrFile(keychain, file, "keychain", null, join(dir, "antigravity-oauth-token"));
   },
   async readExpired(ctx, signIn) {
     const windows = await antigravityRefusedWindows(ctx, signIn);
@@ -874,7 +879,8 @@ const antigravity: UsageProvider = {
     }
     const windows = antigravityWindows(body["groups"] ?? record(body["response"])["groups"]);
     if (windows.some((window) => window.scope === null)) return { plan: null, windows };
-    const cliWindows = await antigravityCliWindows(ctx);
+    const cliWindows = await antigravityRefusedWindows(ctx, signIn);
+    if (cliWindows === "api-key") return null;
     return { plan: null, windows: cliWindows.length > 0 ? cliWindows : windows };
   },
 };

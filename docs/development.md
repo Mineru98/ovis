@@ -31,7 +31,10 @@ release its PCs run. Store builds are cut from a release tag's verified shell (t
   store build carries at or above the floor; while none carries one, the latest release) and opens this checkout's
   PC through the relay in a browser: it pairs, attaches a terminal, types and reads the output. It is the reverse of
   `relay-e2e-regression.ts --skew`, which runs this client against an older PC. The browser lane runs it on every
-  change that reaches it; a checkout without the tag fetches it from the public repository.
+  change that reaches it. A checkout without the tag lists or fetches it from its configured `origin`.
+  For the private fork, configure Git authentication with repository read access before running it, including
+  in shallow CI checkouts. CI must retain that authentication for Git after checkout or provide the tag locally.
+  Do not put credentials in the remote URL or logs.
 
 ## Growth snapshot
 

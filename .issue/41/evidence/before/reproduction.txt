@@ -1,0 +1,3 @@
+Isolated pick_install invocation with OVIS_REF=v1.2.3 and a curl stand-in returning HTTP 503 and curl exit 22.
+Exit: 1
+503Ovis: Ovis v1.2.3 has no supported server release at https://example.invalid/releases; nothing was changed

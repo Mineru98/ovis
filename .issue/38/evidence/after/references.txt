@@ -1,0 +1,419 @@
+.issue/14/evidence/comment.md:27:- `REMOTE_BUNDLE_VERSION` was not bumped. Remote bundles are downloaded from the upstream `devswha/ovis` releases (`server/remote-bundle.ts`), so a bump in this fork would point at a bundle that does not exist. Remote PCs get the model list once a bundle with the route is published there.
+.issue/22/evidence/before/releases.txt:10:server/remote-bundle.ts:22:  return `https://github.com/devswha/ovis/releases/download/remote-v${REMOTE_BUNDLE_VERSION}/manifest.json`;
+.issue/22/evidence/before/releases.txt:11:scripts/pty-sidecar.ts:28:const RELEASES = "https://github.com/devswha/ovis/releases/download";
+.issue/22/evidence/before/releases.txt:19:{"ok":false,"message":"release v0.5.13's Rust PTY host was built from other crates/pty-sidecar sources than this checkout's, and prerelease pty-sidecar-78ab134b4e1c has no Rust PTY host (https://github.com/devswha/ovis/releases/download/pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e-f3bb22ece854d85c8c34b08f2c45632438382f98-5fa5c66d9d4b99ba01b88a2819ab8b9e1ae04600/ovis-pty-sidecar.json: HTTP 404), and prerelease pty-sidecar-78ab134b4e1c has no Rust PTY host (https://github.com/devswha/ovis/releases/download/pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e-f3bb22ece854d85c8c34b08f2c45632438382f98/ovis-pty-sidecar.json: HTTP 404), and prerelease pty-sidecar-78ab134b4e1c has no Rust PTY host (https://github.com/devswha/ovis/releases/download/pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e/ovis-pty-sidecar.json: HTTP 404)"}
+.issue/23/evidence/after/grep-after.txt:2:# git grep -nE "devswha/ovis|devswha\.ovis|ovis\.sh|devswha\.workers\.dev" -- server shared scripts package.json ':!*.test.ts' ':!*.test.tsx'
+.issue/23/evidence/after/grep-after.txt:6:scripts/changelog-fold.ts:10:const REPO = "https://github.com/devswha/ovis";
+.issue/23/evidence/after/grep-after.txt:11:scripts/film/stage.ts:321:const CMD = "curl -fsSL https://ovis.sh/install.sh | sh";
+.issue/23/evidence/after/grep-after.txt:16:scripts/growth-snapshot.ts:42:const repo = argument(args, "--repo") ?? "devswha/ovis";
+.issue/23/evidence/after/grep-after.txt:17:scripts/plugin-cli.ts:134:export const GUIDE = "https://github.com/devswha/ovis/blob/main/docs/guide.md";
+.issue/23/evidence/after/grep-after.txt:21:scripts/plugin.ts:131:  ? "irm https://ovis.sh/install.ps1 | iex"
+.issue/23/evidence/after/grep-after.txt:22:scripts/plugin.ts:132:  : "curl -fsSL https://ovis.sh/install.sh | sh";
+.issue/23/evidence/after/grep-after.txt:24:scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+.issue/23/evidence/after/grep-after.txt:53:scripts/self-hosted-runner/README.md:349:(`run.sh --repo devswha/ovis --count 4 --labels self-hosted-ovis` from a copy of this directory in
+.issue/23/evidence/after/grep-after.txt:54:scripts/self-hosted-runner/README.md:370:run.sh --repo devswha/ovis --count 6 --reserved 2 --labels self-hosted-ovis,self-hosted-ovis-p620 ...
+.issue/23/evidence/after/grep-after.txt:55:scripts/self-hosted-runner/README.md:574:gh api -X POST repos/devswha/ovis/actions/runners/registration-token --jq .token \
+.issue/23/evidence/after/grep-after.txt:56:scripts/self-hosted-runner/README.md:583:  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/devswha/ovis/actions/runners/ID`)
+.issue/23/evidence/after/grep-after.txt:57:scripts/self-hosted-runner/README.md:804:  job's "Set up runner" step, which shows `Runner guard: <event> from devswha/ovis`. Do not run
+.issue/23/evidence/after/grep-after.txt:58:scripts/self-hosted-runner/README.md:888:Description=winvm's ephemeral runner for Native Windows install (devswha/ovis)
+.issue/23/evidence/after/grep-after.txt:59:scripts/self-hosted-runner/rust-heartbeat.sh:11:repo="${REPO:-devswha/ovis}"
+.issue/23/evidence/after/grep-after.txt:60:scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+.issue/23/evidence/after/grep-after.txt:61:scripts/self-hosted-runner/vm-runner.sh:56:      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/devswha/ovis --token "$T" \
+.issue/23/evidence/after/grep-after.txt:62:scripts/self-hosted-runner/winvm-runner.ps1:8:    [string]$Repository = 'devswha/ovis',
+.issue/23/evidence/after/grep-after.txt:63:scripts/self-hosted-runner/winvm-runner.sh:27:REPO=${OVIS_WINVM_REPO:-devswha/ovis}
+.issue/23/evidence/after/grep-after.txt:77:scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+.issue/23/evidence/after/grep-after.txt:85:scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+.issue/23/evidence/after/grep-after.txt:95:scripts/windows-install.test.ps1:1077:    Assert (-not $out.Message -and $out.Said.StartsWith('usage: & ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) [-Add | -JoinFile <path>]') -and ($out.Said -replace '\s+', ' ').Contains('sh
+.issue/23/evidence/after/grep-after.txt:97:scripts/windows-install.test.ps1:1129:    Assert ($recipe.Contains('irm https://ovis.sh/install.ps1 | iex') -and -not $recipe.Contains('"')) "control: INSTALL.md's recipe must run the installer, in one argument with no double quote: $recipe
+.issue/23/evidence/after/grep-after.txt:99:scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/23/evidence/after/grep-after.txt:100:scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/23/evidence/after/grep-after.txt:106:server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+.issue/23/evidence/after/grep-after.txt:107:server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores the newest page of messages in IndexedD
+.issue/23/evidence/after/grep-after.txt:115:server/updater.ts:51:export const INSTALLED_BINARY_REASON = "Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://ovis.sh/install.sh | sh, or irm https://ovis.sh/install.ps1 | iex on Windows),
+.issue/23/evidence/after/grep-after.txt:117:shared/memory.ts:122:/** `git:github.com/devswha/ovis` reads as `devswha/ovis`. */
+.issue/23/evidence/before/grep-before.txt:2:# git grep -nE "devswha/ovis|devswha\.ovis|ovis\.sh|devswha\.workers\.dev" -- server shared scripts package.json ':!*.test.ts' ':!*.test.tsx'
+.issue/23/evidence/before/grep-before.txt:3:package.json:10:    "url": "git+https://github.com/devswha/ovis.git"
+.issue/23/evidence/before/grep-before.txt:7:scripts/changelog-fold.ts:10:const REPO = "https://github.com/devswha/ovis";
+.issue/23/evidence/before/grep-before.txt:12:scripts/film/stage.ts:321:const CMD = "curl -fsSL https://ovis.sh/install.sh | sh";
+.issue/23/evidence/before/grep-before.txt:17:scripts/growth-snapshot.ts:42:const repo = argument(args, "--repo") ?? "devswha/ovis";
+.issue/23/evidence/before/grep-before.txt:18:scripts/plugin-cli.ts:134:export const GUIDE = "https://github.com/devswha/ovis/blob/main/docs/guide.md";
+.issue/23/evidence/before/grep-before.txt:22:scripts/plugin.ts:131:  ? "irm https://ovis.sh/install.ps1 | iex"
+.issue/23/evidence/before/grep-before.txt:23:scripts/plugin.ts:132:  : "curl -fsSL https://ovis.sh/install.sh | sh";
+.issue/23/evidence/before/grep-before.txt:24:scripts/pty-sidecar.ts:28:const RELEASES = "https://github.com/devswha/ovis/releases/download";
+.issue/23/evidence/before/grep-before.txt:26:scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+.issue/23/evidence/before/grep-before.txt:57:scripts/release-guards.ts:55:export const manifestUrl = (version: number): string => `https://github.com/devswha/ovis/releases/download/remote-v${version}/manifest.json`;
+.issue/23/evidence/before/grep-before.txt:58:scripts/self-hosted-runner/README.md:349:(`run.sh --repo devswha/ovis --count 4 --labels self-hosted-ovis` from a copy of this directory in
+.issue/23/evidence/before/grep-before.txt:59:scripts/self-hosted-runner/README.md:370:run.sh --repo devswha/ovis --count 6 --reserved 2 --labels self-hosted-ovis,self-hosted-ovis-p620 ...
+.issue/23/evidence/before/grep-before.txt:60:scripts/self-hosted-runner/README.md:574:gh api -X POST repos/devswha/ovis/actions/runners/registration-token --jq .token \
+.issue/23/evidence/before/grep-before.txt:61:scripts/self-hosted-runner/README.md:583:  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/devswha/ovis/actions/runners/ID`)
+.issue/23/evidence/before/grep-before.txt:62:scripts/self-hosted-runner/README.md:804:  job's "Set up runner" step, which shows `Runner guard: <event> from devswha/ovis`. Do not run
+.issue/23/evidence/before/grep-before.txt:63:scripts/self-hosted-runner/README.md:888:Description=winvm's ephemeral runner for Native Windows install (devswha/ovis)
+.issue/23/evidence/before/grep-before.txt:64:scripts/self-hosted-runner/rust-heartbeat.sh:11:repo="${REPO:-devswha/ovis}"
+.issue/23/evidence/before/grep-before.txt:65:scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+.issue/23/evidence/before/grep-before.txt:66:scripts/self-hosted-runner/vm-runner.sh:56:      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/devswha/ovis --token "$T" \
+.issue/23/evidence/before/grep-before.txt:67:scripts/self-hosted-runner/winvm-runner.ps1:8:    [string]$Repository = 'devswha/ovis',
+.issue/23/evidence/before/grep-before.txt:68:scripts/self-hosted-runner/winvm-runner.sh:27:REPO=${OVIS_WINVM_REPO:-devswha/ovis}
+.issue/23/evidence/before/grep-before.txt:69:scripts/server-install.ts:22:export const DEFAULT_RELEASES = "https://github.com/devswha/ovis/releases/download";
+.issue/23/evidence/before/grep-before.txt:83:scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+.issue/23/evidence/before/grep-before.txt:91:scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+.issue/23/evidence/before/grep-before.txt:101:scripts/windows-install.test.ps1:1077:    Assert (-not $out.Message -and $out.Said.StartsWith('usage: & ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) [-Add | -JoinFile <path>]') -and ($out.Said -replace '\s+', ' ').Contains('sh
+.issue/23/evidence/before/grep-before.txt:103:scripts/windows-install.test.ps1:1129:    Assert ($recipe.Contains('irm https://ovis.sh/install.ps1 | iex') -and -not $recipe.Contains('"')) "control: INSTALL.md's recipe must run the installer, in one argument with no double quote: $recipe
+.issue/23/evidence/before/grep-before.txt:105:scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/23/evidence/before/grep-before.txt:106:scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/23/evidence/before/grep-before.txt:112:server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+.issue/23/evidence/before/grep-before.txt:113:server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores the newest page of messages in IndexedD
+.issue/23/evidence/before/grep-before.txt:114:server/pc-install.ts:19:export const INSTALLER = "https://ovis.sh/install.sh";
+.issue/23/evidence/before/grep-before.txt:115:server/pc-install.ts:21:export const installerAt = (release: string): string => `https://raw.githubusercontent.com/devswha/ovis/${release}/install.sh`;
+.issue/23/evidence/before/grep-before.txt:118:server/push.ts:99:const DEFAULT_SUBJECT = "https://github.com/devswha/ovis";
+.issue/23/evidence/before/grep-before.txt:123:server/remote-bundle.ts:22:  return `https://github.com/devswha/ovis/releases/download/remote-v${REMOTE_BUNDLE_VERSION}/manifest.json`;
+.issue/23/evidence/before/grep-before.txt:128:server/updater.ts:51:export const INSTALLED_BINARY_REASON = "Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://ovis.sh/install.sh | sh, or irm https://ovis.sh/install.ps1 | iex on Windows),
+.issue/23/evidence/before/grep-before.txt:130:shared/memory.ts:122:/** `git:github.com/devswha/ovis` reads as `devswha/ovis`. */
+.issue/23/evidence/comment-followup.md:9:- `install.sh` and `install.ps1` are not published: they use `devswha/ovis` for the source clone, `herdr plugin install`,
+.issue/23/evidence/comment.md:3:The server no longer opens runtime connections to `devswha/ovis`, `ovis.sh` or `*.devswha.workers.dev`
+.issue/23/evidence/comment.md:60:- `install.sh` (repository root) still has `REPO="devswha/ovis"`. Publishing it as is to `ovis-releases` would make
+.issue/23/evidence/review.json:45:      "content": "installerAt(release) now ignores its argument and returns the installer on the releases repository's main branch, a mutable ref run over SSH on remote PCs. Before, it was the script at the release's own tag ('never a newer copy'). A script newer than the release being installed can reach older releases. install.sh in this repo still has REPO=devswha/ovis, so the script served from ovis-releases is a separate copy that must be kept in sync and must honor OVIS_REF. Consider a tag or commit pinned path in the releases repo (for example /<release>/install.sh) if it is available."
+.issue/24/evidence/comment.md:3:The screens no longer link to upstream (`devswha/ovis`) or ovis.sh. Help links and the About link open `Mineru98/ovis`; the ovis.sh site, Star, Discord and privacy links are gone. A PC that names no relay now says so in its relay status (`named: false`), and the page offers no relay there. Settings shows no usage-counts group on a PC that cannot send any.
+.issue/24/evidence/review.json:29:      "content": "A user-visible entry point to upstream remains that the acceptance grep (devswha/ovis|devswha\\.ovis|ovis\\.sh) cannot match: 'Open the store' links to STORE_PAGES (src/lib/appShell.ts:19-22: apps.apple.com/app/id6824664162 and play.google.com ...id=sh.ovis.app), which are upstream's store apps; SetupGuide.tsx:1016-1017 shows the same two links as store badges. The issue's goal is to remove links that lead to upstream, so either remove these or record them as a tracked follow-up."
+.issue/25/evidence/after/correction-check.txt:12:devswha/ovis 200
+.issue/25/evidence/after/correction-check.txt:13:devswha/ovis/releases/latest 200
+.issue/25/evidence/after/correction-check.txt:14:devswha/ovis/tags?per_page=100&page=1 200
+.issue/25/evidence/after/correction-check.txt:15:devswha/ovis git discovery 200
+.issue/25/evidence/after/correction-check.txt:22:https://api.github.com/repos/devswha/ovis/tags?per_page=100&page=1 returned 200 and a tag array
+.issue/25/evidence/after/grep-after.txt:1:install.ps1:52:OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/devswha/ovis/blob/main/INSTALL.md
+.issue/25/evidence/after/grep-after.txt:2:install.ps1:277:    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/devswha/ovis.git', 'v*') |
+.issue/25/evidence/after/grep-after.txt:3:install.ps1:378:    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/devswha/ovis/releases/download' }
+.issue/25/evidence/after/grep-after.txt:4:install.ps1:1326:        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/devswha/ovis/$Ref/herdr-plugin.toml").Content
+.issue/25/evidence/after/grep-after.txt:5:install.ps1:1387:    try { Run-Tool herdr @('plugin', 'install', 'devswha/ovis', '--ref', $Ref, '--yes') }
+.issue/25/evidence/after/grep-after.txt:6:install.ps1:1463:                $listed = & git ls-remote 'https://github.com/devswha/ovis.git' -- $Ref "$Ref^{}"
+.issue/25/evidence/after/grep-after.txt:9:install.ps1:2005:        $starred = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-after.txt:10:install.ps1:2008:            Write-Host 'Ovis: if it helps you, a GitHub star helps other herdr users find it: https://github.com/devswha/ovis'
+.issue/25/evidence/after/grep-after.txt:11:install.ps1:2013:                    $given = Invoke-GhApi '--method PUT user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-after.txt:12:install.sh:74:REPO="devswha/ovis"
+.issue/25/evidence/after/grep-after.txt:14:scripts/install-herdr-core.test.ts:135:    const plugin = `[ "$1 $2" = "plugin list" ] && echo "- devswha.ovis (Ovis) enabled [github:devswha/ovis@v0.4.22]"; exit 0`;
+.issue/25/evidence/after/grep-after.txt:15:scripts/install-ovis-command.test.ts:814:    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen)`);
+.issue/25/evidence/after/grep-after.txt:16:scripts/install-star.test.ts:62:  *" https://raw.githubusercontent.com/devswha/ovis/$OVIS_REF/herdr-plugin.toml")
+.issue/25/evidence/after/grep-after.txt:17:scripts/install-star.test.ts:66:  *" https://github.com/devswha/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404
+.issue/25/evidence/after/grep-after.txt:18:scripts/install-star.test.ts:284:  const manifest = "https://raw.githubusercontent.com/devswha/ovis/v0.4.13/herdr-plugin.toml";
+.issue/25/evidence/after/grep-after.txt:19:scripts/install-star.test.ts:364:    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/devswha/ovis"]);
+.issue/25/evidence/after/grep-after.txt:20:scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+.issue/25/evidence/after/grep-after.txt:21:scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+.issue/25/evidence/after/grep-after.txt:22:scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-after.txt:23:scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-after.txt:24:server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+.issue/25/evidence/after/grep-corrected.txt:1:install.ps1:52:OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/devswha/ovis/blob/main/INSTALL.md
+.issue/25/evidence/after/grep-corrected.txt:2:install.ps1:277:    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/devswha/ovis.git', 'v*') |
+.issue/25/evidence/after/grep-corrected.txt:3:install.ps1:378:    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/devswha/ovis/releases/download' }
+.issue/25/evidence/after/grep-corrected.txt:4:install.ps1:1326:        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/devswha/ovis/$Ref/herdr-plugin.toml").Content
+.issue/25/evidence/after/grep-corrected.txt:5:install.ps1:1387:    try { Run-Tool herdr @('plugin', 'install', 'devswha/ovis', '--ref', $Ref, '--yes') }
+.issue/25/evidence/after/grep-corrected.txt:6:install.ps1:1463:                $listed = & git ls-remote 'https://github.com/devswha/ovis.git' -- $Ref "$Ref^{}"
+.issue/25/evidence/after/grep-corrected.txt:7:install.ps1:1471:                    throw "The installed plugin is at commit $($installedCommit.Substring(0, 12)), $at. This installer does not move an installed plugin to another branch or commit, or to where its branch has moved since, so $unchanged. To install $Ref, stop Ovis (herdr plugin action invoke $pluginId.stop-windows), run `$env:OVIS_FROM_SOURCE = '1'; herdr plugin install devswha/ovis --ref $Ref --yes (INSTALL.md, Update: it replaces the checkout), then run this again."
+.issue/25/evidence/after/grep-corrected.txt:8:install.ps1:1907:$tokenLine = "Ovis: on a PC other people sign in to, set OVIS_TOKEN first, where Ovis reads it at every start: without it any local user counts as this PC (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen); $tokenWhere"
+.issue/25/evidence/after/grep-corrected.txt:9:install.ps1:2005:        $starred = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-corrected.txt:10:install.ps1:2008:            Write-Host 'Ovis: if it helps you, a GitHub star helps other herdr users find it: https://github.com/devswha/ovis'
+.issue/25/evidence/after/grep-corrected.txt:11:install.ps1:2013:                    $given = Invoke-GhApi '--method PUT user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-corrected.txt:12:install.sh:74:REPO="devswha/ovis"
+.issue/25/evidence/after/grep-corrected.txt:13:ovis-site/assets/platform.js:70:   * @param {{ tag_name?: unknown, published_at?: unknown, assets?: unknown } | null} release the answer of GET /repos/devswha/ovis/releases/latest
+.issue/25/evidence/after/grep-corrected.txt:14:ovis-site/assets/platform.js:82:    return { text: `${tag} · ${published.slice(0, 10)}`, href: `https://github.com/devswha/ovis/releases/tag/${tag}` };
+.issue/25/evidence/after/grep-corrected.txt:15:ovis-site/assets/platform.js:114:    fetch("https://api.github.com/repos/devswha/ovis/releases/latest").then((r) => (r.ok ? r.json() : null)).then((release) => {
+.issue/25/evidence/after/grep-corrected.txt:16:ovis-site/index.html:2443:fetch('https://api.github.com/repos/devswha/ovis').then((r) => r.ok ? r.json() : null).then((d) => {
+.issue/25/evidence/after/grep-corrected.txt:17:relay/shell-mirror.ts:16:export const REPOSITORY = "devswha/ovis";
+.issue/25/evidence/after/grep-corrected.txt:18:scripts/build-server.ts:108:    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a repository secret: gh secret set ${SIGNING_KEY_VARIABLE} --env release-signing --repo devswha/ovis < <that file>. Keep a copy offline, then delete this file.`);
+.issue/25/evidence/after/grep-corrected.txt:19:scripts/install-herdr-core.test.ts:135:    const plugin = `[ "$1 $2" = "plugin list" ] && echo "- devswha.ovis (Ovis) enabled [github:devswha/ovis@v0.4.22]"; exit 0`;
+.issue/25/evidence/after/grep-corrected.txt:20:scripts/install-ovis-command.test.ts:814:    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen)`);
+.issue/25/evidence/after/grep-corrected.txt:21:scripts/install-star.test.ts:62:  *" https://raw.githubusercontent.com/devswha/ovis/$OVIS_REF/herdr-plugin.toml")
+.issue/25/evidence/after/grep-corrected.txt:22:scripts/install-star.test.ts:66:  *" https://github.com/devswha/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+.issue/25/evidence/after/grep-corrected.txt:23:scripts/install-star.test.ts:284:  const manifest = "https://raw.githubusercontent.com/devswha/ovis/v0.4.13/herdr-plugin.toml";
+.issue/25/evidence/after/grep-corrected.txt:24:scripts/install-star.test.ts:364:    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/devswha/ovis"]);
+.issue/25/evidence/after/grep-corrected.txt:25:scripts/ovis-site-platform.test.ts:94:      href: "https://github.com/devswha/ovis/releases/tag/v0.5.9",
+.issue/25/evidence/after/grep-corrected.txt:26:scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+.issue/25/evidence/after/grep-corrected.txt:27:scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+.issue/25/evidence/after/grep-corrected.txt:28:scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+.issue/25/evidence/after/grep-corrected.txt:29:scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+.issue/25/evidence/after/grep-corrected.txt:30:scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-corrected.txt:31:scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/after/grep-corrected.txt:32:server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+.issue/25/evidence/after/grep-corrected.txt:33:server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores the newest page of messages in IndexedDB so the chat shows up instantly on a cold start.</p>
+.issue/25/evidence/after/link-check.txt:15:  2/2   ovis-site/404.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:16:  4/4   ovis-site/_redirects  e.g. https://github.com/Mineru98/ovis-releases/releases
+.issue/25/evidence/after/link-check.txt:17:  1/2   ovis-site/assets/platform.js  e.g. https://api.github.com/repos/Mineru98/ovis/releases/latest
+.issue/25/evidence/after/link-check.txt:18:  3/3   ovis-site/beta/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:19:  6/6   ovis-site/index.html  e.g. https://api.github.com/repos/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:20:  3/3   ovis-site/ja/beta/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:21:  3/3   ovis-site/ko/beta/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:22:  7/7   ovis-site/ko/privacy/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:23:  5/5   ovis-site/ko/support/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:24:  8/8   ovis-site/llms.txt  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:25:  7/7   ovis-site/privacy/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:26:  5/5   ovis-site/support/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/after/link-check.txt:27:  3/3   ovis-site/zh/beta/index.html  e.g. https://github.com/Mineru98/ovis
+.issue/25/evidence/before/grep-before.txt:1:CONTRIBUTING.md:4:ideas go in an [issue](https://github.com/devswha/ovis/issues/new/choose); security problems never
+.issue/25/evidence/before/grep-before.txt:2:CONTRIBUTING.md:8:**Features.** Open a [feature request](https://github.com/devswha/ovis/issues/new?template=feature_request.yml)
+.issue/25/evidence/before/grep-before.txt:3:CONTRIBUTING.md:34:git clone https://github.com/devswha/ovis.git
+.issue/25/evidence/before/grep-before.txt:4:DESIGN.md:1207:  stroke as agreed in [#2705](https://github.com/devswha/ovis/issues/2705), retaining its existing
+.issue/25/evidence/before/grep-before.txt:5:INSTALL.md:230:herdr plugin install devswha/ovis --yes
+.issue/25/evidence/before/grep-before.txt:6:INSTALL.md:310:git clone https://github.com/devswha/ovis.git
+.issue/25/evidence/before/grep-before.txt:7:INSTALL.md:431:- Plugin alternative: `herdr plugin install devswha/ovis --yes` again. It replaces the
+.issue/25/evidence/before/grep-before.txt:8:README.ja.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest rel
+.issue/25/evidence/before/grep-before.txt:9:README.ja.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+.issue/25/evidence/before/grep-before.txt:10:README.ko.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest rel
+.issue/25/evidence/before/grep-before.txt:11:README.ko.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+.issue/25/evidence/before/grep-before.txt:12:README.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest releas
+.issue/25/evidence/before/grep-before.txt:13:README.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+.issue/25/evidence/before/grep-before.txt:14:README.zh-CN.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest 
+.issue/25/evidence/before/grep-before.txt:15:README.zh-CN.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+.issue/25/evidence/before/grep-before.txt:16:SECURITY.md:9:[GitHub's private vulnerability reporting](https://github.com/devswha/ovis/security/advisories/new).
+.issue/25/evidence/before/grep-before.txt:17:crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch:20:+// Modified by Ovis (https://github.com/devswha/ovis): run_embedded.
+.issue/25/evidence/before/grep-before.txt:18:crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch:47:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:19:crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch:58:+// Modified by Ovis (https://github.com/devswha/ovis): the embed module.
+.issue/25/evidence/before/grep-before.txt:20:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:30:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:21:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:46:+// Modified by Ovis (https://github.com/devswha/ovis): the embedder's settings.
+.issue/25/evidence/before/grep-before.txt:22:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:64:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:23:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:122:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+.issue/25/evidence/before/grep-before.txt:24:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:144:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+.issue/25/evidence/before/grep-before.txt:25:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:191:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+.issue/25/evidence/before/grep-before.txt:26:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:209:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:27:crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:251:+// Modified by Ovis (https://github.com/devswha/ovis): the recovery policy's tests.
+.issue/25/evidence/before/grep-before.txt:28:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:25: // Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:29:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:89:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's settings.
+.issue/25/evidence/before/grep-before.txt:30:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:107:-// Modified by Ovis (https://github.com/devswha/ovis): the embedder's settings.
+.issue/25/evidence/before/grep-before.txt:31:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:108:+// Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+.issue/25/evidence/before/grep-before.txt:32:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:136:+// Modified by Ovis (https://github.com/devswha/ovis): the solo-pane tests.
+.issue/25/evidence/before/grep-before.txt:33:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:154:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:34:crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:218:+// Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+.issue/25/evidence/before/grep-before.txt:35:crates/ovis-tui/patches/0005-feat-embed-let-an-embedding-program-forbid-starting-.patch:44:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder may forbid the start.
+.issue/25/evidence/before/grep-before.txt:36:crates/ovis-tui/patches/0006-feat-embed-let-an-embedding-program-hide-the-version.patch:19:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder may hide the version badge.
+.issue/25/evidence/before/grep-before.txt:37:crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:59:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+.issue/25/evidence/before/grep-before.txt:38:crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:99: // Modified by Ovis (https://github.com/devswha/ovis): the solo-pane tests.
+.issue/25/evidence/before/grep-before.txt:39:crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:143:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+.issue/25/evidence/before/grep-before.txt:40:crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:215:+// Modified by Ovis (https://github.com/devswha/ovis): input typed while a terminal recovered.
+.issue/25/evidence/before/grep-before.txt:41:crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:217: // Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+.issue/25/evidence/before/grep-before.txt:42:docs/agent-setup.md:13:> https://github.com/devswha/ovis/blob/main/skills/ovis-setup/SKILL.md. My account id is `<id>`.
+.issue/25/evidence/before/grep-before.txt:43:docs/agent-setup.md:47:mkdir -p ~/.claude/skills/ovis-setup && curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o ~/.claude/skills/ovis-setup/SKILL.md
+.issue/25/evidence/before/grep-before.txt:44:docs/agent-setup.md:49:mkdir -p ~/.agents/skills/ovis-setup && curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o ~/.agents/skills/ovis-setup/SKILL.md
+.issue/25/evidence/before/grep-before.txt:45:docs/brand/README.md:19:[repository settings](https://github.com/devswha/ovis/settings),
+.issue/25/evidence/before/grep-before.txt:46:docs/guide.md:89:herdr plugin install devswha/ovis
+.issue/25/evidence/before/grep-before.txt:47:docs/guide.md:95:git clone https://github.com/devswha/ovis.git
+.issue/25/evidence/before/grep-before.txt:48:docs/guide.md:438:Known limits ([#2314](https://github.com/devswha/ovis/issues/2314)): nothing herdr or Letta
+.issue/25/evidence/before/grep-before.txt:51:docs/ios-home-screen-testing.md:3:[PR #199](https://github.com/devswha/ovis/pull/199) addresses
+.issue/25/evidence/before/grep-before.txt:52:docs/ios-home-screen-testing.md:4:[#164](https://github.com/devswha/ovis/issues/164) by removing
+.issue/25/evidence/before/grep-before.txt:53:docs/ios-home-screen-testing.md:15:- The original [iPhone report](https://github.com/devswha/ovis/issues/164#issuecomment-5905630127)
+.issue/25/evidence/before/grep-before.txt:54:docs/ios-home-screen-testing.md:19:- A second [physical-iPhone report](https://github.com/devswha/ovis/issues/164#issuecomment-5909282333)
+.issue/25/evidence/before/grep-before.txt:55:docs/relay.md:800:the usage line without it: reinstall the plugin (`herdr plugin install devswha/ovis`), which
+.issue/25/evidence/before/grep-before.txt:56:docs/remote-pcs.md:479:The default manifest is `https://github.com/devswha/ovis/releases/download/remote-v<REMOTE_BUNDLE_VERSION>/manifest.json`, with the version from `shared/machines.ts`. Version an
+.issue/25/evidence/before/grep-before.txt:57:install.ps1:52:OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/devswha/ovis/blob/main/INSTALL.md
+.issue/25/evidence/before/grep-before.txt:58:install.ps1:277:    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/devswha/ovis.git', 'v*') |
+.issue/25/evidence/before/grep-before.txt:59:install.ps1:378:    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/devswha/ovis/releases/download' }
+.issue/25/evidence/before/grep-before.txt:60:install.ps1:1326:        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/devswha/ovis/$Ref/herdr-plugin.toml").Content
+.issue/25/evidence/before/grep-before.txt:61:install.ps1:1387:    try { Run-Tool herdr @('plugin', 'install', 'devswha/ovis', '--ref', $Ref, '--yes') }
+.issue/25/evidence/before/grep-before.txt:62:install.ps1:1463:                $listed = & git ls-remote 'https://github.com/devswha/ovis.git' -- $Ref "$Ref^{}"
+.issue/25/evidence/before/grep-before.txt:65:install.ps1:2005:        $starred = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/before/grep-before.txt:66:install.ps1:2008:            Write-Host 'Ovis: if it helps you, a GitHub star helps other herdr users find it: https://github.com/devswha/ovis'
+.issue/25/evidence/before/grep-before.txt:67:install.ps1:2013:                    $given = Invoke-GhApi '--method PUT user/starred/devswha/ovis'
+.issue/25/evidence/before/grep-before.txt:68:install.sh:74:REPO="devswha/ovis"
+.issue/25/evidence/before/grep-before.txt:69:ovis-site/404.html:36:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://github.com/
+.issue/25/evidence/before/grep-before.txt:70:ovis-site/_redirects:8:/Ovis.dmg https://github.com/devswha/ovis/releases/latest/download/Ovis.dmg 302
+.issue/25/evidence/before/grep-before.txt:71:ovis-site/_redirects:10:/Ovis.exe https://github.com/devswha/ovis/releases/latest/download/Ovis.exe 302
+.issue/25/evidence/before/grep-before.txt:72:ovis-site/_redirects:13:/Ovis-mac-arm64.dmg https://github.com/devswha/ovis/releases/latest/download/Ovis-mac-arm64.dmg 302
+.issue/25/evidence/before/grep-before.txt:73:ovis-site/_redirects:14:/Ovis-win-x64.exe https://github.com/devswha/ovis/releases/latest/download/Ovis-win-x64.exe 302
+.issue/25/evidence/before/grep-before.txt:74:ovis-site/_redirects:15:/Ovis-mac-x64.dmg https://github.com/devswha/ovis/releases/latest/download/Ovis-mac-x64.dmg 302
+.issue/25/evidence/before/grep-before.txt:75:ovis-site/_redirects:16:/Ovis-linux-x64.deb https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-x64.deb 302
+.issue/25/evidence/before/grep-before.txt:76:ovis-site/_redirects:17:/Ovis-linux-arm64.deb https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-arm64.deb 302
+.issue/25/evidence/before/grep-before.txt:77:ovis-site/_redirects:18:/Ovis-linux-x64.AppImage https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-x64.AppImage 302
+.issue/25/evidence/before/grep-before.txt:78:ovis-site/_redirects:19:/Ovis-linux-arm64.AppImage https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-arm64.AppImage 302
+.issue/25/evidence/before/grep-before.txt:79:ovis-site/_redirects:21:/docs https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+.issue/25/evidence/before/grep-before.txt:80:ovis-site/_redirects:22:/docs/* https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+.issue/25/evidence/before/grep-before.txt:81:ovis-site/_redirects:23:/guide https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+.issue/25/evidence/before/grep-before.txt:82:ovis-site/_redirects:24:/guide/* https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+.issue/25/evidence/before/grep-before.txt:83:ovis-site/_redirects:25:/install https://github.com/devswha/ovis/blob/main/README.md#install 302
+.issue/25/evidence/before/grep-before.txt:84:ovis-site/_redirects:26:/changelog https://github.com/devswha/ovis/blob/main/CHANGELOG.md 302
+.issue/25/evidence/before/grep-before.txt:85:ovis-site/assets/platform.js:72:   * @param {{ tag_name?: unknown, published_at?: unknown, assets?: unknown } | null} release the answer of GET /repos/devswha/ovis/releases/latest
+.issue/25/evidence/before/grep-before.txt:86:ovis-site/assets/platform.js:84:    return { text: `${tag} · ${published.slice(0, 10)}`, href: `https://github.com/devswha/ovis/releases/tag/${tag}` };
+.issue/25/evidence/before/grep-before.txt:87:ovis-site/assets/platform.js:116:    fetch("https://api.github.com/repos/devswha/ovis/releases/latest").then((r) => (r.ok ? r.json() : null)).then((release) => {
+.issue/25/evidence/before/grep-before.txt:88:ovis-site/beta/index.html:59:<p class="note">Found a bug? <a href="https://github.com/devswha/ovis/issues">Open an issue on GitHub</a>.</p>
+.issue/25/evidence/before/grep-before.txt:89:ovis-site/beta/index.html:64:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://gith
+.issue/25/evidence/before/grep-before.txt:90:ovis-site/index.html:1878:  {"@type": "SoftwareApplication", "@id": "https://ovis.sh/#app", "name": "Ovis", "alternateName": "herdr web UI", "url": "https://ovis.sh/", "description": "Ovis is a free, 
+.issue/25/evidence/before/grep-before.txt:91:ovis-site/index.html:1911:        <a class="gh-pill" href="https://github.com/devswha/ovis" aria-label="Ovis on GitHub"><svg class="gh-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentC
+.issue/25/evidence/before/grep-before.txt:92:ovis-site/index.html:2176:              Install <a href="https://github.com/devswha/ovis#install">the Ovis server</a> on your computer with one command. On Linux and macOS: <code>curl -fsSL https://ov
+.issue/25/evidence/before/grep-before.txt:93:ovis-site/index.html:2205:              Yes, anonymous usage counts, on by default. They include a random install ID, the version, your OS and CPU, how Ovis was installed, which kinds of coding agents
+.issue/25/evidence/before/grep-before.txt:94:ovis-site/index.html:2293:        <li><a href="https://github.com/devswha/ovis">GitHub</a></li>
+.issue/25/evidence/before/grep-before.txt:95:ovis-site/index.html:2295:        <li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md">Guide</a></li>
+.issue/25/evidence/before/grep-before.txt:96:ovis-site/index.html:2444:fetch('https://api.github.com/repos/devswha/ovis').then((r) => r.ok ? r.json() : null).then((d) => {
+.issue/25/evidence/before/grep-before.txt:97:ovis-site/index.html:2462:<script type="application/json" id="i18n-data">{"What's new":{"zh":"新功能","ja":"新機能","ko":"새로운 기능"},"Download for Windows":{"zh":"下载 Windows 版","ja
+.issue/25/evidence/before/grep-before.txt:98:ovis-site/ja/beta/index.html:59:<p class="note">バグを見つけたら <a href="https://github.com/devswha/ovis/issues">GitHub の Issue</a> で教えてください。日本語で大丈夫です。
+.issue/25/evidence/before/grep-before.txt:99:ovis-site/ja/beta/index.html:64:<footer><div class="wrap"><span>Ovis は devswha が作っています。</span><a href="/privacy/">プライバシー</a><a href="/support/">サポート</a><a href="/
+.issue/25/evidence/before/grep-before.txt:100:ovis-site/ko/beta/index.html:59:<p class="note">버그를 찾았다면 <a href="https://github.com/devswha/ovis/issues">GitHub 이슈</a>로 알려 주세요. 한국어로 써도 됩니다.</p>
+.issue/25/evidence/before/grep-before.txt:101:ovis-site/ko/beta/index.html:64:<footer><div class="wrap"><span>Ovis는 devswha가 만듭니다.</span><a href="/ko/privacy/">개인정보처리방침</a><a href="/ko/support/">지원</a><a href="/ko/
+.issue/25/evidence/before/grep-before.txt:102:ovis-site/ko/privacy/index.html:44:<p>Ovis는 devswha가 만들고, <a href="https://github.com/devswha/ovis">소스를 GitHub에</a> 공개합니다. 이 페이지의 "저희"는 devswha를 말합니
+.issue/25/evidence/before/grep-before.txt:103:ovis-site/ko/privacy/index.html:65:<p>이 연결은 Cloudflare(<code>relay-ap.ovis.sh</code>는 그 호스팅 업체)가 저희 대신 처리하므로, 서비스 앞단의 여느 네트워크처럼 �
+.issue/25/evidence/before/grep-before.txt:104:ovis-site/ko/privacy/index.html:88:<p>앱에서 알림을 켜면 휴대폰은 Apple(iOS) 또는 Google Firebase Cloud Messaging(Android)에서 푸시 토큰을 받고, 앱은 이 토큰을 PC의 알�
+.issue/25/evidence/before/grep-before.txt:105:ovis-site/ko/privacy/index.html:92:<li>Ovis 서버는 설치될 때, 업데이트될 때, 그리고 열린 날마다 하루 한 번 익명 사용 집계를 관리자에게 보냅니다. 여기에는 P
+.issue/25/evidence/before/grep-before.txt:106:ovis-site/ko/privacy/index.html:105:<p>개인정보 관련 문의는 <a href="https://github.com/devswha/ovis/issues/new">GitHub에 이슈를 남겨</a> 주세요.</p>
+.issue/25/evidence/before/grep-before.txt:107:ovis-site/ko/privacy/index.html:108:<footer><div class="wrap"><span>Ovis는 devswha가 만듭니다.</span><a href="/ko/privacy/">개인정보처리방침</a><a href="/ko/support/">지원</a><a href="
+.issue/25/evidence/before/grep-before.txt:108:ovis-site/ko/support/index.html:42:<div class="box"><p><strong>도움이 필요하거나 버그를 찾으셨나요?</strong> <a href="https://github.com/devswha/ovis/issues/new">GitHub에 이슈를 �
+.issue/25/evidence/before/grep-before.txt:109:ovis-site/ko/support/index.html:58:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#on-your-phone">휴대폰 설정</a></li>
+.issue/25/evidence/before/grep-before.txt:110:ovis-site/ko/support/index.html:59:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#access-and-safety">접근과 보안</a></li>
+.issue/25/evidence/before/grep-before.txt:111:ovis-site/ko/support/index.html:60:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md">Ovis 전체 안내</a></li>
+.issue/25/evidence/before/grep-before.txt:112:ovis-site/ko/support/index.html:64:<footer><div class="wrap"><span>Ovis는 devswha가 만듭니다.</span><a href="/ko/privacy/">개인정보처리방침</a><a href="/ko/support/">지원</a><a href="/
+.issue/25/evidence/before/grep-before.txt:113:ovis-site/llms.txt:13:Ovis is free and open source under the MIT license, made by devswha (https://github.com/devswha). The source is at https://github.com/devswha/ovis.
+.issue/25/evidence/before/grep-before.txt:114:ovis-site/llms.txt:19:- [README](https://github.com/devswha/ovis/blob/main/README.md): features, install and FAQ
+.issue/25/evidence/before/grep-before.txt:115:ovis-site/llms.txt:20:- [User guide](https://github.com/devswha/ovis/blob/main/docs/guide.md): quick start, supported agents, phone setup, remote PCs, access and safety, configuration, anonymous usage
+.issue/25/evidence/before/grep-before.txt:116:ovis-site/llms.txt:21:- [Install guide](https://github.com/devswha/ovis/blob/main/INSTALL.md): the install step by step for a coding agent, and what to do when a step fails
+.issue/25/evidence/before/grep-before.txt:117:ovis-site/llms.txt:22:- [Remote PCs](https://github.com/devswha/ovis/blob/main/docs/remote-pcs.md): other computers over SSH, and Windows PCs
+.issue/25/evidence/before/grep-before.txt:118:ovis-site/llms.txt:32:- [Changelog](https://github.com/devswha/ovis/blob/main/CHANGELOG.md)
+.issue/25/evidence/before/grep-before.txt:119:ovis-site/llms.txt:33:- [Security policy](https://github.com/devswha/ovis/blob/main/SECURITY.md): reporting a security problem privately
+.issue/25/evidence/before/grep-before.txt:120:ovis-site/llms.txt:34:- [License](https://github.com/devswha/ovis/blob/main/LICENSE): MIT
+.issue/25/evidence/before/grep-before.txt:121:ovis-site/privacy/index.html:44:<p>Ovis is made by devswha, who publishes its <a href="https://github.com/devswha/ovis">source on GitHub</a>. "We" on this page means devswha.</p>
+.issue/25/evidence/before/grep-before.txt:122:ovis-site/privacy/index.html:65:<p>Cloudflare carries these connections for us (the hosting provider, for <code>relay-ap.ovis.sh</code>), so like any network in front of a service it could record what
+.issue/25/evidence/before/grep-before.txt:123:ovis-site/privacy/index.html:88:<p>When you turn alerts on in the app, your phone gets a push token from Apple (iOS) or Google's Firebase Cloud Messaging (Android), and the app registers it with our p
+.issue/25/evidence/before/grep-before.txt:124:ovis-site/privacy/index.html:92:<li>The Ovis server sends anonymous usage counts to its maintainer: when it is installed, when it is updated, and once a day it is opened. They hold a random ID made on
+.issue/25/evidence/before/grep-before.txt:125:ovis-site/privacy/index.html:105:<p>Questions about privacy: <a href="https://github.com/devswha/ovis/issues/new">open an issue on GitHub</a>.</p>
+.issue/25/evidence/before/grep-before.txt:126:ovis-site/privacy/index.html:108:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://
+.issue/25/evidence/before/grep-before.txt:127:ovis-site/support/index.html:42:<div class="box"><p><strong>Need help or found a bug?</strong> <a href="https://github.com/devswha/ovis/issues/new">Open an issue on GitHub</a>. Please include your pho
+.issue/25/evidence/before/grep-before.txt:128:ovis-site/support/index.html:58:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#on-your-phone">Phone setup</a></li>
+.issue/25/evidence/before/grep-before.txt:129:ovis-site/support/index.html:59:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#access-and-safety">Access and safety</a></li>
+.issue/25/evidence/before/grep-before.txt:130:ovis-site/support/index.html:60:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md">The full Ovis guide</a></li>
+.issue/25/evidence/before/grep-before.txt:131:ovis-site/support/index.html:64:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://g
+.issue/25/evidence/before/grep-before.txt:132:ovis-site/zh/beta/index.html:59:<p class="note">发现问题？<a href="https://github.com/devswha/ovis/issues">在 GitHub 上提交 issue</a>，用中文写就行。</p>
+.issue/25/evidence/before/grep-before.txt:133:ovis-site/zh/beta/index.html:64:<footer><div class="wrap"><span>Ovis 由 devswha 制作。</span><a href="/privacy/">隐私</a><a href="/support/">支持</a><a href="/zh/beta/">测试版</a><a href="h
+.issue/25/evidence/before/grep-before.txt:134:push-relay/test-push.ts:37:  vapidDetails: { subject: "https://github.com/devswha/ovis", publicKey: pc.publicKey, privateKey: pc.privateKey },
+.issue/25/evidence/before/grep-before.txt:135:push-relay/worker.test.ts:89:    vapidDetails: { subject: "https://github.com/devswha/ovis", publicKey: key.publicKey, privateKey: key.privateKey },
+.issue/25/evidence/before/grep-before.txt:136:relay/shell-mirror.ts:16:export const REPOSITORY = "devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:138:scripts/changelog-fold.test.ts:9:const pull = (n: number) => `https://github.com/devswha/ovis/pull/${n}`;
+.issue/25/evidence/before/grep-before.txt:139:scripts/changelog-fold.test.ts:13:  "[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.2...HEAD",
+.issue/25/evidence/before/grep-before.txt:140:scripts/changelog-fold.test.ts:14:  "[1.2.2]: https://github.com/devswha/ovis/compare/v1.2.1...v1.2.2", "",
+.issue/25/evidence/before/grep-before.txt:141:scripts/changelog-fold.test.ts:30:      "[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.3...HEAD",
+.issue/25/evidence/before/grep-before.txt:142:scripts/changelog-fold.test.ts:31:      "[1.2.3]: https://github.com/devswha/ovis/compare/v1.2.2...v1.2.3",
+.issue/25/evidence/before/grep-before.txt:143:scripts/changelog-fold.test.ts:32:      "[1.2.2]: https://github.com/devswha/ovis/compare/v1.2.1...v1.2.2", "",
+.issue/25/evidence/before/grep-before.txt:144:scripts/changelog-fold.test.ts:65:      [changelog.replace("[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.2...HEAD\n", ""), "end its links"],
+.issue/25/evidence/before/grep-before.txt:145:scripts/changelog-fold.ts:10:const REPO = "https://github.com/devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:146:scripts/growth-snapshot.ts:42:const repo = argument(args, "--repo") ?? "devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:147:scripts/install-herdr-core.test.ts:135:    const plugin = `[ "$1 $2" = "plugin list" ] && echo "- devswha.ovis (Ovis) enabled [github:devswha/ovis@v0.4.22]"; exit 0`;
+.issue/25/evidence/before/grep-before.txt:148:scripts/install-ovis-command.test.ts:814:    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen)`);
+.issue/25/evidence/before/grep-before.txt:149:scripts/install-star.test.ts:62:  *" https://raw.githubusercontent.com/devswha/ovis/$OVIS_REF/herdr-plugin.toml")
+.issue/25/evidence/before/grep-before.txt:150:scripts/install-star.test.ts:66:  *" https://github.com/devswha/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+.issue/25/evidence/before/grep-before.txt:151:scripts/install-star.test.ts:284:  const manifest = "https://raw.githubusercontent.com/devswha/ovis/v0.4.13/herdr-plugin.toml";
+.issue/25/evidence/before/grep-before.txt:152:scripts/install-star.test.ts:364:    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/devswha/ovis"]);
+.issue/25/evidence/before/grep-before.txt:153:scripts/ovis-site-platform.test.ts:94:      href: "https://github.com/devswha/ovis/releases/tag/v0.5.9",
+.issue/25/evidence/before/grep-before.txt:154:scripts/ovis-site.test.ts:205:    fail(oldRepo, "Use https://github.com/devswha/ovis for the repository:");
+.issue/25/evidence/before/grep-before.txt:155:scripts/ovis-site.test.ts:210:    const license = "https://github.com/devswha/ovis/blob/main/LICENSE";
+.issue/25/evidence/before/grep-before.txt:156:scripts/ovis-site.test.ts:292:      return url.includes("devswha/herdr-web-ui") ? [`${url}: the repository is https://github.com/devswha/ovis now`] : [];
+.issue/25/evidence/before/grep-before.txt:157:scripts/plugin-cli.ts:134:export const GUIDE = "https://github.com/devswha/ovis/blob/main/docs/guide.md";
+.issue/25/evidence/before/grep-before.txt:158:scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+.issue/25/evidence/before/grep-before.txt:159:scripts/release-ci-reuse.test.ts:11:const REPO = "devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:160:scripts/release-ci-reuse.test.ts:632:describe("runs of devswha/ovis", () => {
+.issue/25/evidence/before/grep-before.txt:161:scripts/rust-heartbeat.test.ts:9:const repo = "devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:162:scripts/self-hosted-runner.test.ts:38:      env: { PATH: process.env.PATH ?? "", GITHUB_EVENT_NAME: eventName, GITHUB_REPOSITORY: "devswha/ovis", GITHUB_EVENT_PATH: eventPath },
+.issue/25/evidence/before/grep-before.txt:163:scripts/self-hosted-runner.test.ts:142:        ...(event.repository === "unset" ? {} : { GITHUB_REPOSITORY: "devswha/ovis" }),
+.issue/25/evidence/before/grep-before.txt:164:scripts/self-hosted-runner.test.ts:1818:      ["pull_request", { pull_request: { head: { repo: { full_name: "devswha/ovis" } } } }],
+.issue/25/evidence/before/grep-before.txt:165:scripts/self-hosted-runner.test.ts:1819:      ["pull_request_review", { pull_request: { head: { repo: { full_name: "devswha/ovis" } } } }],
+.issue/25/evidence/before/grep-before.txt:166:scripts/self-hosted-runner.test.ts:1820:      ["workflow_run", { workflow_run: { head_repository: { full_name: "devswha/ovis" } } }],
+.issue/25/evidence/before/grep-before.txt:168:scripts/self-hosted-runner.test.ts:1876:      ["pull_request", named("devswha/ovis ")],
+.issue/25/evidence/before/grep-before.txt:169:scripts/self-hosted-runner.test.ts:1878:      ["pull_request", named("devswha/ovis\u200b")],
+.issue/25/evidence/before/grep-before.txt:170:scripts/self-hosted-runner.test.ts:1879:      ["pull_request", named("devswha/ovis\n")],
+.issue/25/evidence/before/grep-before.txt:171:scripts/self-hosted-runner.test.ts:1881:      ["pull_request", named({ name: "devswha/ovis" })],
+.issue/25/evidence/before/grep-before.txt:172:scripts/self-hosted-runner.test.ts:1897:      { raw: '"devswha/ovis"' },
+.issue/25/evidence/before/grep-before.txt:173:scripts/self-hosted-runner/README.md:349:(`run.sh --repo devswha/ovis --count 4 --labels self-hosted-ovis` from a copy of this directory in
+.issue/25/evidence/before/grep-before.txt:174:scripts/self-hosted-runner/README.md:370:run.sh --repo devswha/ovis --count 6 --reserved 2 --labels self-hosted-ovis,self-hosted-ovis-p620 ...
+.issue/25/evidence/before/grep-before.txt:175:scripts/self-hosted-runner/README.md:574:gh api -X POST repos/devswha/ovis/actions/runners/registration-token --jq .token \
+.issue/25/evidence/before/grep-before.txt:176:scripts/self-hosted-runner/README.md:583:  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/devswha/ovis/actions/runners/ID`)
+.issue/25/evidence/before/grep-before.txt:177:scripts/self-hosted-runner/README.md:804:  job's "Set up runner" step, which shows `Runner guard: <event> from devswha/ovis`. Do not run
+.issue/25/evidence/before/grep-before.txt:178:scripts/self-hosted-runner/README.md:888:Description=winvm's ephemeral runner for Native Windows install (devswha/ovis)
+.issue/25/evidence/before/grep-before.txt:179:scripts/self-hosted-runner/rust-heartbeat.sh:11:repo="${REPO:-devswha/ovis}"
+.issue/25/evidence/before/grep-before.txt:180:scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+.issue/25/evidence/before/grep-before.txt:181:scripts/self-hosted-runner/vm-runner.sh:56:      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/devswha/ovis --token "$T" \
+.issue/25/evidence/before/grep-before.txt:182:scripts/self-hosted-runner/winvm-runner.ps1:8:    [string]$Repository = 'devswha/ovis',
+.issue/25/evidence/before/grep-before.txt:183:scripts/self-hosted-runner/winvm-runner.sh:27:REPO=${OVIS_WINVM_REPO:-devswha/ovis}
+.issue/25/evidence/before/grep-before.txt:184:scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+.issue/25/evidence/before/grep-before.txt:185:scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+.issue/25/evidence/before/grep-before.txt:186:scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/before/grep-before.txt:187:scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+.issue/25/evidence/before/grep-before.txt:188:server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+.issue/25/evidence/before/grep-before.txt:189:server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores
+.issue/25/evidence/before/grep-before.txt:190:server/memory/entry.test.ts:9:  project: "git:github.com/devswha/ovis",
+.issue/25/evidence/before/grep-before.txt:191:server/memory/project-key.test.ts:10:    ["git@github.com:devswha/ovis.git", "git:github.com/devswha/ovis"],
+.issue/25/evidence/before/grep-before.txt:192:server/memory/project-key.test.ts:11:    ["https://github.com/devswha/ovis", "git:github.com/devswha/ovis"],
+.issue/25/evidence/before/grep-before.txt:193:server/memory/project-key.test.ts:12:    ["ssh://git@github.com/devswha/ovis.git", "git:github.com/devswha/ovis"],
+.issue/25/evidence/before/grep-before.txt:194:server/memory/project-key.test.ts:13:    ["https://GitHub.com/Devswha/Ovis.git/", "git:github.com/devswha/ovis"],
+.issue/25/evidence/before/grep-before.txt:195:server/memory/project-key.test.ts:14:    ["ssh://git@github.com:22/devswha/ovis.git", "git:github.com/devswha/ovis"],
+.issue/25/evidence/before/grep-before.txt:196:server/memory/project-key.test.ts:22:    const key = remoteKey("https://x-access-token:ghs_abcdef0123456789@github.com/devswha/ovis.git");
+.issue/25/evidence/before/grep-before.txt:197:server/memory/project-key.test.ts:23:    expect(key).toBe("git:github.com/devswha/ovis");
+.issue/25/evidence/before/grep-before.txt:198:server/memory/project-key.test.ts:50:    await git(repo, "remote", "add", "origin", "git@github.com:devswha/ovis.git");
+.issue/25/evidence/before/grep-before.txt:199:server/memory/project-key.test.ts:51:    expect(await projectKeyOf(join(repo, "src", "deep"))).toBe("git:github.com/devswha/ovis");
+.issue/25/evidence/before/grep-before.txt:200:server/memory/store.test.ts:12:const PROJECT = "git:github.com/devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:201:server/memory/store.test.ts:60:    expect(view.here).toEqual({ key: PROJECT, label: "devswha/ovis" });
+.issue/25/evidence/before/grep-before.txt:202:shared/memory.ts:122:/** `git:github.com/devswha/ovis` reads as `devswha/ovis`. */
+.issue/25/evidence/before/grep-before.txt:203:site/demo/index.html:33:        <a href="https://github.com/devswha/ovis">GitHub</a>
+.issue/25/evidence/before/grep-before.txt:204:site/demo/memory.ts:4:const PROJECT = "git:github.com/devswha/ovis";
+.issue/25/evidence/before/grep-before.txt:205:src/components/MemorySettings.test.tsx:16:  id: "01KA81B6YH3D0V7KQ2MZT4NP11", scope: "project", project: "git:github.com/devswha/ovis", kind: "fact", key: "release.day", title: "Release branches are c
+.issue/25/evidence/before/grep-before.txt:206:src/lib/markdown.test.ts:392:    expect(parseInline("https://github.com/devswha/ovis/pull/36 이런거")).toEqual([
+.issue/25/evidence/before/grep-before.txt:207:src/lib/markdown.test.ts:393:      link("https://github.com/devswha/ovis/pull/36"),
+.issue/25/evidence/before/grep-before.txt:208:src/lib/markdownHtml.test.ts:25:      "  <a href=\"https://github.com/devswha/ovis/releases/latest\"><img src=\"https://img.shields.io/github/v/release/devswha/ovis\" alt=\"Latest release\"></a>",
+.issue/25/evidence/before/grep-before.txt:209:src/lib/textPreview.test.ts:78:      `  ([#${no}](https://github.com/devswha/ovis/pull/${no}))`, "", "### Fixed",
+.issue/25/evidence/before/grep-before.txt:210:src/lib/textPreview.test.ts:80:      `  ([#${no + 1}](https://github.com/devswha/ovis/pull/${no + 1}))`, "", "",
+.issue/25/evidence/before/grep-before.txt:211:src/lib/webPanel.test.ts:22:    expect(panelUrl("https://github.com/devswha/ovis", lan)).toBeNull();
+.issue/25/evidence/before/grep-count-before.txt:5:ovis-site/_redirects:15
+.issue/25/evidence/before/grep-count-before.txt:9:ovis-site/llms.txt:8
+.issue/25/evidence/before/grep-count-before.txt:10:ovis-site/index.html:8
+.issue/25/evidence/before/grep-count-before.txt:15:ovis-site/privacy/index.html:6
+.issue/25/evidence/before/grep-count-before.txt:16:ovis-site/ko/privacy/index.html:6
+.issue/25/evidence/before/grep-count-before.txt:17:ovis-site/support/index.html:5
+.issue/25/evidence/before/grep-count-before.txt:18:ovis-site/ko/support/index.html:5
+.issue/25/evidence/before/grep-count-before.txt:24:scripts/ovis-site.test.ts:3
+.issue/25/evidence/before/grep-count-before.txt:25:ovis-site/assets/platform.js:3
+.issue/25/evidence/before/grep-count-before.txt:40:ovis-site/zh/beta/index.html:2
+.issue/25/evidence/before/grep-count-before.txt:41:ovis-site/ko/beta/index.html:2
+.issue/25/evidence/before/grep-count-before.txt:42:ovis-site/ja/beta/index.html:2
+.issue/25/evidence/before/grep-count-before.txt:43:ovis-site/beta/index.html:2
+.issue/25/evidence/before/grep-count-before.txt:62:scripts/ovis-site-platform.test.ts:1
+.issue/25/evidence/before/grep-count-before.txt:71:ovis-site/404.html:1
+.issue/25/evidence/comment.md:3:Every `devswha/ovis` reference that has a counterpart in this fork now names `Mineru98/ovis`. Links with no counterpart are removed and keep their text. Branch `docs/25-upstream-references`, code head `dc3b2d8e8`.
+.issue/25/evidence/comment.md:21:- `README*.md`, `CONTRIBUTING.md`, `SECURITY.md`, `DESIGN.md`, `INSTALL.md`, `docs/`, `ovis-site/`: links repointed or removed.
+.issue/25/evidence/comment.md:33:- README and INSTALL.md install commands still fetch `ovis.sh/install.sh`, which installs upstream Ovis (#38).
+.issue/25/evidence/pr-body.md:4:Documents, site pages, comments and tooling defaults still named upstream `devswha/ovis`.
+.issue/25/evidence/pr-body.md:14:`git grep -n -i "devswha/ovis\|ovis-sh/ovis" -- . ':!.issue'` shows these 33 lines and no others (`.issue/` holds past evidence):
+.issue/25/evidence/pr-body.md:23:| 5 | `ovis-site/assets/platform.js`, `ovis-site/index.html`, `scripts/ovis-site-platform.test.ts` | browser release metadata, release link, star lookup and their test (#38) |
+.issue/25/evidence/pr-body.md:29:- The repository is private, so a visitor of `ovis-site` gets 404 on source and issue links (#38).
+.issue/25/evidence/review.json:16:      "path": "ovis-site/privacy/index.html",
+.issue/25/evidence/review.json:24:      "path": "ovis-site/_redirects",
+.issue/25/evidence/review.json:29:      "content": "The download addresses no longer 404, but they open a releases page that holds only remote-vN and pty-sidecar bundles, no desktop app (as the new comment says). The site still offers one: the download buttons, and 'On a Mac or Linux, you can download the desktop app instead, which sets everything up for you' (index.html lines 1880 and 2176). ovis-site/README.md lines 87-89 also still says the button downloads the desktop app, 'handed to the newest release by _redirects'."
+.issue/25/evidence/review.json:40:      "path": "ovis-site/index.html",
+.issue/25/evidence/review.json:45:      "content": "The GitHub pill links to the fork while its live star count still describes the public upstream repository. The desktop release caption likewise uses upstream metadata while the download redirects open the fork's public releases page (ovis-site/assets/platform.js and ovis-site/_redirects). Track the displayed metadata and link destinations together in follow-up #38."
+.issue/25/evidence/rewrite-upstream-references.py:62:        text, badges = re.subn(r"(?m)^.*img\.shields\.io/github/(?:v/release|stars)/devswha/ovis.*\n", "", text)
+.issue/25/evidence/rewrite-upstream-references.py:72:         "ideas go in an [issue](https://github.com/devswha/ovis/issues/new/choose); security problems never\n"
+.issue/25/evidence/rewrite-upstream-references.py:84:         "[GitHub's private vulnerability reporting](https://github.com/devswha/ovis/security/advisories/new).\n"
+.issue/25/evidence/rewrite-upstream-references.py:92:        text, count = re.subn(r"\[#(\d+)\]\(https://github\.com/devswha/ovis/issues/\1\)", r"upstream issue #\1", load(root, name))
+.issue/25/evidence/rewrite-upstream-references.py:99:    edit(root, ios, "[PR #199](https://github.com/devswha/ovis/pull/199)", "Upstream PR #199")
+.issue/25/evidence/rewrite-upstream-references.py:100:    edit(root, ios, "[#164](https://github.com/devswha/ovis/issues/164)", "upstream issue #164")
+.issue/25/evidence/rewrite-upstream-references.py:101:    edit(root, ios, "[iPhone report](https://github.com/devswha/ovis/issues/164#issuecomment-5905630127)",
+.issue/25/evidence/rewrite-upstream-references.py:103:    edit(root, ios, "[physical-iPhone report](https://github.com/devswha/ovis/issues/164#issuecomment-5909282333)",
+.issue/25/evidence/rewrite-upstream-references.py:107:    edit(root, "docs/remote-pcs.md", "github.com/devswha/ovis/releases/download/remote-v",
+.issue/25/evidence/rewrite-upstream-references.py:114:             f"curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o {folder}/SKILL.md",
+.issue/25/evidence/rewrite-upstream-references.py:120:    edit(root, "ovis-site/index.html", '        <li><a href="/discord">Discord</a></li>\n', "")
+.issue/25/evidence/rewrite-upstream-references.py:121:    edit(root, "ovis-site/support/index.html", ' Questions are welcome on <a href="/discord">Discord</a> too.', "")
+.issue/25/evidence/rewrite-upstream-references.py:122:    edit(root, "ovis-site/ko/support/index.html", ' 질문은 <a href="/discord">디스코드</a>에서도 받습니다(한국어 채널이 있습니다).', "")
+.issue/25/evidence/rewrite-upstream-references.py:125:    redirects = "ovis-site/_redirects"
+.issue/25/evidence/rewrite-upstream-references.py:127:    text, rules = re.subn(r"https://github\.com/devswha/ovis/releases/latest/download/\S+",
+.issue/25/evidence/rewrite-upstream-references.py:173:        text = text.replace("git:github.com/devswha/ovis", KEY)
+.issue/25/evidence/rewrite-upstream-references.py:174:        text = text.replace('label: "devswha/ovis"', 'label: "mineru98/ovis"')
+.issue/25/evidence/rewrite-upstream-references.py:175:        text = text.replace("reads as `devswha/ovis`", "reads as `mineru98/ovis`")
+CHANGELOG.md:1230:- `curl -fsSL https://ovis.sh/install.sh | sh -s -- --add --account <id>` (or
+CHANGELOG.md:1235:- `curl -fsSL https://ovis.sh/install.sh | sh -s -- --join-file <file> --account <id>` (or the line in
+CHANGELOG.md:1243:- `& ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) -Add -Account <id>` (or
+CHANGELOG.md:1244:  `OVIS_ADD_ACCOUNT=<id>` before `irm https://ovis.sh/install.ps1 | iex`) adds a Windows PC to your
+CHANGELOG.md:1249:- `& ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) -JoinFile <file> -Account <id>` (or
+CHANGELOG.md:1274:- The Windows installer (`irm https://ovis.sh/install.ps1 | iex`) now ends with Ovis running on a PC
+CHANGELOG.md:4219:- `curl -fsSL https://ovis.sh/install.sh | sh -s -- --add` (or `OVIS_ADD=1`) ends the install by adding
+CHANGELOG.md:9273:  GitHub, and the setup answer shows the Windows command, `irm https://ovis.sh/install.ps1 | iex`.
+CHANGELOG.md:9295:- The one-line installers and the demo are linked at ovis.sh (`curl -fsSL https://ovis.sh/install.sh | sh`,
+CHANGELOG.md:9296:  `irm https://ovis.sh/install.ps1 | iex`, https://ovis.sh/demo/), which hands them on from
+scripts/build-server.ts:108:    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a repository secret: gh secret set ${SIGNING_KEY_VARIABLE} --env release-signing --repo devswha/ovis < <that file>. Keep a copy offline, then delete this file.`);
+scripts/install-herdr-core.test.ts:135:    const plugin = `[ "$1 $2" = "plugin list" ] && echo "- devswha.ovis (Ovis) enabled [github:devswha/ovis@v0.4.22]"; exit 0`;
+scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+scripts/windows-install.test.ps1:1077:    Assert (-not $out.Message -and $out.Said.StartsWith('usage: & ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) [-Add | -JoinFile <path>]') -and ($out.Said -replace '\s+', ' ').Contains('shows in the process list to every user of this PC, so use -JoinFile or OVIS_JOIN instead') -and $state.installs -eq $installs -and -not $out.Starts) "-Help must say each option and install nothing: $($out.Message) $($out.Said)"
+scripts/windows-install.test.ps1:1129:    Assert ($recipe.Contains('irm https://ovis.sh/install.ps1 | iex') -and -not $recipe.Contains('"')) "control: INSTALL.md's recipe must run the installer, in one argument with no double quote: $recipe"
+scripts/windows-install.test.ps1:1133:        $child = Microsoft.PowerShell.Management\Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $recipe.Replace('irm https://ovis.sh/install.ps1 | iex', $case.installer) -PassThru
+scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores the newest page of messages in IndexedDB so the chat shows up instantly on a cold start.</p>

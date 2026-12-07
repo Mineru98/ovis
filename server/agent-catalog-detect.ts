@@ -28,6 +28,11 @@ const isExecutableFile = (path: string): boolean => {
   } catch { return false; }
 };
 
+export function antigravityDataDir(home: string, appDataDir: string | undefined, platform: NodeJS.Platform | CatalogPlatform | null): string {
+  const defaultDir = join(home, ".gemini", "antigravity-cli");
+  return platform === "linux" ? defaultDir : appDataDir || defaultDir;
+}
+
 export async function antigravityAuthMode(home: string, appDataDir: string | undefined): Promise<AgentInstallState["auth_mode"]> {
   const path = join(appDataDir || join(home, ".gemini", "antigravity-cli"), "settings.json");
   try {
@@ -390,7 +395,7 @@ export class AgentDetector {
       const fingerprint = fingerprintOf(executable);
       if (fingerprint === null) continue;
       const { version, error } = await this.#version(executable, fingerprint, entry.detect.version_args, entry.detect.version_timeout_ms ?? this.#timeoutMs, this.commandPath(executable));
-      const authMode = entry.id === "agy" ? await antigravityAuthMode(this.#home, this.#env["ANTIGRAVITY_APP_DATA_DIR"]) : undefined;
+      const authMode = entry.id === "agy" ? await antigravityAuthMode(this.#home, antigravityDataDir(this.#home, this.#env["ANTIGRAVITY_APP_DATA_DIR"], platform)) : undefined;
       return { executable, state: {
         installed: true,
         binary,
