@@ -1,0 +1,29 @@
+Reviewed code head: 3eb2433c71c14fe00036914bd267fc18645ce8d2
+Integration base: 5878763ecd93a8b490bcc448a0a9d96dd38b21cd
+
+The mirror script and the relay skew fallback match the base byte for byte.
+The browser release and star lookups and the VM setup clone use the base endpoints.
+VM registration still sends its registration token to the fork.
+All eight PR exception rows account for all 33 grep matches outside .issue/.
+The mirror and site focused tests passed: 46 tests in three files.
+The VM setup script passes bash -n.
+
+Anonymous probes:
+devswha/ovis 200
+devswha/ovis/releases/latest 200
+devswha/ovis/tags?per_page=100&page=1 200
+devswha/ovis git discovery 200
+Mineru98/ovis 404
+Mineru98/ovis/releases/latest 404
+Mineru98/ovis/tags?per_page=100&page=1 404
+Mineru98/ovis git discovery 401
+
+Mirror tag lookup through mirrorOnce (app revision stubbed):
+https://api.github.com/repos/devswha/ovis/tags?per_page=100&page=1 returned 200 and a tag array
+
+The full live mirror command reached its 25-second probe limit. The targeted probe confirms the tag request that previously failed with HTTP 404; the integration suite covers the install path with fixtures.
+
+bun run check fast:
+27,642 passed, 2 failed, 300 skipped.
+The same two files fail at the base: server/account/device-journal.test.ts and src/lib/i18n.test.ts.
+Generated types, generated themes, typecheck and build passed.

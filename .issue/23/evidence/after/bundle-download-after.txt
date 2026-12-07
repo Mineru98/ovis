@@ -1,0 +1,4 @@
+# after: this branch's server/remote-bundle.ts, no OVIS_BUNDLE_MANIFEST, empty local bundle folder, run on spark-dbf4 (Linux aarch64), 2026-12-07T01:27:17Z
+# anonymous GET of the manifest (no login): 200
+{"platform":"linux-arm64","source":"https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/manifest.json","sha256":"84c0a8f3e29f0a4a12bfba5aedbc2e82638ebe36c76cb99ec5a9a26ca9f60241","size":97099707,"onDisk":97099707}
+{"platform":"darwin-arm64","source":"https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/manifest.json","sha256":"f608c7a3ff480228d2da8f7a254b16281df3d3c26c54c879968d4322a5ea7901","size":85048190,"onDisk":85048190}

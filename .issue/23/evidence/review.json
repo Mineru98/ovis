@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "issue": 23,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "bba5be067c4d5d86c434ef70eebb399b86571d0b",
+  "reviewedSha": "54d5e1cc35db3cd02a9e997f812e7cd2c1ee64fc",
+  "coverage": {
+    "total_files": 17,
+    "reviewed_files": 17,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/relay/service.ts",
+      "start_line": 212,
+      "end_line": 230,
+      "category": "bug",
+      "severity": "medium",
+      "content": "With no relay named, this.relay stays the GLOBAL_RELAY placeholder and advertised/relayHints/publicFields()/status().relay still return wss://relay.ovis.sh, although start() now opens no link. publicFields() feeds the SSH add (account-move.ts:65, recovery-server.ts:108), so a peer PC can be handed the hosted relay as the place to reach this PC and may open a connection to it, where nothing listens. The offer/pair-code routes are guarded by phase off, but this path is not. Return null or no relay from publicFields() when !this.named (and report relay as empty in status()), and add a test."
+    },
+    {
+      "path": "server/telemetry.ts",
+      "start_line": 604,
+      "end_line": 607,
+      "category": "bug",
+      "severity": "low",
+      "content": "blocked() now also means 'no receiver URL named', so in production (server/index.ts:1066 passes no url) status().blocked_by_env (line 668) is always true. src/components/TelemetryControls.tsx:220 then tells the user 'Turned off on this PC by OVIS_TELEMETRY=0, DO_NOT_TRACK or a CI environment', which is false for the no-receiver case, and the constructor purge (line 530) runs on every start. Behavior is safe; consider a separate status flag (for example no_receiver) and follow up on the UI wording."
+    },
+    {
+      "path": "server/account/mailbox.ts",
+      "start_line": 109,
+      "end_line": 126,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "AccountServiceOff still says 'turned off (OVIS_ACCOUNT_SERVICE_URL=off)', but it is now also thrown when the variable is unset, which is the default. In addition OVIS_ACCOUNT_SERVICE_URL=\"\" (a blank line in an env file) is not 'undefined', so accountServiceUrl throws a TypeError from new URL(\"\") while accountServiceOrigin() treats the same value as off. With 'unset means off' now the default, treat an empty or blank value as off in accountServiceUrl too."
+    },
+    {
+      "path": "server/pc-install.ts",
+      "start_line": 19,
+      "end_line": 21,
+      "category": "security",
+      "severity": "low",
+      "content": "installerAt(release) now ignores its argument and returns the installer on the releases repository's main branch, a mutable ref run over SSH on remote PCs. Before, it was the script at the release's own tag ('never a newer copy'). A script newer than the release being installed can reach older releases. install.sh in this repo still has REPO=devswha/ovis, so the script served from ovis-releases is a separate copy that must be kept in sync and must honor OVIS_REF. Consider a tag or commit pinned path in the releases repo (for example /<release>/install.sh) if it is available."
+    },
+    {
+      "path": "server/relay/test-helpers.ts",
+      "start_line": 127,
+      "end_line": 129,
+      "category": "test",
+      "severity": "low",
+      "content": "The comment says a named relay means 'the tests here never reach the network', but the fixture names GLOBAL_RELAY (wss://relay.ovis.sh) without a connect stub, so any test that starts this relay would dial the hosted relay. Also passAccountService(options.accountService?.url) falls back to process.env.OVIS_ACCOUNT_SERVICE_URL when the url is undefined (default parameter), so a developer's env leaks into the fixture. Name a .test relay and pass an explicit 'off' (or a stub connect) instead."
+    },
+    {
+      "path": "server/tailnet-pcs.contract.test.ts",
+      "start_line": 158,
+      "end_line": 172,
+      "category": "test",
+      "severity": "low",
+      "content": "In the no-relay iteration the only assertion is expect(reached[0]).toBe(undefined), which also holds if the flow fails for any other reason (nothing reached). It never checks that POST answers the 'unreachable' typed-code failure, so a regression that fails earlier for another reason would pass. Assert the POST response (status or code) in that case."
+    }
+  ]
+}

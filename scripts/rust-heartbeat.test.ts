@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./self-hosted-runner/rust-heartbeat.sh", import.meta.url));
-const repo = "devswha/ovis";
+const repo = "Mineru98/ovis";
 const now = 2_000_000_000;
 
 const created: string[] = [];

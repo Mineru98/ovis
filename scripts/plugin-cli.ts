@@ -131,7 +131,7 @@ const GROUPS: readonly (readonly [string, readonly string[]])[] = [
   ["Recovery (at this PC only)", ["recover", "confirm"]],
 ];
 
-export const GUIDE = "https://github.com/devswha/ovis/blob/main/docs/guide.md";
+export const GUIDE = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md";
 
 /** An Ovis account as every command names it (login, logout, status): its first characters, never the whole id. */
 export const shortAccount = (account: string): string => account.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").slice(0, 12);

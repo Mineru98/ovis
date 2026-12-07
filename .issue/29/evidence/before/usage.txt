@@ -1,0 +1,186 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/usage.test.ts:
+1033 |         { id: "gemini-5h", remaining_fraction: 0.75 }, { id: "gemini-weekly", remaining_fraction: 0.5 },
+1034 |         { id: "3p-5h", remaining_fraction: 1 }, { id: "3p-weekly", remaining_fraction: 0.25 },
+1035 |       ] }] } } });
+1036 |     } };
+1037 |     const [usage] = (await new UsageService(ctx, only("antigravity")).report()).providers;
+1038 |     expect(usage).toMatchObject({ problem: null, windows: [
+                         ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "problem": null,
+-   "windows": [
+-     {
+-       "kind": "session",
+-       "scope": null,
+-       "used_percent": 25,
+-     },
+-     {
+-       "kind": "week",
+-       "scope": null,
+-       "used_percent": 50,
+-     },
+-     {
+-       "kind": "session",
+-       "scope": "Other models",
+-       "used_percent": 0,
+-     },
+-     {
+-       "kind": "week",
+-       "scope": "Other models",
+-       "used_percent": 75,
+-     },
+-   ],
++   "account": "alice@example.test",
++   "checked_at": null,
++   "id": "antigravity",
++   "key": "antigravity:alice",
++   "plan": null,
++   "problem": "expired",
++   "windows": [],
+  }
+
+- Expected  - 23
++ Received  + 7
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1038:19)
+(fail) providers > reads expired Antigravity usage through the CLI (renewed: %s) [2.54ms]
+1033 |         { id: "gemini-5h", remaining_fraction: 0.75 }, { id: "gemini-weekly", remaining_fraction: 0.5 },
+1034 |         { id: "3p-5h", remaining_fraction: 1 }, { id: "3p-weekly", remaining_fraction: 0.25 },
+1035 |       ] }] } } });
+1036 |     } };
+1037 |     const [usage] = (await new UsageService(ctx, only("antigravity")).report()).providers;
+1038 |     expect(usage).toMatchObject({ problem: null, windows: [
+                         ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "problem": null,
+-   "windows": [
+-     {
+-       "kind": "session",
+-       "scope": null,
+-       "used_percent": 25,
+-     },
+-     {
+-       "kind": "week",
+-       "scope": null,
+-       "used_percent": 50,
+-     },
+-     {
+-       "kind": "session",
+-       "scope": "Other models",
+-       "used_percent": 0,
+-     },
+-     {
+-       "kind": "week",
+-       "scope": "Other models",
+-       "used_percent": 75,
+-     },
+-   ],
++   "account": "alice@example.test",
++   "checked_at": null,
++   "id": "antigravity",
++   "key": "antigravity:alice",
++   "plan": null,
++   "problem": "expired",
++   "windows": [],
+  }
+
+- Expected  - 23
++ Received  + 7
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1038:19)
+(fail) providers > reads expired Antigravity usage through the CLI (renewed: %s) [0.78ms]
+1058 |       return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.5 }] }] } } });
+1059 |     } };
+1060 |     const report = await new UsageService(ctx, only("antigravity")).report();
+1061 |     if (scenario === "mode") expect(report.providers).toEqual([]);
+1062 |     else expect(report.providers).toMatchObject([{ problem: "expired", windows: [] }]);
+1063 |     expect(calls).toBe(1);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1063:19)
+(fail) providers > handles expired Antigravity CLI missing safely [0.89ms]
+1058 |       return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.5 }] }] } } });
+1059 |     } };
+1060 |     const report = await new UsageService(ctx, only("antigravity")).report();
+1061 |     if (scenario === "mode") expect(report.providers).toEqual([]);
+1062 |     else expect(report.providers).toMatchObject([{ problem: "expired", windows: [] }]);
+1063 |     expect(calls).toBe(1);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1063:19)
+(fail) providers > handles expired Antigravity CLI failure safely [0.80ms]
+1058 |       return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.5 }] }] } } });
+1059 |     } };
+1060 |     const report = await new UsageService(ctx, only("antigravity")).report();
+1061 |     if (scenario === "mode") expect(report.providers).toEqual([]);
+1062 |     else expect(report.providers).toMatchObject([{ problem: "expired", windows: [] }]);
+1063 |     expect(calls).toBe(1);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1063:19)
+(fail) providers > handles expired Antigravity CLI timeout safely [0.57ms]
+1058 |       return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.5 }] }] } } });
+1059 |     } };
+1060 |     const report = await new UsageService(ctx, only("antigravity")).report();
+1061 |     if (scenario === "mode") expect(report.providers).toEqual([]);
+1062 |     else expect(report.providers).toMatchObject([{ problem: "expired", windows: [] }]);
+1063 |     expect(calls).toBe(1);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1063:19)
+(fail) providers > handles expired Antigravity CLI replaced safely [0.63ms]
+1056 |       if (scenario === "mode") write(join(dir, "settings.json"), { modelProvider: "gemini" });
+1057 |       expect(signal).toBeDefined();
+1058 |       return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.5 }] }] } } });
+1059 |     } };
+1060 |     const report = await new UsageService(ctx, only("antigravity")).report();
+1061 |     if (scenario === "mode") expect(report.providers).toEqual([]);
+                                                             ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "account": null,
++     "checked_at": null,
++     "id": "antigravity",
++     "key": "antigravity@350ced6e5159",
++     "plan": null,
++     "problem": "expired",
++     "windows": [],
++   },
++ ]
+
+- Expected  - 1
++ Received  + 11
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-29/server/usage.test.ts:1061:55)
+(fail) providers > handles expired Antigravity CLI mode safely [2.96ms]
+
+ 0 pass
+ 183 filtered out
+ 7 fail
+ 11 expect() calls
+Ran 7 tests across 1 file. [164.00ms]

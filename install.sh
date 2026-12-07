@@ -1,7 +1,7 @@
 #!/bin/sh
 # Ovis in one line, from a PC that may have none of it yet:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh
 #
 # 1. Installs what is missing, for this user only and without sudo: herdr (its own installer, into
 #    ~/.local/bin), and the release's compiled server into ~/.local/share/ovis: ovis-server for this
@@ -19,28 +19,24 @@
 #    login, inside the person's login session. Elsewhere (a Linux desktop, no lingering, --no-service) herdr
 #    is started once and outlives a logout. No service stops herdr.
 #
-# A release from before the compiled server, a branch (OVIS_REF), an install from source that is
-# already here, or OVIS_FROM_SOURCE=1 keep the earlier way instead: Bun (its own installer, into
+# A branch (OVIS_REF), an install from source that is
+# already here, or OVIS_FROM_SOURCE=1 use the earlier way instead: Bun (its own installer, into
 # ~/.bun) and herdr's plugin checkout built from source, which Settings → Updates keeps current, with
 # the release's Rust PTY host beside it.
 # 3. When Tailscale runs on this PC, serves the app to your tailnet (`tailscale serve`, on the first
 #    free HTTPS port, or only the one OVIS_TAILSCALE_HTTPS_PORT names) and prints the address
 #    a phone opens as a QR code (scripts/plugin.ts phone).
-# 4. On a first install, mentions a GitHub star once. When the gh CLI is signed in and has not
-#    starred the repository, it asks at the terminal, for 20 seconds, and stars only on "y"; it
-#    never stars by itself.
-#
 # It also puts an `ovis` command into ~/.local/bin, which runs the installed Ovis's own command line
 # (scripts/plugin.ts): `ovis login` (also `ovis add`) adds this PC to your Ovis account from its terminal,
 # `ovis pair` shows a pairing code, `ovis status` says whether the app runs, `ovis --help` lists the rest. To end the install with `ovis add`:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh -s -- --add
+#   curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- --add
 #
 # That step needs a terminal to sign in and answer at; without one the installer says what to run. With
 # the account named, it needs none, so a script or a coding agent can run it, and the installer then exits
 # non-zero when the PC was not added:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh -s -- --add --account <id>
+#   curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- --add --account <id>
 #
 # Or, with an invite line you already have (one line, ovis-join:1:…; the Ovis apps no longer make invites), the PC
 # joins the account with no sign-in here: the installer ends with `ovis join`, which takes the line in its environment,
@@ -50,7 +46,7 @@
 # yours; --account <id> answers that where nobody can type (without it there, nothing is installed), and the installer
 # then exits non-zero unless the PC joined:
 #
-#   curl -fsSL https://ovis.sh/install.sh | sh -s -- --join-file ./ovis-invite.txt --account <id>
+#   curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- --join-file ./ovis-invite.txt --account <id>
 #
 # On a PC with herdr-core (hc, the core the Herdr app runs on) and no herdr, steps 1 and 2 are instead:
 # the compiled server alone (from source: Bun, and Ovis in its own checkout, ~/.local/share/ovis/app),
@@ -71,7 +67,8 @@
 #     lingering, so it starts again only when you open it
 set -eu
 
-REPO="devswha/ovis"
+REPO="Mineru98/ovis"
+RELEASE_REPO="Mineru98/ovis-releases"
 PLUGIN="devswha.ovis"
 LEGACY_PLUGIN="devswha.herdr-web-ui"
 BIN_DIR="$HOME/.local/bin"
@@ -98,11 +95,11 @@ JOIN_MAX=1024
 NODE_VERSION="v22.23.2"
 # the second line of the `ovis` launcher this installer writes: a file of that name without it is not ours
 LAUNCHER_MARK="# ovis launcher, written by install.sh"
-USAGE="usage: curl -fsSL https://ovis.sh/install.sh | sh -s -- [--add | --join-file <path>] [--account <id>] [--no-service] [--help]"
+USAGE="usage: curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- [--add | --join-file <path>] [--account <id>] [--no-service] [--help]"
 OVIS_HOME="$HOME/.local/share/ovis"
 # The public half of the key every release's ovis-server.json is signed with: scripts/server-manifest.ts
 # RELEASE_PUBLIC_KEY, which the release jobs check against too. Nothing else can stand in for it.
-RELEASE_PUBLIC_KEY="C8+dOD0gpFHoy008ZqHO89vXutaLqlt5uWyIh250OiY="
+RELEASE_PUBLIC_KEY="0CT5RYY+AGc2+IO+jl6ozxwC1iNqxi2Fd69g0fB+cw8="
 # RFC 8032's Ed25519 test vector 2 (the message "r"): a signature checker is used only once it accepts this
 # and refuses the same signature over another message, so one that says yes to everything is never trusted
 VECTOR_KEY="PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw="
@@ -132,96 +129,20 @@ link() { if [ "$terminal" = 1 ]; then printf '\033]8;;%s\033\\%s\033]8;;\033\\' 
 fail() { printf '%s\n' "Ovis: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || fail "needs '$1', which is not installed. Install it and run this again."; }
 latest_release() {
-  git ls-remote --tags --refs "https://github.com/$REPO.git" 'v*' 2>/dev/null |
+  git ls-remote --tags --refs "https://github.com/${1:-$RELEASE_REPO}.git" 'v*' 2>/dev/null |
     sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' |
     sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1
 }
-# The plugin id a ref installs under, or nothing when it cannot be told. Releases before the rename
-# (0.4.13 and older) name the old id. Its manifest says so; raw.githubusercontent.com can be blocked
-# where github.com is not, and then a release tag's version tells it.
+# Stable tags before 0.4.14 used the old plugin id. Branch manifests live in the private repository.
 ref_plugin_id() {
-  ref_id=$(curl -fsSL --max-time 10 "https://raw.githubusercontent.com/$REPO/$1/herdr-plugin.toml" 2>/dev/null </dev/null |
-    sed -n '/^id *=/{s/^id *= *"\([^"]*\)".*/\1/p;q;}') || ref_id=""
-  if [ -z "$ref_id" ] && printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-    if at_least 0.4.14 "${1#v}"; then ref_id=$PLUGIN; else ref_id=$LEGACY_PLUGIN; fi
-  fi
-  printf '%s' "$ref_id"
+  printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || return 0
+  if at_least 0.4.14 "${1#v}"; then printf '%s' "$PLUGIN"; else printf '%s' "$LEGACY_PLUGIN"; fi
 }
 at_least() {
   awk -v want="$1" -v have="$2" 'BEGIN { split(want, w, "."); split(have, h, ".");
     for (i = 1; i <= 3; i++) { if (h[i] + 0 > w[i] + 0) exit 0; if (h[i] + 0 < w[i] + 0) exit 1 } exit 0 }'
 }
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | awk '{ print $1 }'; }
-
-# gh api, given 10 seconds: a gh that does not answer must not hold up an install that is done.
-# The watcher looks once a second, so it is gone soon after gh is; a gh that ignores TERM is killed.
-# OVIS_STAR_GH_TIMEOUT_SECONDS, OVIS_STAR_GH_KILL_GRACE_SECONDS and OVIS_STAR_READ_TIMEOUT_SECONDS
-# (offer_star) only let scripts/install-star.test.ts shorten these waits.
-gh_api() {
-  gh api --hostname github.com "$@" </dev/null &
-  gh_pid=$!
-  (
-    waited=0
-    while [ "$waited" -lt "${OVIS_STAR_GH_TIMEOUT_SECONDS:-10}" ]; do sleep 1; kill -0 "$gh_pid" 2>/dev/null || exit 0; waited=$((waited + 1)); done
-    kill -TERM "$gh_pid" 2>/dev/null || exit 0
-    sleep "${OVIS_STAR_GH_KILL_GRACE_SECONDS:-2}"
-    kill -KILL "$gh_pid" 2>/dev/null || true
-  ) >/dev/null 2>&1 &
-  watch_pid=$!
-  gh_status=0
-  wait "$gh_pid" || gh_status=$?
-  kill "$watch_pid" 2>/dev/null || true
-  wait "$watch_pid" 2>/dev/null || true
-  return "$gh_status"
-}
-# Whether the account the gh CLI is signed in to has starred the repository, by the status GitHub
-# answers with: yes (204), no (404), or unknown (no gh, no sign-in, no answer, or any other status).
-starred() {
-  command -v gh >/dev/null 2>&1 || { echo unknown; return 0; }
-  # into a file, not a pipe: a gh that left a child holding its output would hold a pipe's reader
-  # past the deadline, where a file is read once gh_api has returned
-  answer=$(mktemp 2>/dev/null) || { echo unknown; return 0; }
-  gh_api --include "user/starred/$REPO" >"$answer" 2>/dev/null || true
-  status=$(sed -n '1s/^HTTP[^ ]* \([0-9][0-9][0-9]\).*/\1/p' "$answer" 2>/dev/null || true)
-  rm -f "$answer"
-  case "$status" in
-    204) echo yes ;;
-    404) echo no ;;
-    *) echo unknown ;;
-  esac
-}
-# Asks once, and stars only on "y". Only at a terminal: a script that runs this has nobody to
-# answer. A terminal can have nobody at it either (an agent's), so the question waits 20 seconds
-# and then goes on; POSIX read cannot give up, bash's can. Under `curl | sh` stdin is the script,
-# so the answer is read from the terminal itself.
-offer_star() {
-  [ "$terminal" = 1 ] && [ -z "${CI:-}" ] || return 0
-  command -v bash >/dev/null 2>&1 || return 0
-  command -v perl >/dev/null 2>&1 || return 0
-  (exec </dev/tty) 2>/dev/null || return 0
-  # Only in the foreground: a background job that reached for the terminal would be stopped, with no
-  # 20 seconds to end that. Then what was typed before the question is not an answer to it: it is
-  # discarded, and when it cannot be, there is no question (tcflush is "0 but true", undef on failure).
-  perl -MPOSIX -e 'exit 1 unless POSIX::tcgetpgrp(0) == POSIX::getpgrp(); POSIX::tcflush(0, POSIX::TCIFLUSH) or exit 1' </dev/tty >/dev/null 2>&1 || return 0
-  # the question and its answer go through the terminal itself, not stdout: under `curl | sh` stdin
-  # is the script, and a stdout sent elsewhere must not leave the question unseen where it is read
-  # the install is done: leaving the question with Ctrl-C is an answer, not a failure. The trap
-  # comes before the question: a Ctrl-C the moment it shows must not end the script with 130
-  trap 'echo; exit 0' INT
-  printf '%s' "Ovis: star it now with the GitHub account gh is signed in to? [y/N] " >/dev/tty 2>/dev/null || { trap - INT; return 0; }
-  # shellcheck disable=SC2016 # bash's variable, not this shell's
-  answer=$(bash -c 'read -r -t "$1" answer </dev/tty && printf %s "$answer"' ovis-star "${OVIS_STAR_READ_TIMEOUT_SECONDS:-20}" 2>/dev/null) || { answer=""; echo; }
-  trap - INT
-  case "$answer" in
-    y | Y | yes | Yes | YES) ;;
-    *) return 0 ;;
-  esac
-  if gh_api --method PUT "user/starred/$REPO" >/dev/null 2>&1; then
-    say "starred. Thank you!"
-  else
-    say "gh could not star it; the page above can"
-  fi
-}
 
 open_app() {
   [ "$new_install" = 1 ] || return 0
@@ -395,7 +316,7 @@ EOF
 # where the installer puts herdr and Bun, for a shell whose PATH has neither
 PATH="$PATH:$HOME/.local/bin:$HOME/.bun/bin"
 export PATH
-command -v bun >/dev/null 2>&1 || { echo "ovis: needs Bun, which is not on the PATH. Run the installer again: curl -fsSL https://ovis.sh/install.sh | sh" >&2; exit 1; }
+command -v bun >/dev/null 2>&1 || { echo "ovis: needs Bun, which is not on the PATH. Run the installer again: curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh" >&2; exit 1; }
 root=""
 app="$HOME/.local/share/ovis/app"
 if command -v herdr >/dev/null 2>&1; then
@@ -419,7 +340,7 @@ if [ -z "$root" ] && [ -f "$app/scripts/plugin.ts" ]; then
   fi
 fi
 if [ -z "$root" ] || [ ! -f "$root/scripts/plugin.ts" ]; then
-  echo "ovis: Ovis is not installed on this PC. Install it with: curl -fsSL https://ovis.sh/install.sh | sh" >&2
+  echo "ovis: Ovis is not installed on this PC. Install it with: curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh" >&2
   exit 1
 fi
 code=$root
@@ -784,7 +705,7 @@ join_lines() {
 
 # Who counts as this PC while it has no token: said before the PC is added, by whichever adds it.
 token_line() {
-  say "on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC ($(link "https://github.com/$REPO/blob/main/docs/relay.md#a-pc-with-no-screen"))"
+  say "on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC ($(link "https://github.com/$RELEASE_REPO"))"
 }
 
 # What runs now, how to see it and how to stop it, as the install leaves it ($herdr_kept: how start_herdr kept herdr).
@@ -973,7 +894,7 @@ running_code() {
 # tests), else GitHub's downloads; each version's files are in <releases>/v<version>/. Plain http, or
 # anything else, is refused before anything is downloaded.
 releases_base() {
-  releases=${OVIS_RELEASES_URL:-https://github.com/$REPO/releases/download}
+  releases=${OVIS_RELEASES_URL:-https://github.com/$RELEASE_REPO/releases/download}
   while :; do case "$releases" in */) releases=${releases%/} ;; *) break ;; esac; done
   case "$releases" in
     https://?* | file:///*) ;;
@@ -1258,14 +1179,20 @@ install_lock_drop() {
   mv "$lock" "$lock.gone-$$" && { rm -rf "$lock.gone-$$" 2>/dev/null || true; }
 }
 
-# Whether the release of $version runs in OVIS_HOME already: its manifest there names it, and the binary
-# has the SHA-256 that manifest gives it
-binary_current() {
-  [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$OVIS_HOME/bin/ovis-server.json" 2>/dev/null)" = "$version" ] || return 1
-  manifest_entry "$OVIS_HOME/bin/ovis-server.json" "$platform"
+# Reuse a release only if the current signing key verifies its manifest and the binary matches it.
+binary_current() (
+  installed_manifest="$OVIS_HOME/bin/ovis-server.json"
+  installed_signature="$installed_manifest.sig"
+  [ -f "$installed_manifest" ] && [ -f "$installed_signature" ] || return 1
+  [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$installed_manifest")" = "$version" ] || return 1
+  [ "$(wc -l <"$installed_signature" | tr -d ' ')" = 1 ] && grep -Eqx '[A-Za-z0-9+/]{86}==' "$installed_signature" || return 1
+  verify_dir=$(mktemp -d) || return 1
+  trap 'rm -rf "$verify_dir"' 0
+  pick_checker && "$checker" "$RELEASE_PUBLIC_KEY" "$installed_manifest" "$installed_signature" || return 1
+  manifest_entry "$installed_manifest" "$platform"
   [ -n "$entry_sha" ] && [ -f "$OVIS_HOME/bin/ovis-server" ] && [ "$(sha256 "$OVIS_HOME/bin/ovis-server")" = "$entry_sha" ] &&
     [ -f "$OVIS_HOME/bin/dist/index.html" ]
-}
+)
 
 # In order, and nothing in OVIS_HOME changes before the last step: the manifest and its signature, checked
 # against RELEASE_PUBLIC_KEY and for this very version (a valid signature alone would let an older release
@@ -1771,7 +1698,7 @@ install_core() {
   elif [ -e "$APP_DIR" ]; then
     fail "$APP_DIR is there but is not an Ovis checkout; move it away and run this again"
   else
-    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
+    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release "$REPO")}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
     say "found herdr-core ($core), so Ovis runs on it: no herdr or herdr plugin needed"
     say "installing Ovis $ref into $APP_DIR (about a minute)"
@@ -1807,7 +1734,7 @@ install_plugin() {
   move=1
   if ! herdr plugin list 2>/dev/null | grep -q "$PLUGIN "; then
     need git
-    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
+    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release "$REPO")}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
     case "$(ref_plugin_id "$ref")" in
       "$LEGACY_PLUGIN") PLUGIN=$LEGACY_PLUGIN ;;
@@ -1817,7 +1744,7 @@ install_plugin() {
 
   legacy_root=""
   if [ "$move" = 0 ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
-    say "could not read the plugin id at $ref, so the install under $LEGACY_PLUGIN is left as it is; run this again to move it"
+    fail "cannot determine the plugin id for private ref $ref. Use a version tag to migrate the existing plugin $LEGACY_PLUGIN"
   elif [ "$PLUGIN" != "$LEGACY_PLUGIN" ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
     legacy_root=$(plugin_root "$LEGACY_PLUGIN")
     say "moving the installed plugin to its Ovis id; its settings and token come along"
@@ -1836,7 +1763,7 @@ install_plugin() {
     # a branch builds its own sources: the plugin's launcher (scripts/plugin-launch.ts) would otherwise run the
     # release binary of the branch's package.json version; a release tag takes its binary, or its sources without one
     plugin_source=${OVIS_FROM_SOURCE:-}
-    case "$ref" in v[0-9]*.[0-9]*.[0-9]*) ;; *) plugin_source=1 ;; esac
+    printf '%s\n' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || plugin_source=1
     # herdr previews the whole manifest first; on success its last word is enough, on failure all of it
     log=$(mktemp)
     installed=0
@@ -1942,36 +1869,26 @@ pick_install() {
     esac
     [ -n "$ref" ] || fail "could not find the latest release in $releases. Check the connection and run this again."
   fi
-  case "$ref" in
-    v[0-9]*.[0-9]*.[0-9]*) version=${ref#v} ;;
-    *)
-      [ "$binary_home" = 0 ] || refuse_source_over_binary "OVIS_REF=$ref asks for a source install of a branch"
-      return 0
-      ;;
-  esac
+  if printf '%s\n' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+    version=${ref#v}
+  else
+    [ "$binary_home" = 0 ] || refuse_source_over_binary "OVIS_REF=$ref asks for a source install of a branch"
+    return 0
+  fi
   probe=$(mktemp) || fail "could not make a temporary file"
   probe_status=0
   fetch "$releases/$ref/ovis-server.json" "$probe" 65536 2>/dev/null || probe_status=$?
-  old_shape=0
   if [ "$probe_status" = 0 ] && ! grep -q '^  "schema": ' "$probe"; then
     # a manifest without a schema is of the shape releases had before this installer (todo 5's): signed, for this
     # version, it ships no compiled server this installer runs, as a release without one; the signature comes first
     old_shape_valid "$probe" || { rm -f "$probe"; fail "$releases/$ref/ovis-server.json is not signed by the key $RELEASE_PUBLIC_KEY for version $version; nothing was changed"; }
-    old_shape=1 probe_status=37
+    probe_status=37
   fi
   rm -f "$probe"
   case "$probe_status" in
     0) binary=1 ;;
-    # any HTTP error (curl -f's 22) or no such file (37) reads as a release from before the compiled server: the source
-    # of the same tag over TLS. Todo 7 (the updater) narrows this to 404 only, as scripts/plugin-launch.ts has it
     22 | 37)
-      [ "$old_shape" = 0 ] || say "Ovis $ref's signed ovis-server.json has the shape from before this installer"
-      if [ "$binary_home" = 1 ]; then
-        [ -z "${OVIS_REF:-${HERDR_WEB_UI_REF:-}}" ] || refuse_source_over_binary "Ovis $ref ships no compiled server, so it would be a source install"
-        say "could not check the release $ref ($releases, curl exit $probe_status); the installed Ovis stays as it is, nothing was changed"
-        exit 0
-      fi
-      say "Ovis $ref ships no compiled server, so it is installed from source"
+      fail "Ovis $ref has no supported server release at $releases; nothing was changed"
       ;;
     *) fail "could not reach $releases/$ref (curl exit $probe_status). Check the connection and run this again." ;;
   esac
@@ -2092,7 +2009,7 @@ Installs Ovis for this user (and herdr where it is missing), and leaves it runni
 
 Where arguments cannot be given, the same as variables: OVIS_ADD=1, OVIS_ADD_ACCOUNT=<id>, OVIS_JOIN=<line>,
 OVIS_NO_SERVICE=1. Also OVIS_REF=<branch or tag>, OVIS_FROM_SOURCE=1, OVIS_RUNTIME=herdr|herdr-core and
-OVIS_TAILSCALE_HTTPS_PORT=<port>. More: https://github.com/$REPO/blob/main/docs/guide.md#quick-start
+OVIS_TAILSCALE_HTTPS_PORT=<port>. More: https://github.com/$RELEASE_REPO
 EOF
 }
 
@@ -2202,7 +2119,10 @@ main() {
   export PATH
 
   pick_install
-  [ "$binary" = 1 ] || need git
+  if [ "$binary" != 1 ]; then
+    say "source installation uses private Mineru98/ovis and requires Git credentials with access"
+    need git
+  fi
   pick_runtime
   if [ "$runtime" = herdr ]; then
     if [ -d "$APP_DIR/.git" ]; then
@@ -2295,14 +2215,6 @@ main() {
 
   closing_lines
 
-  if [ "$new_install" = 1 ]; then
-    star=$(starred)
-    if [ "$star" != yes ]; then
-      echo
-      say "if it helps you, a GitHub star helps other herdr users find it: $(link "https://github.com/$REPO")"
-      [ "$star" != no ] || offer_star
-    fi
-  fi
   # --account is a script's add, or an agent's, and a join was asked for with a key: the exit status tells whether this
   # PC was added, or joined
   [ -z "$account" ] || [ -n "$join_given" ] || [ "$add_result" = done ] || exit 1

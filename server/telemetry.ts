@@ -23,9 +23,6 @@ import { badRequest, errorResponse, isJsonObject, jsonResponse } from "./http.ts
 import { FileBusyError } from "./file-pool.ts";
 import { updateRequestAllowed } from "./update-api.ts";
 
-export const TELEMETRY_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/events";
-export const ACTIVE_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/active";
-export const COUNTS_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/counts";
 const FILE = "telemetry.json";
 /** Each off replaces this mark. An on acknowledges the mark it saw without removing it. */
 const OFF_FILE = "telemetry-off";
@@ -487,6 +484,7 @@ export class Telemetry {
     version: string;
     env: Env;
     fetch: typeof fetch;
+    /** where each kind of message goes. No receiver is built in: with none named nothing is counted or sent (tests name theirs) */
     url?: string;
     activeUrl?: string;
     countsUrl?: string;
@@ -603,7 +601,10 @@ export class Telemetry {
     this.timer.unref?.();
   }
 
-  private blocked(): boolean { return telemetryBlocked(this.options.env); }
+  private blocked(): boolean {
+    const { url, activeUrl, countsUrl } = this.options;
+    return telemetryBlocked(this.options.env) || (url === undefined && activeUrl === undefined && countsUrl === undefined);
+  }
 
   private prune(): boolean {
     const today = new Date(this.now());
@@ -953,7 +954,8 @@ export class Telemetry {
               || !this.saved.counts.some((entry) => entry.day === day && entry.claim?.id === next.claim.id)) return;
             // last, the statement before the POST: an off marked since the reads above
             if (offMark(this.offFile) !== this.saved.enabled_mark) return;
-            const response = await this.options.fetch(this.options.countsUrl ?? COUNTS_URL, {
+            if (this.options.countsUrl === undefined) return;
+            const response = await this.options.fetch(this.options.countsUrl, {
               method: "POST",
               headers: { "content-type": "application/json" },
               body: JSON.stringify(next.counts),
@@ -1183,7 +1185,8 @@ export class Telemetry {
             }, () => false);
             // last, after the lock is let go and right before the POST: an off marked meanwhile
             if (!current || abort.signal.aborted || offMark(this.offFile) !== this.saved.enabled_mark) return;
-            const response = await this.options.fetch(this.options.activeUrl ?? ACTIVE_URL, {
+            if (this.options.activeUrl === undefined) return;
+            const response = await this.options.fetch(this.options.activeUrl, {
               method: "POST",
               headers: { "content-type": "application/json" },
               body: JSON.stringify(active),
@@ -1253,7 +1256,8 @@ export class Telemetry {
         }, () => false);
         // right before it goes, after the lock is let go: turned off by another server on the same state directory meanwhile
         if (!current || abort.signal.aborted || offMark(this.offFile) !== this.saved.enabled_mark) return;
-        const response = await this.options.fetch(this.options.url ?? TELEMETRY_URL, {
+        if (this.options.url === undefined) return;
+        const response = await this.options.fetch(this.options.url, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(event),

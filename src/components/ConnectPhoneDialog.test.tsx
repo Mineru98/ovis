@@ -764,7 +764,7 @@ describe("Connect a phone on a phone", () => {
     });
 
     it("Portal: always a row at the foot of the SSH tab; not installed, one line and How to install, and nothing to press", async () => {
-      const help = "https://github.com/devswha/ovis/blob/main/docs/guide.md#behind-a-reverse-proxy";
+      const help = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#behind-a-reverse-proxy";
       const base = { supported: true, min_version: "v2.6.1", phase: "idle", relay: null, url: null, short_url: null, blocked: null, error: null, output: null, auth: { method: "none", issuer: null, allow: [] }, auth_methods: [] };
       for (const [status, line, link] of [
         [{ ...base, version: null, usable: false }, "Portal is not installed on this PC.", "How to install"],
@@ -807,6 +807,8 @@ describe("Connect a phone on a phone", () => {
     expect(connectTabs({ sshOffered: true, relay: off, readOnly: false })).toEqual(["relay", "tailscale", "ssh"]);
     expect(connectTabs({ sshOffered: false, relay: relayState(), readOnly: false })).toEqual(["relay"]);
     expect(connectTabs({ sshOffered: true, relay: { ...off, unsupported: true }, readOnly: false })).toEqual(["tailscale", "ssh"]);
+    // a PC that names no relay has none to offer: only the ways on its own networks
+    expect(connectTabs({ sshOffered: true, relay: relayState({ ...ONLINE, phase: "off", named: false }), readOnly: false })).toEqual(["tailscale", "ssh"]);
     // a watching device or a Portal visitor cannot use the relay, and the hosted shell already is on it: no tab at all
     expect(connectTabs({ sshOffered: false, relay: relayState(), readOnly: true })).toEqual([]);
     inRelayShell(page);

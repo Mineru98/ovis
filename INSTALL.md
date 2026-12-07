@@ -227,7 +227,7 @@ options.
 ## 3A. Install as a herdr plugin
 
 ```bash
-herdr plugin install devswha/ovis --yes
+herdr plugin install Mineru98/ovis --yes
 ```
 
 herdr clones the repository and runs `scripts/plugin-launch.ts install`, which downloads the release's compiled
@@ -307,7 +307,7 @@ herdr plugin action invoke devswha.ovis.start
 ## 3B. Install from source
 
 ```bash
-git clone https://github.com/devswha/ovis.git
+git clone https://github.com/Mineru98/ovis.git
 cd ovis
 bun install
 bun run start
@@ -428,7 +428,7 @@ The old `HERDR_WEB_*` names still work. The [user guide](docs/guide.md#configura
 - Settings → **About** → **Update and restart** when a new release (`vX.Y.Z`) is out. It works for
   both install methods. The new
   version is built separately and the app restarts only if the build and health check pass.
-- Plugin alternative: `herdr plugin install devswha/ovis --yes` again. It replaces the
+- Plugin alternative: `herdr plugin install Mineru98/ovis --yes` again. It replaces the
   checkout; restart the plugin afterwards.
 - Source alternative: `git pull` on `main`, then restart `bun run start`. The in-app updater only
   offers published releases (`vX.Y.Z` tags); `main` can be ahead of the latest release.

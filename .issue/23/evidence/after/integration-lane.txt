@@ -1,0 +1,19 @@
+# integration lane (bun run test:integration, OVIS_PTY_SIDECAR_BIN set, isolated herdr test session) on 54d5e1cc3 vs main 07329dd44
+# failing tests on the branch: 16; on main: 17; failing only on the branch: 0
+## branch
+(fail) answers a session Claude has not written yet as an empty conversation, then follows the file it writes
+(fail) answers a session not written yet as empty while Herdr says working, as a /clear does for a moment (#2550)
+(fail) follows a /branch the PID record names while Herdr's report stays on the session it came from (#2020)
+(fail) follows a `claude attach <job>` pane to the job's conversation, with no start time of its own (#1645)
+(fail) follows a pane attached by the start of a job's id or by part of its name (#1645)
+(fail) follows a pane whose `claude` takes options before `attach` (#1645)
+(fail) follows the current PID record without retaining a previous session
+(fail) holds a turn that ended on its background command, and alerts once, for the whole turn, when the turn its notice starts ends
+(fail) keeps the existing Herdr hook path when no native PID record is available
+(fail) lets go of a turn whose work ended when no turn follows, with one frame that says so and one alert
+(fail) lists a Claude pane's subagents, counts the running ones and pushes the count without a status
+(fail) reads a Claude pane's task list as its plan, and pushes its progress without a status
+(fail) reads each hookless Claude pane's own conversation in a shared cwd
+(fail) shows the attached job's conversation, not a session an earlier Claude in the pane reported (#1645)
+(fail) uses each process's config dir before the server's store, with and without a hook
+(fail) workspace and discovery endpoints > creates, edits, searches, inspects, and closes an owned workspace

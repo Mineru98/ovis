@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { Box, Globe, MessagesSquare, Puzzle, SquareTerminal, Star } from "lucide-react";
+import { Box, Globe, Puzzle, SquareTerminal } from "lucide-react";
 
 import { useT } from "../lib/i18n.ts";
 import { awaitRestart, restartState, subscribeRestart } from "../lib/runtimeSwitch.ts";
@@ -17,7 +17,7 @@ import { HerdrUpdateControls, PreviewAppUpdate, UpdateControls } from "./UpdateC
 import { TelemetryControls } from "./TelemetryControls.tsx";
 import { ExternalLink } from "../lib/externalLink.ts";
 
-const RUNTIME_HELP = "https://github.com/devswha/ovis/blob/main/docs/guide.md#herdr-app-terminals";
+const RUNTIME_HELP = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#herdr-app-terminals";
 
 function PluginsGroup() {
   const t = useT();
@@ -151,15 +151,8 @@ export function AboutPage({ updates, herdrVersion, herdrRuntime, herdrRuntimeFac
       <SettingsGroup title={t("About")} className="settings-about" section="about">
         <div className="settings-row">
           <div className="settings-row-text">
-            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href="https://ovis.sh/">ovis.sh</ExternalLink></span>
+            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href="https://github.com/Mineru98/ovis">github.com/Mineru98/ovis</ExternalLink></span>
           </div>
-          <ExternalLink kind="link" className="btn" href="https://github.com/devswha/ovis"><Star aria-hidden="true" />{t("Star on GitHub")}</ExternalLink>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row-text">
-            <span className="settings-label-line"><MessagesSquare className="settings-row-icon" aria-hidden="true" />{t("Questions and chat")}</span>
-          </div>
-          <ExternalLink kind="link" className="btn" href="https://ovis.sh/discord">{t("Join Discord")}</ExternalLink>
         </div>
       </SettingsGroup>
     </SettingsBare.Provider>

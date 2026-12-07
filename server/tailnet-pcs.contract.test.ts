@@ -155,13 +155,19 @@ it("adds a PC on a relay of its own by looking its code up on that relay", async
   expect(reached[0]).toBe(OWN_RELAY);
 });
 
-it("looks a code up on Ovis's relay when the PC names a relay that is not a wss origin", async () => {
-  const { serveUrl, local } = await pcB("me@example.com", { ownRelay: true, codeRelay: `${OWN_RELAY}/elsewhere` });
-  const reached: string[] = [];
-  const { ask } = await pcA([{ name: "pc-b", user: "9007199254740993" }], { "pc-b.tail.ts.net": serveUrl }, (url) => { reached.push(new URL(url).origin); return local(url); });
-  await ask("GET");
-  await ask("POST", { url: serveUrl });
-  expect(reached[0]).toBe(GLOBAL_RELAY);
+it("looks a code up on the relay this PC names when the other PC names a relay that is not a wss origin, and on none when it names none", async () => {
+  const named = process.env["OVIS_RELAY_URL"];
+  try {
+    for (const own of ["wss://relay.own.test", undefined]) {
+      if (own === undefined) delete process.env["OVIS_RELAY_URL"]; else process.env["OVIS_RELAY_URL"] = own;
+      const { serveUrl, local } = await pcB("me@example.com", { ownRelay: true, codeRelay: `${OWN_RELAY}/elsewhere` });
+      const reached: string[] = [];
+      const { ask } = await pcA([{ name: "pc-b", user: "9007199254740993" }], { "pc-b.tail.ts.net": serveUrl }, (url) => { reached.push(new URL(url).origin); return local(url); });
+      await ask("GET");
+      await ask("POST", { url: serveUrl });
+      expect(reached[0]).toBe(own);
+    }
+  } finally { if (named === undefined) delete process.env["OVIS_RELAY_URL"]; else process.env["OVIS_RELAY_URL"] = named; }
 });
 
 it("adds nothing when the relay finds another PC than the one that gave the code", async () => {

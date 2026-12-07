@@ -16,7 +16,7 @@ index beaffbb..a96caca 100644
 --- a/crates/hc-tui/src/chrome/render.rs
 +++ b/crates/hc-tui/src/chrome/render.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): an embedder may hide the version badge.
++// Modified by Ovis (https://github.com/Mineru98/ovis): an embedder may hide the version badge.
  // Derived from herdr src/client/shell/render.rs and src/client/shell/state.rs (Apache-2.0).
  
  use std::collections::{HashMap, HashSet};

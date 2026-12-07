@@ -16,9 +16,9 @@ import { isCoreAdapterSocket } from "./herdr-core/pipe.ts";
  * never touched; only the server named in the plan is stopped.
  */
 
-export const INSTALLER = "https://ovis.sh/install.sh";
-/** the installer of one release, from its own tag: the same script as INSTALLER, at the release it installs, never a newer copy */
-export const installerAt = (release: string): string => `https://raw.githubusercontent.com/devswha/ovis/${release}/install.sh`;
+export const INSTALLER = "https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh";
+/** the installer of one release: the public releases repository keeps one script on main, which installs the release it is told (OVIS_REF) */
+export const installerAt = (_release: string): string => INSTALLER;
 const MIN_FREE_KB = 1024 * 1024;
 /** the installer clones and builds Ovis (about a minute), and may install herdr and Bun first */
 const INSTALL_TIMEOUT_MS = 20 * 60_000;

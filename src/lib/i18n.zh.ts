@@ -36,6 +36,8 @@ import { MEMORY_ZH } from "./i18n/memory.zh.ts";
  * Placeholders in braces keep their English names.
  */
 const BASE: Record<string, string> = {
+  "Prompt copied": "已复制提示词",
+  "Couldn't copy the prompt": "无法复制提示词",
   "Connect devices": "连接设备",
   "PCs & devices": "电脑和设备",
   "Rename…": "重命名…",
@@ -104,7 +106,7 @@ const BASE: Record<string, string> = {
   "{provider} was added to this account because it has the same email": "由于邮箱相同，{provider} 已添加到此账户",
   "Not me": "不是我",
   "Changes available from {time}": "{time} 起可更改",
-  "Use Not me in the Ovis app or at app.ovis.sh.": "请在 Ovis 应用或 app.ovis.sh 中点按“不是我”。",
+  "Use Not me in the Ovis app.": "请在 Ovis 应用中点按“不是我”。",
   "Could not check your email. Try again.": "无法验证你的邮箱，请重试。",
   "Signed in to the account made with {provider}": "已登录用 {provider} 创建的账户",
   "Signed in to the account made with {provider} ({email})": "已登录用 {provider} 创建的账户（{email}）",
@@ -114,7 +116,7 @@ const BASE: Record<string, string> = {
   "To change how you sign in, sign in again with {provider} first.": "要更改登录方式，请先用 {provider} 重新登录。",
   "To change how you sign in, sign in again with {provider} on its own sign-in page first.": "要更改登录方式，请先在 {provider} 自己的登录页面上重新登录。",
   "To delete your account, sign in again with {provider} first.": "要删除账户，请先用 {provider} 重新登录。",
-  "To delete your account, use the Ovis phone app, the desktop app or app.ovis.sh.": "要删除账户，请使用 Ovis 手机应用、桌面应用或 app.ovis.sh。",
+  "To delete your account, use the Ovis phone app or the desktop app.": "要删除账户，请使用 Ovis 手机应用或桌面应用。",
   "Delete account": "删除账户",
   "Delete account for good?": "永久删除账户？",
   "This deletes your Ovis account for good: your sign-in methods, your list of PCs and your plan. It cannot be undone. Devices stay paired with your PCs until you revoke them on each PC. A subscription that still renews has to be cancelled first.": "这会永久删除你的 Ovis 账户：登录方式、PC 列表和套餐都会一并删除，且无法恢复。已与 PC 配对的设备会保留，直到你在各台 PC 上撤销。仍在自动续订的订阅需要先取消。",

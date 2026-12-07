@@ -1,0 +1,4 @@
+# after: bba5be067+working tree, server run 100 s, relay/state.json enabled=true, OVIS_RELAY_URL / OVIS_ACCOUNT_SERVICE_URL unset, same isolated state and herdr test session ovis-qa-23
+# /api/health -> 200 (curl at +14 s); /api/relay -> phase off, error_code start_failed, 'No relay is set up on this PC'
+## external connect() targets (loopback, AF_UNIX, resolver 127.0.0.53 excluded)
+## hostnames seen in DNS queries (names matching the cut list)

@@ -5,7 +5,7 @@
  * Read only, on purpose: an OAuth token is never refreshed here. Claude, Codex, Cursor and Grok
  * rotate refresh tokens, so a refresh the CLI did not make logs the CLI out. An expired token is
  * reported as `expired` instead; the CLI refreshes its own file the next time it runs.
- * Antigravity uses its official CLI only when HTTP omits Gemini quotas; the CLI owns its authentication.
+ * Antigravity uses its official CLI for expired tokens or when HTTP omits Gemini quotas; the CLI owns its authentication.
  *
  * A sign-in another tool on this PC holds is never read at all. Where that tool keeps its own record of the limits
  * it read, the record is listed instead, named as that tool's (usage-recorded.ts).
@@ -67,6 +67,7 @@ interface Account {
 interface SignIn {
   token: string;
   expiresAt: number | null;
+  refreshToken?: string | null;
   plan?: string | null;
   /** Kimi: the regional API base this credential belongs to */
   baseUrl?: string;
@@ -107,6 +108,7 @@ export interface UsageProvider {
   signIns(ctx: UsageContext): Promise<Found[]>;
   /** A token-free reading matched to this sign-in; checked before endpoint expiry/backoff gates. */
   readLocal?(ctx: UsageContext, signIn: SignIn): Reading | null;
+  readExpired?(ctx: UsageContext, signIn: SignIn): Promise<Reading | "api-key" | null>;
   read(ctx: UsageContext, signIn: SignIn): Promise<Reading | null>;
   missingCommand?(ctx: UsageContext): string | null;
   /**
@@ -746,7 +748,7 @@ function antigravitySignIn(value: string | null): SignIn | null {
   const email = text(claims["email"]);
   const sub = text(claims["sub"]);
   const account = sub || email ? { id: sub ?? email!, label: email } : null;
-  return { token: access, expiresAt: epochMs(token["expiry"]), account };
+  return { token: access, expiresAt: epochMs(token["expiry"]), refreshToken: text(token["refresh_token"]), account };
 }
 
 const ANTIGRAVITY_BUCKETS: Record<string, { kind: UsageWindow["kind"]; scope: string | null }> = {
@@ -794,16 +796,27 @@ async function antigravityCredentials(ctx: UsageContext, checkLocked: boolean) {
   return { file, keychain };
 }
 
-async function antigravityRefusedWindows(ctx: UsageContext, { token }: SignIn): Promise<UsageWindow[] | "api-key"> {
+async function antigravityRefusedWindows(ctx: UsageContext, signIn: SignIn): Promise<UsageWindow[] | "api-key"> {
   // Two HTTP attempts can already have taken 30 s. Keep the remaining lookup and CLI work within the route's budget.
+  // agy may ignore ANTIGRAVITY_APP_DATA_DIR. Do not attribute its default-store answer
+  // to credentials found in a different directory.
+  const configuredDir = ctx.env["ANTIGRAVITY_APP_DATA_DIR"];
+  if (configuredDir && resolve(configuredDir) !== resolve(ctx.home, ".gemini", "antigravity-cli")) return [];
   const budget = 22_000;
   const start = performance.now();
   const signal = AbortSignal.timeout(budget);
-  const check = async (): Promise<"api-key" | "same-token" | "unknown"> => {
+  const check = async (allowRenewal = false): Promise<"api-key" | "same-token" | "unknown"> => {
     if (await antigravityUsesApiKey(ctx)) return "api-key";
     if (signal.aborted) return "unknown";
     const { file, keychain } = await antigravityCredentials(ctx, true);
-    if (keychain === "locked" || (file && file.token !== token) || (keychain && keychain.token !== token)) return "unknown";
+    if (await antigravityUsesApiKey(ctx)) return "api-key";
+    if (signal.aborted) return "unknown";
+    const matches = (current: SignIn) => current.token === signIn.token || (
+      allowRenewal && signIn.refreshToken != null && current.refreshToken === signIn.refreshToken &&
+      current.account?.id === signIn.account?.id && current.expiresAt !== null &&
+      signIn.expiresAt !== null && current.expiresAt > signIn.expiresAt && current.expiresAt > ctx.now()
+    );
+    if (keychain === "locked" || (file && !matches(file)) || (keychain && !matches(keychain))) return "unknown";
     return file || keychain ? "same-token" : "unknown";
   };
   const read = async (): Promise<UsageWindow[] | "api-key"> => {
@@ -813,7 +826,7 @@ async function antigravityRefusedWindows(ctx: UsageContext, { token }: SignIn): 
     if (windows.length === 0 || signal.aborted) return [];
     // /usage doesn't name the OAuth token. Don't hand its numbers to a from-disk account after a
     // mode switch, a replacement token, or when two credential stores could give different answers.
-    const after = await check();
+    const after = await check(true);
     return after === "same-token" ? windows : after === "api-key" ? after : [];
   };
   const stop = Promise.withResolvers<UsageWindow[]>();
@@ -829,6 +842,10 @@ const antigravity: UsageProvider = {
     if (await antigravityUsesApiKey(ctx)) return [];
     const { file, keychain } = await antigravityCredentials(ctx, false);
     return keychainOrFile(keychain, file, "keychain");
+  },
+  async readExpired(ctx, signIn) {
+    const windows = await antigravityRefusedWindows(ctx, signIn);
+    return windows === "api-key" ? windows : windows.length ? { plan: null, windows } : null;
   },
   // Linux: the CLI keeps its sign-in in the Secret Service keyring, read here only through secret-tool
   missingCommand: (ctx) => ctx.platform === "linux" && !ctx.has("secret-tool") ? "secret-tool" : null,
@@ -1546,7 +1563,15 @@ export class UsageService {
       return statusline.supported && !statusline.installed && this.switchesConfigOf(found.source) ? { statusline_offer: true } : {};
     };
     const fallback = current ?? (local !== null && !(kept?.checked_at && Date.parse(kept.checked_at) > (local.checkedAt ?? now)) ? local : null);
-    if (signIn.expiresAt !== null && signIn.expiresAt <= now) return fallback ? fromLocal(fallback) : keep("expired", signIn.plan ?? null, RETRY_MS);
+    if (signIn.expiresAt !== null && signIn.expiresAt <= now) {
+      if (fallback) return fromLocal(fallback);
+      const reading = await provider.readExpired?.(this.ctx, signIn).catch(() => null);
+      if (reading === "api-key") return settle(null, FRESH_MS);
+      return reading ? settle({
+        id: provider.id, ...identity(reading.account), plan: reading.plan ?? signIn.plan ?? null,
+        windows: reading.windows, ...extras(reading), problem: null, checked_at: new Date(now).toISOString(),
+      }, FRESH_MS) : keep("expired", signIn.plan ?? null, RETRY_MS);
+    }
     const backoff = found.account ? `${provider.id}:${found.account.id}` : `${provider.id}#${createHash("sha256").update(signIn.token).digest("hex")}`;
     const until = this.backoffs.get(backoff);
     // looked at again within FRESH_MS though the backoff runs longer: a status-line reading may come meanwhile, and the

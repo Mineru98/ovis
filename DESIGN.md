@@ -1204,7 +1204,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   horizontally at that angle, letting an initially flat stroke turn into vertical scrolling.
   [Paseo phone web](https://github.com/getpaseo/paseo/blob/main/packages/app/src/mobile-panels/gesture-intent.ts)
   keeps opening edge-only to protect interior scrollers. Ovis deliberately allows a flatter interior
-  stroke as agreed in [#2705](https://github.com/devswha/ovis/issues/2705), retaining its existing
+  stroke as agreed in upstream issue #2705, retaining its existing
   horizontal-scroll, input, selection and modal exclusions. While the finger is
   down the drawer is under it and the scrim darkens with it; let go, it stays open when more than half
   shows or a flick (`0.35` px/ms, not after a `100ms` rest) went that way, and slides the rest from there.
@@ -5958,6 +5958,23 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   button shows whenever xterm's own view is above its bottom, under the same conditions, and
   takes it back with xterm's scrollToBottom. This follows VS Code's integrated terminal,
   whose history scrolls locally and returns to the bottom on demand.
+- **Saved prompts** in the Terminal lens (#20): a round lucide `Archive` button in the same layer
+  and form as Jump to bottom (`--control-h`, `--touch-target` on coarse pointers, `--radius-pill`,
+  `--shadow-pop`, the `--border-input` edge), at the grid's top right corner `--space-2` in, since
+  the bottom corners hold the agents' footers and input boxes and Jump to bottom. It is not drawn
+  in the Chat lens (the composer has its own button), on a view-only device, for an ended pane or
+  while the masked password field is up. A tap opens the composer's saved prompts dialog; a pick
+  is never sent: on a touch screen it goes into the input line as History puts a line there
+  (opening the line, refused during a password prompt), and with a mouse it is copied and the
+  note says "Prompt copied", since opening the line would change the device's input mode for
+  good. Held for 0.6 s (touch or mouse), the button gets an `--accent` edge and follows the
+  pointer anywhere over the grid; letting go leaves it there with no click, and while held the
+  browser's menu, a text selection and the page's scroll are kept out (`touch-action: none`,
+  `user-select: none`). Where it was left is kept on this device (`terminalPromptButton`, not
+  synced) as fractions of the room it moves in, so a reload, a resize or a turn of the phone puts
+  it back inside the grid. It follows AoE's floating keyboard button over the terminal and this
+  app's own Jump to bottom for a control over the grid, and Warp's saved prompts for the list;
+  the Codex and Claude apps have no terminal to float one over. Keys cannot move it yet.
 - A switch from the Chat lens to the Terminal lens shows the terminal's newest rows: the history
   xterm keeps on a herdr-core server goes to its bottom, once per switch, unless a selection is
   made in it (any selection left there holds the view), and a scroll after the switch stands. A
@@ -6196,10 +6213,10 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   input line and its Enter button) that Enter or Space presses, and its name is also its tooltip.
   Without a field it may focus (view only, held, ended, offline) the bar has no control or a
   disabled one, like its keys. The platform's own dismiss key is the model (iPadOS's keyboard key,
-  Android's ▽): it lives in the key bar with the mode switch because this app keeps its touch
-  controls in the bar and its menus, which is where it differs from AoE's floating button over
-  the terminal; only the focus-preserving tap AoE's button relies on is shared, and the key bar
-  already had it. Disabled keys (`.key:disabled`, and the refusing control) draw their glyph in
+  Android's ▽): it lives in the key bar with the mode switch because the keyboard belongs with the
+  keys, which is where it differs from AoE's floating button over the terminal (the app floats only
+  Jump to bottom and the Saved prompts button over the grid); only the focus-preserving tap AoE's
+  button relies on is shared, and the key bar already had it. Disabled keys (`.key:disabled`, and the refusing control) draw their glyph in
   `--text-dim`, so a bar with nothing to send to reads as such.
 - **Keyboard only from the key bar** (Settings > Terminal, off by default, the device setting
   `terminalKeyboardOnRequest`, #1635): on a touch screen the control above becomes the only way the

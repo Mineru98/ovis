@@ -140,6 +140,8 @@ export class RelayService {
   private error: string | null = null;
   private errorCode: RelayErrorCode | null = null;
   private blocked: RelayStatus["blocked"] = null;
+  /** Whether a relay was named (options.relay or OVIS_RELAY_URL): Ovis's hosted relays are never reached unasked. */
+  private readonly named: boolean;
   private link: RelayLink | undefined;
   private regionalLink: RelayLink | undefined;
   private regionalPhase: RelayStatus["phase"] = "off";
@@ -188,6 +190,7 @@ export class RelayService {
     const staging = asked && typeof service === "string" && originKey(service) === STAGING_SERVICE;
     if (asked && !staging) console.error(JSON.stringify({ event: "relay.staging.ignored", reason: `OVIS_RELAY_STAGING needs OVIS_ACCOUNT_SERVICE_URL=${STAGING_ACCOUNT_SERVICE}` }));
     this.stagingRelay = staging ? origin : null;
+    this.named = origin !== undefined;
     this.pinned = !staging && origin !== undefined && REGIONAL_RELAYS.includes(origin) ? origin : null;
     this.relay = origin === undefined || this.pinned ? GLOBAL_RELAY : origin;
     this.ovisRelays = options.ovisRelays ?? (staging ? [origin] : [GLOBAL_RELAY, ...REGIONAL_RELAYS]);
@@ -241,7 +244,7 @@ export class RelayService {
   status(): RelayStatus {
     return { phase: this.phase, relay: this.advertised, app: this.app,
       sessions: (this.link?.sessions ?? 0) + (this.regionalLink?.sessions ?? 0) + (this.directCarrier?.sessions ?? 0),
-      blocked: this.blocked, error: this.error, error_code: this.exactErrorCode(), account_named: this.savedRelayAccount() !== null,
+      blocked: this.blocked, error: this.error, error_code: this.exactErrorCode(), named: this.named, account_named: this.savedRelayAccount() !== null,
       ...(this.options.direct ? { direct: { on: this.directEnabled(), carriers: this.directCarrier?.advertised(true) ?? [] } } : {}),
       ...(this.passKeeper ? { pass: { state: this.passState(this.passKeeper), relay: this.passNotice?.state ?? null, enforce_at: this.passNotice?.enforce_at ?? null, refused: this.passRefused,
         // a relay that refuses this PC for its pass enforces them, whatever it last said in a `sync`
@@ -440,7 +443,7 @@ export class RelayService {
     writePrivateState(this.directPath(), { on });
     this.directOn = on;
     if (!on) await this.stopDirect();
-    else if (this.link && this.identity && this.services) {
+    else if ((this.link || (this.enabled && !this.named)) && this.identity && this.services) {
       this.startDirect(this.services, this.identity);
       await this.directStarting;
     }
@@ -549,6 +552,14 @@ export class RelayService {
       this.enabled = true;
       this.blocked = null;
       this.error = null;
+      // with no relay named nothing leaves this PC for one: only the direct connections on its own networks open
+      if (!this.named) {
+        this.phase = "off";
+        this.error = "No relay is set up on this PC: name one with OVIS_RELAY_URL.";
+        this.errorCode = "start_failed";
+        this.startDirect(services, this.identity);
+        return this.status();
+      }
       this.phase = "connecting";
       this.startPass(this.identity);
       const link = new RelayLink({
@@ -626,7 +637,8 @@ export class RelayService {
     if (account === undefined && this.services.options.profile === "machine") throw new MachineCodeForAccountError();
     if (account !== undefined && this.services.devices.account() !== null) throw new PcInAccountError();
     if (account !== undefined && this.services.accountMailbox.serviceOff()) throw new AccountServiceOffError();
-    const relay = this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
+    // with no relay named no code is made: this.relay is then only a placeholder, never somewhere to connect
+    const relay = this.options.pairCodeRelay ?? (!this.named ? null : this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
     if (relay === null) return null;
     // the typed code's host carries a pass as the links do: only one its own service's passes go to this relay
     this.pairCodes ??= new RelayPairCodes({ relay, devices: this.services.devices, offer: (code) => this.offerFor(code), identity: () => this.identity!, connect: this.options.connect,

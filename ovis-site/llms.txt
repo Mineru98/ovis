@@ -10,16 +10,16 @@ Ovis needs [herdr](https://github.com/herdrdev/herdr) 0.9.0 or newer. herdr owns
 
 Install it on the computer where your agents run. On Linux with glibc (x64, arm64) or macOS (Intel, Apple Silicon): `curl -fsSL https://ovis.sh/install.sh | sh`. On Windows x64, in PowerShell, with Git for Windows installed: `irm https://ovis.sh/install.ps1 | iex`. The installer adds what is missing for your user (herdr and Bun; Node is not needed, and is added only where the Rust terminal host cannot run), installs Ovis as a herdr plugin and gives the address to open, normally http://127.0.0.1:7317. An agent helping someone install Ovis should follow INSTALL.md, linked below.
 
-Ovis is free and open source under the MIT license, made by devswha (https://github.com/devswha). The source is at https://github.com/devswha/ovis.
+Ovis is free and open source under the MIT license, made by devswha (https://github.com/devswha). The source is at https://github.com/Mineru98/ovis.
 
 Not to be confused with the Ovis multimodal AI models from AIDC-AI (Alibaba); OVIS, the HPC monitoring software that ships LDMS; or Ovis, the sheep genus (Ovis is Latin for sheep).
 
 ## Docs
 
-- [README](https://github.com/devswha/ovis/blob/main/README.md): features, install and FAQ
-- [User guide](https://github.com/devswha/ovis/blob/main/docs/guide.md): quick start, supported agents, phone setup, remote PCs, access and safety, configuration, anonymous usage counts
-- [Install guide](https://github.com/devswha/ovis/blob/main/INSTALL.md): the install step by step for a coding agent, and what to do when a step fails
-- [Remote PCs](https://github.com/devswha/ovis/blob/main/docs/remote-pcs.md): other computers over SSH, and Windows PCs
+- [README](https://github.com/Mineru98/ovis/blob/main/README.md): features, install and FAQ
+- [User guide](https://github.com/Mineru98/ovis/blob/main/docs/guide.md): quick start, supported agents, phone setup, remote PCs, access and safety, configuration, anonymous usage counts
+- [Install guide](https://github.com/Mineru98/ovis/blob/main/INSTALL.md): the install step by step for a coding agent, and what to do when a step fails
+- [Remote PCs](https://github.com/Mineru98/ovis/blob/main/docs/remote-pcs.md): other computers over SSH, and Windows PCs
 - [Browser demo](https://ovis.sh/demo/): the app on a fictional session, nothing to install
 - [Support](https://ovis.sh/support/): reaching your PC from the phone app, pairing, reporting a problem
 - [iPhone app on the App Store](https://apps.apple.com/app/id6824664162): Ovis for iPhone
@@ -29,6 +29,6 @@ Not to be confused with the Ovis multimodal AI models from AIDC-AI (Alibaba); OV
 
 ## Optional
 
-- [Changelog](https://github.com/devswha/ovis/blob/main/CHANGELOG.md)
-- [Security policy](https://github.com/devswha/ovis/blob/main/SECURITY.md): reporting a security problem privately
-- [License](https://github.com/devswha/ovis/blob/main/LICENSE): MIT
+- [Changelog](https://github.com/Mineru98/ovis/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/Mineru98/ovis/blob/main/SECURITY.md): reporting a security problem privately
+- [License](https://github.com/Mineru98/ovis/blob/main/LICENSE): MIT
