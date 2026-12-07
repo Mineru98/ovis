@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "issue": 22,
+  "mode": "delegate",
+  "status": "skipped",
+  "skipReason": "리뷰 대상 파일 0개 (ocr 이 docs/development.md 를 문서로 제외)",
+  "base": "main",
+  "mergeBase": "e49b450ef3807533a61d618e394c4dcfd42599e9",
+  "reviewedSha": "e3cf7b572baf5b744ed08d87a42d9d8187c0f283",
+  "findings": []
+}

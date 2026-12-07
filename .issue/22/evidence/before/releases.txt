@@ -1,0 +1,19 @@
+# before — 2026-12-06T23:52:17Z, main e49b450ef
+
+## Mineru98/ovis releases
+(count: 0)
+
+## gh release view remote-v57 -R Mineru98/ovis
+release not found
+
+## download sources in code
+server/remote-bundle.ts:22:  return `https://github.com/devswha/ovis/releases/download/remote-v${REMOTE_BUNDLE_VERSION}/manifest.json`;
+scripts/pty-sidecar.ts:28:const RELEASES = "https://github.com/devswha/ovis/releases/download";
+
+## crate trees
+crates/pty-sidecar 78ab134b4e1c4fb7b84507349416c64863361a9e
+crates/acp-keeper f3bb22ece854d85c8c34b08f2c45632438382f98
+crates/ovis-launcher 5fa5c66d9d4b99ba01b88a2819ab8b9e1ae04600
+
+## pty install from upstream (this checkout, linux-arm64)
+{"ok":false,"message":"release v0.5.13's Rust PTY host was built from other crates/pty-sidecar sources than this checkout's, and prerelease pty-sidecar-78ab134b4e1c has no Rust PTY host (https://github.com/devswha/ovis/releases/download/pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e-f3bb22ece854d85c8c34b08f2c45632438382f98-5fa5c66d9d4b99ba01b88a2819ab8b9e1ae04600/ovis-pty-sidecar.json: HTTP 404), and prerelease pty-sidecar-78ab134b4e1c has no Rust PTY host (https://github.com/devswha/ovis/releases/download/pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e-f3bb22ece854d85c8c34b08f2c45632438382f98/ovis-pty-sidecar.json: HTTP 404), and prerelease pty-sidecar-78ab134b4e1c has no Rust PTY host (https://github.com/devswha/ovis/releases/download/pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e/ovis-pty-sidecar.json: HTTP 404)"}

@@ -1,0 +1,16 @@
+# remote-v57 on Mineru98/ovis-releases, downloaded signed out — 2026-12-07T00:10:45Z
+version 57
+linux-x64     OK  https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/herdr-web-ui-linux-x64.tgz
+win32-x64     OK  https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/herdr-web-ui-win32-x64.tgz
+darwin-arm64  OK  https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/herdr-web-ui-darwin-arm64.tgz
+darwin-x64    OK  https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/herdr-web-ui-darwin-x64.tgz
+linux-arm64   OK  https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/herdr-web-ui-linux-arm64.tgz
+
+# scripts/pty-sidecar.ts install from the public prerelease (linux-arm64, crate sources of e49b450)
+PTY_HOST {"ok":true,"message":"installed the Rust PTY host of prerelease pty-sidecar-78ab134b4e1c (sha256 f5da93f10688e4812924b67ffb42351aff7df9b6a52f5cbffa6cadd8d6d50e23) at /tmp/claude-1000/s/204861464444/scratchpad/verify22-pub-1796602245/ovis-pty-sidecar"}
+ACP_KEEPER {"ok":true,"message":"installed the ACP keeper of prerelease pty-sidecar-78ab134b4e1c (sha256 0bf27fde43827305ca844bdae885f9ccdc5ba471ad95868108692ecdfe535c13) at /tmp/claude-1000/s/204861464444/scratchpad/verify22-pub-1796602245/ovis-acp-keeper"}
+OVIS_LAUNCHER {"ok":true,"message":"installed the Ovis launcher of prerelease pty-sidecar-78ab134b4e1c (sha256 a9f5e6674a5bc7522c7d7203da239eecb395a093171a72b83f7265773ef810ee) at /tmp/claude-1000/s/204861464444/scratchpad/verify22-pub-1796602245/ovis-launcher"}
+
+# installed binaries answer
+pty-sidecar: usage: ovis-pty-sidecar <cols> <rows> <command> [args...]
+pty smoke exit=0
