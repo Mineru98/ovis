@@ -144,6 +144,10 @@ describe("bun scripts/build-server.ts", () => {
     const printed = result.out.trim();
     expect(printed).toMatch(/^[A-Za-z0-9+/]{43}=$/);
     expect(result.out + result.err).not.toContain(pem.split("\n")[1]!);
+    expect(result.err).toContain(key);
+    expect(result.err).toContain("Keep the private key securely outside the repository");
+    expect(result.err).toContain("Never upload it");
+    expect(result.err).not.toMatch(/gh secret set|delete this file/i);
     expect(cli(["keygen", dir]).code).not.toBe(0);
     expect(readFileSync(key, "utf8")).toBe(pem);
   });
