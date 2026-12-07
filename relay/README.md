@@ -1,13 +1,14 @@
 # Ovis relay
 
-The meeting point for a PC running Ovis and a phone or browser that cannot reach it directly, at
-`relay.ovis.sh`. Both sides dial out to the relay, which pairs their WebSockets by the PC's
-`server_id` and passes frames between them as they came. The frames are end-to-end encrypted
-between the device and the PC, so the relay carries ciphertext it has no key for.
+This fork does not provide a hosted relay. A PC running Ovis and a phone or browser that cannot
+reach it directly can use a relay you host and configure. Both sides dial out to that relay, which
+pairs their WebSockets by the PC's `server_id` and passes frames between them as they came. The
+frames are end-to-end encrypted between the device and the PC, so the relay carries ciphertext it
+has no key for.
 
 One routing core (`core.ts`) runs in two places: a Cloudflare Worker with one Durable Object per
-`server_id` (`worker.ts`, deployed as `relay.ovis.sh`), and a plain Bun server (`bun.ts`) for the
-tests and for anyone running their own.
+`server_id` (`worker.ts`), and a plain Bun server (`bun.ts`) for tests and self-hosting. The upstream
+service at `relay.ovis.sh` is not provided or configured by this fork.
 
 ## What it answers
 
