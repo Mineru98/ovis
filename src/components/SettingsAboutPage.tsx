@@ -14,7 +14,6 @@ import { useMachineApi } from "../lib/machineContext.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { RuntimeMove } from "./RuntimeMove.tsx";
 import { HerdrUpdateControls, PreviewAppUpdate, UpdateControls } from "./UpdateControls.tsx";
-import { TelemetryControls } from "./TelemetryControls.tsx";
 import { ExternalLink } from "../lib/externalLink.ts";
 
 const RUNTIME_HELP = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#herdr-app-terminals";
@@ -146,7 +145,6 @@ export function AboutPage({ updates, herdrVersion, herdrRuntime, herdrRuntimeFac
       {herdrRuntime !== "herdr-core" && <HerdrUpdateControls enabled herdrVersion={herdrVersion} showVersion={(herdrRuntimeFacts?.serving ?? herdrRuntime) === null} />}
       <PluginsGroup />
       <TerminalCommandRow />
-      <TelemetryControls />
       </div>
       <SettingsGroup title={t("About")} className="settings-about" section="about">
         <div className="settings-row">

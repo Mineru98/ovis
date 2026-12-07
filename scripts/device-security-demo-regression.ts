@@ -33,7 +33,9 @@ async function open(context: BrowserContext, port: number, search: string): Prom
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const devices = search.includes("demo_devices=") ? "" : "&demo_devices=list";
-  await page.goto(`http://127.0.0.1:${port}/herdr-web-ui/demo/app/?settings=devices${devices}${search}`);
+  // this PC names a relay, so Add a connection has its relay tab
+  const relay = search.includes("demo_relay=") ? "" : "&demo_relay";
+  await page.goto(`http://127.0.0.1:${port}/herdr-web-ui/demo/app/?settings=devices${devices}${relay}${search}`);
   await page.locator(".conn-live").waitFor();
   await page.locator(".settings-dialog").waitFor();
   const more = page.locator('.settings-dialog .settings-fold[data-fold="more"]');

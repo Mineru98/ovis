@@ -11,7 +11,6 @@ import type { HeaderConnection } from "../lib/headerConnection.ts";
 import { PanePressContext } from "../lib/paneSubmitContext.ts";
 import { SettingsProvider } from "../lib/settings.ts";
 import { forgetTabLabelsForTests, setTabLabels, tabLabelKey } from "../lib/tabLabels.ts";
-import { usageCounters } from "../lib/usageCounters.ts";
 import type { SidebarActivity } from "../lib/sidebarActivity.tsx";
 
 let answerPrompt: (prompt: InteractivePrompt | null) => void = () => {};
@@ -635,32 +634,6 @@ describe("InboxList", () => {
     expect(menus().length).toBe(0);
     await redraw({ machines: twoPcs() });
     expect(menus().length).toBe(0);
-  });
-
-  it("counts a search once as it begins, New workspace only when one starts, and a row under its own PC", async () => {
-    const told: string[] = [];
-    const counting = spyOn(usageCounters, "count").mockImplementation((name) => { told.push(name); });
-    const paneUses = spyOn(usageCounters, "paneUse").mockImplementation((name, machineId) => { told.push(`${name}@${machineId}`); });
-    try {
-      const root = await draw(twoPcs(), { wide: true });
-      await act(async () => { byClass(root, "inbox-search-toggle")[0]!.click(); });
-      const type = (value: string) => page.type(page.one<HTMLInputElement>(".inbox-search-input"), value);
-      await type("a");
-      await redraw({ query: "a" });
-      await type("ab");
-      expect(told).toEqual(["inbox_search"]);
-      await redraw({ query: "" });
-      told.length = 0;
-      await act(async () => { byClass(root, "inbox-add")[0]!.click(); });
-      expect(told).toEqual([]);
-      await act(async () => { menuItems(menus()[0]!)[1]!.click(); });
-      expect(told).toEqual(["new_workspace_by_button"]);
-      told.length = 0;
-      const items = byClass(root, "inbox-item").filter((node) => !String(node.getAttribute("class")).includes("is-offline"));
-      for (const item of items) await act(async () => { byClass(item, "inbox-row")[0]!.click(); });
-      expect(told).toEqual(items.map((item) => `inbox_open@${item.getAttribute("data-machine")}`));
-      expect(new Set(told).size).toBeGreaterThan(1);
-    } finally { counting.mockRestore(); paneUses.mockRestore(); }
   });
 
   it("keeps the drawn order while the focus is in the list or just after a press, and draws the new order once the focus leaves", async () => {

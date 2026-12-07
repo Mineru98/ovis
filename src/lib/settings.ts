@@ -3,7 +3,6 @@
  * `--term-*` tokens of each theme for PaneTerminal's theme object.
  */
 
-import type { TelemetrySettings } from "../../shared/telemetry.ts";
 import { sanitizeCustomCommands, type CustomCommand } from "../../shared/custom-commands.ts";
 import { sanitizeSavedPrompts, type SavedPrompt } from "../../shared/saved-prompts.ts";
 import { DEFAULT_PROMPT_BUTTON_SPOT, sanitizePromptButtonSpot, type PromptButtonSpot } from "./promptButtonSpot.ts";
@@ -54,8 +53,8 @@ function isDictationLanguage(value: unknown): value is DictationLanguage {
   return value === "auto" || DICTATION_LANGUAGES.some((tag) => tag === value);
 }
 
-// Older app bundles, PCs and the deployed telemetry collector do not accept es-419.
-function legacyDictationLanguage(language: DictationLanguage): TelemetrySettings["voiceLanguage"] {
+// Older app bundles and PCs do not accept es-419.
+function legacyDictationLanguage(language: DictationLanguage): Exclude<DictationLanguage, "es-419"> {
   return language === "es-419" ? "auto" : language;
 }
 
@@ -257,80 +256,6 @@ export interface Settings {
 
 export const DIFF_STYLES = ["unified", "split"] as const;
 export type DiffStyle = (typeof DIFF_STYLES)[number];
-
-/** Raw custom text, key combinations and account keys are never copied. Requiring every other
- * Settings field in the projection makes a new field require an explicit collection decision. */
-type TelemetrySourceSettings = Omit<Settings,
-  "keyBarExtras" | "keyBarItems" | "keyBarCustomItems" | "keyBarOwnKeys" | "keyBarCustomStyle" | "shortcutOverrides" | "herdrPrefixKeys" | "terminalFontFamily" | "chatFontFamily" | "uiFontFamily"
-  | "quickReplies" | "agentLocks" | "lockedAgents" | "opencodeParentEnds" | "ompHeldFiles" | "restoreReplacedServer" | "agentNamedGroups" | "agentGroupNames" | "agentGroupOf" | "usageOrder" | "usageHidden" | "fileOpen" | "filesPanel" | "webLinks" | "reuseExternalLinkTab" | "builtInBrowser" | "browserBlockedSites" | "claudeLaunchMode" | "codexLaunchMode"
-  | "claudeLaunchModel" | "claudeLaunchEffort" | "codexLaunchModel" | "codexLaunchEffort" | "agentBrowserTools"
-  | "agentHarnessTool" | "piApprovals" | "agentPermissions" | "agentModels" | "customCommands" | "savedPrompts"
-  | "followHerdrFocus" | "sidebarPeek" | "phoneInbox" | "sidebarBackgroundWorkspaces" | "codexDrag" | "memoryNotes" | "composerArtifacts" | "composerPasteSend" | "composerBtw" | "composerMaxChars" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarAgents" | "foldHelpers" | "pcLoad"
-  | "expandThinking" | "foldWork" | "customThemes" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "terminalImages" | "terminalAttachButton"
-  | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "terminalPromptButton" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs">;
-
-function differsFromDefault(value: unknown, defaultValue: unknown): boolean {
-  return JSON.stringify(value) !== JSON.stringify(defaultValue);
-}
-
-/** Full allowlisted snapshot. Text and account-key values are only used for safe summaries. */
-export function telemetrySettingsSnapshot(settings: Settings): TelemetrySettings & TelemetrySourceSettings {
-  return {
-    terminalInputMode: settings.terminalInputMode,
-    theme: settings.theme,
-    density: settings.density,
-    sidebarRows: settings.sidebarRows,
-    // Waiting first is herdr's workspace order with the waiting agents lifted: reported as that order, so the
-    // receiver's schema (shared/telemetry.ts, changed only with its deploy) keeps accepting the snapshot
-    agentOrder: settings.agentOrder === "waiting" ? "workspace" : settings.agentOrder,
-    agentMarks: settings.agentMarks,
-    statusIndicators: settings.statusIndicators,
-    palette: settings.palette,
-    paletteLight: settings.paletteLight,
-    paletteDark: settings.paletteDark,
-    terminalFontSize: settings.terminalFontSize,
-    terminalWheelSpeed: settings.terminalWheelSpeed,
-    paneClipboard: settings.paneClipboard,
-    releasePaneAway: settings.releasePaneAway,
-    chatFontSize: settings.chatFontSize,
-    uiFontSize: settings.uiFontSize,
-    chatWidth: settings.chatWidth,
-    enterSends: enterSendsOn(settings, coarsePointer()),
-    autoSendQueued: settings.autoSendQueued,
-    suggestionChip: settings.suggestionChip,
-    showThinking: settings.showThinking,
-    keepScreenOn: settings.keepScreenOn,
-    language: settings.language,
-    alertsOn: settings.alertsOn,
-    alertInput: settings.alertInput,
-    alertDone: settings.alertDone,
-    alertInApp: true,
-    alertSound: settings.alertSound,
-    showQuickReplies: settings.showQuickReplies,
-    showUsage: settings.showUsage,
-    usageCount: settings.usageCount,
-    usageGlance: settings.usageGlance,
-    defaultView: settings.defaultView,
-    voiceInput: settings.voiceInput,
-    voiceLanguage: legacyDictationLanguage(settings.voiceLanguage),
-    voicePolishChat: settings.voicePolishChat,
-    voicePolishTerminal: settings.voicePolishTerminal,
-    wrapCode: settings.wrapCode,
-    markdownWidth: "readable",
-    diffStyle: settings.diffStyle,
-    terminalFontCustom: settings.terminalFontFamily !== DEFAULT_SETTINGS.terminalFontFamily,
-    chatFontCustom: settings.chatFontFamily !== DEFAULT_SETTINGS.chatFontFamily,
-    shortcutsCustom: differsFromDefault(settings.shortcutOverrides, DEFAULT_SETTINGS.shortcutOverrides),
-    keyBarCustom: differsFromDefault(settings.keyBarItems, DEFAULT_SETTINGS.keyBarItems)
-      || differsFromDefault(settings.keyBarExtras, DEFAULT_SETTINGS.keyBarExtras),
-    quickRepliesCustom: differsFromDefault(settings.quickReplies, DEFAULT_SETTINGS.quickReplies),
-    quickReplyCount: settings.quickReplies.length,
-    usageHiddenCount: settings.usageHidden.length,
-    usageOrderCustom: settings.usageOrder.length > 0,
-    darkTheme: settings.darkTheme,
-    lightTheme: settings.lightTheme,
-  };
-}
 
 export const SETTING_SCOPE = {
   theme: "shared", palette: "shared", darkTheme: "shared", lightTheme: "shared", markdownStyle: "shared", language: "shared", sidebarRows: "shared", agentOrder: "shared",
@@ -909,10 +834,6 @@ const SEPARATE_STORAGE_KEYS: readonly (readonly [keyof Settings, string])[] = [
   ["terminalSecretField", TERMINAL_SECRET_FIELD_STORAGE_KEY],
   ["terminalPromptButton", TERMINAL_PROMPT_BUTTON_STORAGE_KEY],
 ];
-
-function coarsePointer(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
-}
 
 export function pcLoadOn(settings: Pick<Settings, "pcLoad">, _machines: readonly { state: string }[]): boolean {
   return settings.pcLoad ?? true;

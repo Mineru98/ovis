@@ -1460,7 +1460,7 @@ Four places say whether Step 2 is on. Both the service and the PC can turn it of
 | app | the PC offers `account-opens-all/1` | the app never asks the service to add the PC in one press |
 
 - **herdr plugin:** Set `OVIS_ACCOUNT_OPENS_ALL=0` in
-  `~/.config/herdr/plugins/config/devswha.ovis/.env`, then restart only the Ovis plugin.
+  `~/.config/herdr/plugins/config/mineru98.ovis/.env`, then restart only the Ovis plugin.
 - **Desktop app:** There is no in-app switch yet. If you launch Ovis yourself, set
   `OVIS_ACCOUNT_OPENS_ALL=0` in the launch environment and restart Ovis from that environment.
 

@@ -3,8 +3,6 @@
  * herdr's prefix (Ctrl+B unless its config.toml says otherwise), then a key herdr binds to one of
  * the actions in shared/herdr-keys.ts runs the app's own action for it.
  */
-import { tally } from "./usageCounters.ts";
-import type { TelemetryAction } from "../../shared/telemetry.ts";
 import { useEffect, useState } from "react";
 import { bindingChords, parseHerdrBinding, type HerdrChord, type HerdrKeys, type HerdrPrefixAction } from "../../shared/herdr-keys.ts";
 import type { AppActions } from "./actions.ts";
@@ -65,13 +63,7 @@ export function herdrKeyStep(map: HerdrKeyMap, armed: boolean, event: ShortcutEv
   return event.key === "Escape" ? { kind: "escape" } : { kind: "pass" };
 }
 
-const HERDR_KEY_ACTIONS: Partial<Record<HerdrPrefixAction, TelemetryAction>> = {
-  settings: "settings", new_workspace: "new_workspace", new_tab: "new_tab", split_vertical: "split", split_horizontal: "split", toggle_sidebar: "sidebar",
-};
-
 export function runHerdrAction(actions: AppActions, action: HerdrPrefixAction, index: number | null, tabRefused: (reason: unknown) => void): void {
-  const counted = HERDR_KEY_ACTIONS[action];
-  if (counted) tally(() => actions.counted?.(counted, "shortcut"));
   switch (action) {
     case "help":
     case "workspace_picker":

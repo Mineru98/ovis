@@ -83,6 +83,7 @@ export const GUIDE_ZH: Record<string, string> = {
   "This browser is connected first.": "已先连接这个浏览器。",
   "Not available on this PC.": "这台电脑不能用。",
   "No Wi-Fi address to show here. Use Anywhere instead.": "这里无法显示 Wi-Fi 地址。请用“随处”。",
+  "No Wi-Fi address to show here. Use Tailscale instead.": "这里无法显示 Wi-Fi 地址。请用 Tailscale。",
   "Tailscale isn't running.": "Tailscale 没有运行。",
   "Couldn't check for Tailscale.": "无法检查 Tailscale。",
   "Scan with your phone's camera.": "用手机相机扫描。",

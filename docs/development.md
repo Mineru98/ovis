@@ -47,11 +47,7 @@ the JSON; exit 2 still writes both files when every traffic endpoint fails. Exit
 including no traffic-only snapshot, and preserves any previous output unchanged. This takes
 precedence over exit 2 if both stars and traffic fail. Exit 1 covers usage, repository access and
 output errors. Both files are staged before publication; a CSV write or replacement failure
-does not publish new JSON. Installs and
-daily actives by country come from the telemetry database instead:
-run `bunx wrangler login` from `telemetry/` once, then
-`bun scripts/telemetry-report.ts --out <file.md>` from the repository root
-([telemetry/README.md](../telemetry/README.md#reading-the-counts)).
+does not publish new JSON.
 
 ## Agent CLI versions
 

@@ -75,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install
 
 **限制：** 你的电脑需要开着并且能被访问（Ovis 中继、Tailscale、VPN 或 SSH 隧道）。聊天功能在 Claude Code 上是完整的，在其他智能体上要少一些；真正的终端始终可用。在 Windows 上，一行安装命令会先使用 herdr，可以在 **设置 → 关于 → 终端** 中切换到 Herdr 应用的终端。
 
-**隐私：** 会话留在你的电脑上，不需要账户。中继采用端到端加密（[信任模型](docs/relay.md#trust-model)）。匿名使用计数默认启用，可在 **设置 → 关于** 中关闭，或设置 `OVIS_TELEMETRY=0`（[发送哪些内容](docs/guide.md#anonymous-usage-counts)）。
+**隐私：** 会话留在你的电脑上，不需要账户。中继采用端到端加密（[信任模型](docs/relay.md#trust-model)）。
 
 ## 文档
 

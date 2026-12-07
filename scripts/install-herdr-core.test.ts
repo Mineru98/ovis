@@ -17,12 +17,12 @@ function fn(name: string): string {
   if (!match) throw new Error(`install.sh defines no ${name}()`);
   return match[0];
 }
-const CONSTANTS = ["PLUGIN", "LEGACY_PLUGIN", "APP_DIR", "OVIS_HOME", "SERVICE", "AGENT_LABEL"].map((name) => {
+const CONSTANTS = ["PLUGIN", "PLUGIN_IDS", "APP_DIR", "OVIS_HOME", "SERVICE", "AGENT_LABEL"].map((name) => {
   const line = new RegExp(`^${name}=.*$`, "m").exec(INSTALLER)?.[0];
   if (!line) throw new Error(`install.sh sets no ${name}`);
   return line;
 }).join("\n");
-const FUNCTIONS = ["say", "fail", "kill_tree", "bounded", "is_core", "core_dirs", "saved_setting", "find_core", "pick_runtime", "core_settings", "xml_text", "unit_text", "core_service"].map(fn).join("\n");
+const FUNCTIONS = ["say", "fail", "kill_tree", "bounded", "is_core", "core_dirs", "saved_setting", "find_core", "plugin_listed", "installed_plugin", "pick_runtime", "core_settings", "xml_text", "unit_text", "core_service"].map(fn).join("\n");
 
 const dir = mkdtempSync(join(tmpdir(), "ovis-install-core-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

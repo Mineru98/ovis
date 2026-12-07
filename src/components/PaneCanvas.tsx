@@ -1,4 +1,3 @@
-import { tally, usageCounters } from "../lib/usageCounters.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type DragEvent, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode } from "react";
 import { ArchiveRestore, Bot, Columns2, Ellipsis, Eraser, Folder, FolderInput, Import, LockOpen, Maximize2, Minimize2, MoveHorizontal, Pencil, Plus, Rows2, ArrowLeftRight, Terminal, TextSearch, TextWrap, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -37,7 +36,7 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import "./PaneCanvas.css";
 
 type PaneLayoutSplit = PaneLayoutSnapshot["splits"][number];
-export type PaneActions = (target: HerdrPane, options?: { readonly counted?: boolean; readonly includeTabRow?: boolean }) => RowMenuItem[];
+export type PaneActions = (target: HerdrPane, options?: { readonly includeTabRow?: boolean }) => RowMenuItem[];
 
 interface Props {
   snapshot: SessionSnapshot | null;
@@ -261,16 +260,15 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     }, (reason: unknown) => { if (latest.current.tabId === tabId) fail(reason); });
   };
   const target = menu ? snapshot?.panes.find((item) => item.pane_id === menu.paneId) : null;
-  type MenuUse = (name: "split_by_menu" | "close_pane_by_menu") => void;
-  const layoutItems = (target: HerdrPane, use: MenuUse): RowMenuItem[] => [
+  const layoutItems = (target: HerdrPane): RowMenuItem[] => [
     // herdr-core names no pane, and swaps, zooms and resizes none (lib/machineContext.tsx `arrange`)
     ...(!appLayout.arrange ? [] : [{ id: "rename", label: t("Rename pane"), icon: Pencil, run: () => setRenaming(target) }]),
     ...(appLayout.arrange && target.label ? [{ id: "clear-name", label: t("Clear pane name"), icon: Eraser, run: () => run(() => api.renamePane(target.pane_id, "")) }] : []),
     ...(appLayout.arrange && pane && target.pane_id !== pane.pane_id ? [{ id: "swap-focused", label: t("Swap with focused pane"), icon: ArrowLeftRight,
       run: () => run(() => api.swapPaneWith(pane.pane_id, target.pane_id)) }] : []),
     ...(!appLayout.split || target.own_tab ? [] : [
-      { id: "split-right", label: t("Split right"), icon: Columns2, run: () => { use("split_by_menu"); run(() => split(target, "right")); } },
-      { id: "split-down", label: t("Split down"), icon: Rows2, run: () => { use("split_by_menu"); run(() => split(target, "down")); } },
+      { id: "split-right", label: t("Split right"), icon: Columns2, run: () => run(() => split(target, "right")) },
+      { id: "split-down", label: t("Split down"), icon: Rows2, run: () => run(() => split(target, "down")) },
     ]),
     // a running pane of another tab joins this one beside the target, as tmux's join-pane brings one in
     ...(!appLayout.split || !appLayout.move || target.own_tab || broughtFrom(target).length === 0 ? [] : [{ id: "bring-pane", label: t("Bring pane here…"), icon: Import, run: () => {
@@ -312,21 +310,20 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
       ],
     };
   };
-  const itemsFor: PaneActions = (target, { counted = true, includeTabRow = false } = {}) => {
-    const use: MenuUse = (name) => { if (counted) tally(() => usageCounters.paneUse(name, machineId)); };
+  const itemsFor: PaneActions = (target, { includeTabRow = false } = {}) => {
     const tabs = snapshot?.tabs.filter((tab) => tab.workspace_id === target.workspace_id).length ?? 0;
-    if (!includeTabRow && !tabRowHidden(cramped, tabs, tabsInHeader)) return paneItemsFor(target, use);
+    if (!includeTabRow && !tabRowHidden(cramped, tabs, tabsInHeader)) return paneItemsFor(target);
     const row = rowItems(target);
     // a one-pane-at-a-time canvas omits split and zoom, but keeps unzoom to free the other panes
-    const own = paneItemsFor(target, use).filter((item) => !narrow || (item.id === "zoom" ? layout?.zoomed : item.id !== "split-right" && item.id !== "split-down" && item.id !== "bring-pane"));
+    const own = paneItemsFor(target).filter((item) => !narrow || (item.id === "zoom" ? layout?.zoomed : item.id !== "split-right" && item.id !== "split-down" && item.id !== "bring-pane"));
     return [row.panes, own, row.tab].filter((group) => group.length > 0)
       .flatMap((group, at) => at === 0 ? group : group.map((item, index) => index === 0 ? { ...item, divider: true } : item));
   };
-  const paneItemsFor = (target: HerdrPane, use: MenuUse): RowMenuItem[] => {
+  const paneItemsFor = (target: HerdrPane): RowMenuItem[] => {
     const search = onSearchConversation?.(target) ?? null;
     return [
       ...(search ? [{ id: "search-conversation", label: t("Search conversation"), icon: TextSearch, run: search }] : []),
-      ...layoutItems(target, use),
+      ...layoutItems(target),
       ...(mirrored || wideGrid.has(wideGridKey(machineId, target.pane_id)) ? [{ id: "mirror-width", label: t(mirrorWraps ? "Original width" : "Wrap to screen"),
         icon: mirrorWraps ? MoveHorizontal : TextWrap,
         run: () => updateSettings({ terminalMirrorWrap: !mirrorWraps }) }] : []),
@@ -336,7 +333,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
           const key = sidebarPinKey(machineId, target.pane_id);
           updateSettings(({ lockedAgents }) => ({ lockedAgents: lockedAgents.filter((held) => held !== key) }));
         } }]
-        : [{ id: "close", label: t("Close pane"), icon: X, danger: true, run: () => { use("close_pane_by_menu"); requestClose(target); } }]),
+        : [{ id: "close", label: t("Close pane"), icon: X, danger: true, run: () => requestClose(target) }]),
     ];
   };
   const items = target ? itemsFor(target) : [];
@@ -475,7 +472,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
           {zoomable && !offTab && !paneLocked(item.pane_id) && <button type="button" className="icon-button pane-frame-close" aria-label={t("Close pane")} title={t("Close pane")} disabled={watching}
             // Safari focuses no button a click pressed: focused here, it is the confirmation's opener, which Cancel and Escape hand back to
             // a double click's second press may land on the neighbour that took this corner: only a first press closes
-            onClick={(event) => { if (event.detail > 1) return; event.currentTarget.focus({ preventScroll: true }); tally(() => usageCounters.paneUse("close_pane_by_button", machineId)); requestClose(item); }}><X aria-hidden="true" /></button>}
+            onClick={(event) => { if (event.detail > 1) return; event.currentTarget.focus({ preventScroll: true }); requestClose(item); }}><X aria-hidden="true" /></button>}
         </div>}
         <div className="pane-frame-body"><PaneCachedContext.Provider value={cell.cached && !cell.retained}><PaneWatchedContext.Provider value={cell.cached && !cell.retained && watchedTabs.has(item.tab_id)}><PanePresentedContext.Provider value={!offTab}><PaneShownContext.Provider value={!hidden}>{renderPane(item, active, alone === null && cells.length > 1)}</PaneShownContext.Provider></PanePresentedContext.Provider></PaneWatchedContext.Provider></PaneCachedContext.Provider></div>
       </section>;

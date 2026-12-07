@@ -33,7 +33,7 @@ const BOUND = /Date\.now\(\)|performance\.now\(\)|[Dd]eadline|\b\w+\s*<=?\s*(?:\
 /** `// fixed wait:` followed by the reason. */
 const MARKER = /\/\/\s*fixed wait:\s*\S/;
 
-export const sleepFiles = (): string[] => files("{server,src,shared,scripts,site,telemetry,tui}/**/*.{ts,tsx,mjs,js}")
+export const sleepFiles = (): string[] => files("{server,src,shared,scripts,site,tui}/**/*.{ts,tsx,mjs,js}")
   .filter((file) => !file.startsWith("scripts/film/") && !file.startsWith("scripts/readme-media/") && file !== "scripts/fixed-sleeps.ts" && file !== "scripts/conventions.test.ts");
 
 /** The innermost loop whose braces hold `at`: its condition line (a do's `while`) and body. Null outside one, or in a function inside one. */
@@ -128,7 +128,7 @@ export const markedWaitCounts = (): Record<string, number> => countsOf(markedWai
 /** A promise that one turn of the event loop resolves: `new Promise((r) => setImmediate(r))`, `setTimeout(r, 0)`, `new Promise(setImmediate)`. */
 const TURN = /\bnew Promise(?:<[^>]*>)?\(\s*(?:(?:async\s*)?(?:function\s*)?\(?\s*(\w+)\s*\)?\s*(?::\s*\w+\s*)?(?:=>)?\s*\{?\s*(?:window\.|globalThis\.)?(?:setImmediate\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*\)|setTimeout\(\s*(?:\1|\(\s*\)\s*=>\s*\{?\s*\1\s*\(\s*\)\s*;?\s*\}?)\s*(?:,\s*0\s*)?\))|setImmediate\s*\))/g;
 
-export const turnWaitFiles = (): string[] => files("{server,src,shared,scripts,site,telemetry,tui,integrations,push-relay,relay,app}/**/*.{ts,tsx,mjs,js}")
+export const turnWaitFiles = (): string[] => files("{server,src,shared,scripts,site,tui,integrations,push-relay,relay,app}/**/*.{ts,tsx,mjs,js}")
   .filter((file) => file !== "scripts/conventions.test.ts" && (/\.test\.[cm]?[jt]sx?$/.test(file) || /^scripts\/(?:.*\/)?[^/]*-(?:regression|qa)\.ts$/.test(file)));
 
 /** Where the bracket opened at `open` closes. */

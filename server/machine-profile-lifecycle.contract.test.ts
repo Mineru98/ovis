@@ -244,10 +244,10 @@ it("refuses a state folder an ordinary server has used, and leaves it as it was"
 
 it("refuses a folder another server wrote into while the profile took its hold, and leaves what that server left", () => {
   const dir = realpathSync(state());
-  guardLibrary.posix = (calls) => ({ ...calls, flock: (fd, operation) => { writeFileSync(join(dir, "telemetry.json"), "{}"); return calls.flock(fd, operation); } });
+  guardLibrary.posix = (calls) => ({ ...calls, flock: (fd, operation) => { writeFileSync(join(dir, "preferences.json"), "{}"); return calls.flock(fd, operation); } });
   cleanup.push(() => { delete guardLibrary.posix; });
   expect(() => claimServerState(dir)).toThrow(MachineProfileError);
-  expect(readdirSync(dir)).toEqual(["telemetry.json"]);
+  expect(readdirSync(dir)).toEqual(["preferences.json"]);
 });
 
 it("leaves the serve.own another server made right before this start would make it, when it refuses the folder", () => {
@@ -259,7 +259,7 @@ it("leaves the serve.own another server made right before this start would make 
     if (path === hold && theirs === undefined) {
       writeFileSync(hold, "", { mode: 0o600 });
       theirs = lstatSync(hold).ino;
-      writeFileSync(join(dir, "telemetry.json"), "{}");
+      writeFileSync(join(dir, "preferences.json"), "{}");
     }
     return (open as (...args: unknown[]) => number)(path, ...rest);
   }) as typeof fs.openSync);
@@ -267,7 +267,7 @@ it("leaves the serve.own another server made right before this start would make 
   expect(() => claimServerState(dir)).toThrow(MachineProfileError);
   expect(theirs).toBeDefined();
   expect(lstatSync(hold).ino).toBe(theirs ?? -1);
-  expect(readdirSync(dir).sort()).toEqual(["serve.own", "telemetry.json"]);
+  expect(readdirSync(dir).sort()).toEqual(["preferences.json", "serve.own"]);
 });
 
 it("refuses an ordinary server whose folder a profile marked after its first look, before the device list is read", () => {

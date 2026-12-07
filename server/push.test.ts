@@ -334,9 +334,8 @@ describe("push delivery", () => {
   });
 
   it("sends a relay alert without naming the PC when that would take it past what the relay passes on", async () => {
-    let delivered = 0;
     const app = relaySubscription();
-    const push = subscribed({ serverId: () => "0123456789abcdef0123456789abcdef", onAlertDelivered: () => { delivered += 1; } }, app);
+    const push = subscribed({ serverId: () => "0123456789abcdef0123456789abcdef" }, app);
     const sent = spyOn(globalThis, "fetch");
     try {
       // the relay takes a 2,790-character title without the fields, about 2,660 with them on this endpoint
@@ -354,22 +353,6 @@ describe("push delivery", () => {
         expect(init.body.byteLength).toBeLessThanOrEqual(RELAY_MAX_BODY_BYTES);
       }
     } finally { sent.mockRestore(); }
-    expect(delivered).toBe(2);
-  });
-
-  it("counts a pane alert a device took, never the test push or one the push service refused", async () => {
-    let delivered = 0;
-    const push = subscribed({ onAlertDelivered: () => { delivered += 1; } });
-    expect(await push.sendTest(fake.subscription.endpoint)).toEqual({ ok: true });
-    expect(delivered).toBe(0);
-    push.seed([pane("w1:p1", "working", "claude: fix the build")]);
-    await push.onStatus("w1:p1", "blocked");
-    expect(fake.received.at(-1)!.payload).toMatchObject({ pane_id: "w1:p1" });
-    expect(delivered).toBe(1);
-    fake.answerWith(500);
-    await push.onStatus("w1:p1", "working");
-    await push.onStatus("w1:p1", "blocked");
-    expect(delivered).toBe(1);
   });
 
   it("forgets a device its push service reports gone", async () => {

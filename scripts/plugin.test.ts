@@ -89,7 +89,7 @@ const serveOffRealPorts = ((options: Parameters<typeof Bun.serve>[0]) => offReal
 function launchEnv(extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   const bin = join(scratch, "bin");
   const env: Record<string, string | undefined> = { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}`, HOME: scratch, HERDR_PLUGIN_STATE_DIR: join(scratch, "state") };
-  for (const key of ["HERDR_PLUGIN_CONFIG_DIR", "PORT", "HOST", "OVIS_TOKEN", "OVIS_STATE_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME"]) delete env[key];
+  for (const key of ["HERDR_PLUGIN_ID", "HERDR_BIN_PATH", "HERDR_PLUGIN_CONFIG_DIR", "PORT", "HOST", "OVIS_TOKEN", "OVIS_STATE_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME"]) delete env[key];
   if (!("PORT" in extra)) env["PORT"] = String(quietPort());
   env["BUN_OPTIONS"] = `${process.env["BUN_OPTIONS"] ?? ""} --preload ${GUARD}`.trim();
   env["OVIS_TEST_REAL_PORTS_LOG"] = join(scratch, "real-ports.log");
@@ -525,7 +525,7 @@ describe("starts at the same moment", () => {
   it("take turns in the dir herdr hands them, while the record is still under the old id's", async () => {
     const plugins = join(scratch, "plugins");
     const legacy = join(plugins, "devswha.herdr-web-ui");
-    const current = join(plugins, "devswha.ovis");
+    const current = join(plugins, "mineru98.ovis");
     mkdirSync(legacy, { recursive: true });
     const server = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
     try {
@@ -872,14 +872,14 @@ describe("stop", () => {
     }
   });
 
-  it("stops the server an install started under its old id after herdr updated the plugin to the new id", async () => {
+  for (const old of ["devswha.ovis", "devswha.herdr-web-ui"]) it(`stops the server an install started under ${old}, as the new id`, async () => {
     const plugins = join(scratch, "plugins");
-    const legacy = join(plugins, "devswha.herdr-web-ui");
+    const legacy = join(plugins, old);
     mkdirSync(legacy, { recursive: true });
     const server = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
     try {
       recordStarted(legacy, server.pid!);
-      const stopped = await run("stop", { HERDR_PLUGIN_STATE_DIR: join(plugins, "devswha.ovis"), PORT: "1" });
+      const stopped = await run("stop", { HERDR_PLUGIN_STATE_DIR: join(plugins, "mineru98.ovis"), PORT: "1" });
       expect(stopped.exitCode, stopped.err).toBe(0);
       expect(existsSync(join(legacy, "server.pid"))).toBe(false);
       expect(() => process.kill(server.pid!, 0)).toThrow();
@@ -962,9 +962,159 @@ function recordStarted(dir: string, pid: number): void {
   writeFileSync(join(dir, "server.owner"), JSON.stringify({ pid, birth: reading.birth }));
 }
 
+describe.skipIf(process.platform === "win32")("start under the new plugin id with an old one installed", () => {
+  const NEW = "mineru98.ovis";
+  const state = (id: string) => join(scratch, "plugins-state", id);
+  const config = (id: string) => join(scratch, "plugins-config", id);
+  const calls = () => existsSync(join(scratch, "calls")) ? readFileSync(join(scratch, "calls"), "utf8").trim().split("\n") : [];
+  const listed = (id: string) => existsSync(join(scratch, "listed", id));
+  const servers: number[] = [];
+  let port = "";
+
+  /** The new plugin's server, which `start` spawns, answering as Ovis under its own name. */
+  const answering = (name: string) => `Bun.serve({ hostname: "127.0.0.1", port: Number(process.env.PORT), fetch: () => Response.json(${JSON.stringify({ ...APP_HEALTH, bridge_protocol: 1, name })}) }); console.log("up");`;
+  const onPort = async (): Promise<string | null> => {
+    try { return (await (await fetch(`http://127.0.0.1:${port}/api/health`)).json() as { name: string }).name; } catch { return null; }
+  };
+
+  beforeEach(() => {
+    port = String(quietPort());
+    mkdirSync(join(scratch, "listed"));
+    mkdirSync(join(scratch, "root", "server"), { recursive: true });
+    writeFileSync(join(scratch, "root", "server", "managed.ts"), answering("new"));
+    writeFileSync(join(scratch, "bin", "herdr"), `#!/bin/sh
+case "$1 $2" in
+  "plugin list")
+    printf '{"result":{"plugins":['
+    for file in "${scratch}"/listed/*; do [ ! -e "$file" ] || { cat "$file"; printf ','; }; done
+    printf '{"plugin_id":"someone.else","plugin_root":"/nowhere","actions":[]}]}}\\n' ;;
+  "plugin uninstall")
+    [ ! -e "${scratch}/uninstall-fails" ] || { rm "${scratch}/uninstall-fails"; echo "herdr is busy" >&2; exit 1; }
+    echo "uninstall $3" >> "${scratch}/calls"; rm "${scratch}/listed/$3" ;;
+  "plugin config-dir") echo "${scratch}/plugins-config/$3" ;;
+esac
+`, { mode: 0o755 });
+  });
+
+  afterEach(async () => {
+    await asPlugin("stop");
+    for (const pid of servers.splice(0)) try { process.kill(pid, "SIGKILL"); } catch {}
+  });
+
+  const asPlugin = (command: string, extra: Record<string, string | undefined> = {}) => run(command, {
+    PORT: port, HERDR_PLUGIN_ID: NEW, HERDR_BIN_PATH: join(scratch, "bin", "herdr"), HERDR_PLUGIN_ROOT: join(scratch, "root"),
+    HERDR_PLUGIN_STATE_DIR: state(NEW), HERDR_PLUGIN_CONFIG_DIR: config(NEW), OVIS_STATE_DIR: join(scratch, "app-state"), ...extra,
+  });
+
+  /** A plugin herdr lists under `id`: its `stop` action ends its server, if it has one, and notes how it was run. */
+  function installed(id: string, { stopFails = false, serverPid }: { stopFails?: boolean; serverPid?: number } = {}): string {
+    const root = join(scratch, "installed", id);
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "stop.sh"), `echo "stop $HERDR_PLUGIN_ID root=$HERDR_PLUGIN_ROOT cwd=$(pwd) state=$HERDR_PLUGIN_STATE_DIR config=$HERDR_PLUGIN_CONFIG_DIR" >> "${scratch}/calls"
+${stopFails ? "exit 1" : serverPid === undefined ? "exit 0" : `kill ${serverPid}; while kill -0 ${serverPid} 2>/dev/null && [ "$(ps -o stat= -p ${serverPid} | cut -c1)" != Z ]; do sleep 0.05; done`}
+`);
+    writeFileSync(join(scratch, "listed", id), JSON.stringify({ plugin_id: id, plugin_root: root, actions: [{ id: "stop", command: ["sh", "stop.sh"] }] }));
+    return root;
+  }
+
+  async function oldServer(): Promise<number> {
+    const server = Bun.spawn([process.execPath, "-e", answering("old")], { env: { PORT: port }, stdout: "pipe" });
+    servers.push(server.pid);
+    await server.stdout.getReader().read();
+    return server.pid;
+  }
+
+  function settings(id: string, name: "env" | ".env", text: string): void {
+    mkdirSync(config(id), { recursive: true });
+    writeFileSync(join(config(id), name), text, { mode: 0o600 });
+  }
+
+  it("stops each old plugin as herdr would run it, takes its settings, removes it and starts its own server", async () => {
+    const root = installed("devswha.ovis", { serverPid: await oldServer() });
+    installed("devswha.herdr-web-ui");
+    settings("devswha.ovis", "env", "OVIS_TOKEN=kept-secret\n");
+    settings("devswha.herdr-web-ui", "env", "OVIS_TOKEN=older\n");
+    const started = await asPlugin("start");
+    expect(started.exitCode, started.err).toBe(0);
+    expect(await onPort(), "the old server was left on the port").toBe("new");
+    expect(calls()).toEqual([
+      `stop devswha.ovis root=${root} cwd=${realpathSync(root)} state=${state("devswha.ovis")} config=${config("devswha.ovis")}`,
+      "uninstall devswha.ovis",
+      expect.stringMatching(/^stop devswha\.herdr-web-ui /),
+      "uninstall devswha.herdr-web-ui",
+    ]);
+    expect(readFileSync(join(config(NEW), "env"), "utf8")).toBe("OVIS_TOKEN=kept-secret\n");
+  }, 30_000);
+
+  it("changes nothing where no old plugin is listed", async () => {
+    const started = await asPlugin("start");
+    expect(started.exitCode, started.err).toBe(0);
+    expect(await onPort()).toBe("new");
+    expect(calls()).toEqual([]);
+  }, 30_000);
+
+  it("keeps an old plugin whose server will not stop, and says how to finish", async () => {
+    await oldServer();
+    installed("devswha.ovis", { stopFails: true });
+    const started = await asPlugin("start");
+    expect(listed("devswha.ovis")).toBe(true);
+    expect(calls().filter((line) => line.startsWith("uninstall"))).toEqual([]);
+    expect(started.err).toContain("herdr plugin action invoke devswha.ovis.stop");
+    expect(started.err).toContain(`herdr plugin action invoke ${NEW}.start`);
+    expect(await onPort()).toBe("old");
+  }, 30_000);
+
+  it("moves once: a second start leaves everything as the first did", async () => {
+    installed("devswha.ovis", { serverPid: await oldServer() });
+    expect((await asPlugin("start")).exitCode).toBe(0);
+    const after = calls();
+    expect(after).toContain("uninstall devswha.ovis");
+    const again = await asPlugin("start");
+    expect(again.exitCode, again.err).toBe(0);
+    expect(again.out).toContain("Ovis already running");
+    expect(calls()).toEqual(after);
+  }, 30_000);
+
+  it("finishes a move that was cut off after the stop, with one settings file copied", async () => {
+    installed("devswha.ovis");
+    settings("devswha.ovis", "env", "OVIS_TOKEN=kept-secret\n");
+    settings("devswha.ovis", ".env", "OVIS_AUTO_UPDATE=0\n");
+    settings(NEW, "env", "OVIS_TOKEN=kept-secret\n");
+    writeFileSync(join(scratch, "uninstall-fails"), "");
+    const first = await asPlugin("start");
+    expect(first.err).toContain("herdr plugin uninstall devswha.ovis");
+    expect(listed("devswha.ovis")).toBe(true);
+    expect(readFileSync(join(config(NEW), ".env"), "utf8")).toBe("OVIS_AUTO_UPDATE=0\n");
+    expect((await asPlugin("start")).exitCode).toBe(0);
+    expect(listed("devswha.ovis")).toBe(false);
+  }, 30_000);
+
+  it("never overwrites settings the new id has of its own", async () => {
+    installed("devswha.ovis");
+    settings("devswha.ovis", "env", "OVIS_TOKEN=old\n");
+    settings("devswha.ovis", ".env", "OVIS_TOKEN=old-too\n");
+    settings(NEW, "env", "OVIS_TOKEN=mine\n");
+    expect((await asPlugin("start")).exitCode).toBe(0);
+    expect(readFileSync(join(config(NEW), "env"), "utf8")).toBe("OVIS_TOKEN=mine\n");
+    expect(existsSync(join(config(NEW), ".env"))).toBe(false);
+    expect(listed("devswha.ovis")).toBe(false);
+  }, 30_000);
+
+  it("touches no plugin when run by hand or as another id", async () => {
+    await oldServer();
+    installed("devswha.ovis");
+    for (const id of [undefined, "devswha.ovis"]) {
+      const started = await asPlugin("start", { HERDR_PLUGIN_ID: id });
+      expect(started.out, started.err).toContain("Ovis already running");
+    }
+    expect(calls()).toEqual([]);
+    expect(listed("devswha.ovis")).toBe(true);
+  }, 30_000);
+});
+
 describe("the state dir when run by hand", () => {
   const legacy = () => join(scratch, ".local", "state", "herdr-web-ui");
-  const managed = (base = join(scratch, ".local", "state")) => join(base, "herdr", "plugins", "devswha.ovis");
+  const managed = (base = join(scratch, ".local", "state")) => join(base, "herdr", "plugins", "mineru98.ovis");
   const pidFile = (dir: string, pid: number) => { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, "server.pid"), `${pid}\n`); };
   const byHand = (extra: Record<string, string | undefined> = {}) => run("status", { HERDR_PLUGIN_STATE_DIR: undefined, PORT: "1", ...extra });
 

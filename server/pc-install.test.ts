@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { readProcessBirth } from "./process-owner.ts";
 import { join } from "node:path";
 import { quietPort } from "../scripts/quiet-port.ts";
+import { LEGACY_PLUGIN_IDS, PLUGIN_ID, PLUGIN_IDS } from "../shared/plugin-id.ts";
 import { BRIDGE_PROTOCOL, REMOTE_BUNDLE_VERSION, type Machine, type PcInstallFailure, type PcInstallJob } from "../shared/machines.ts";
 import type { CompletionTracker } from "./completion.ts";
 import { MachineManager } from "./machines.ts";
@@ -23,7 +24,7 @@ interface Pc {
   freeKb?: number;
   writable?: boolean;
   herdrRunning?: boolean;
-  launcher?: "plugin" | "systemd";
+  launcher?: (typeof PLUGIN_IDS)[number] | "systemd";
   command?: string;
   newPid?: number;
   besideLauncher?: boolean;
@@ -139,8 +140,9 @@ function fixture(pc: Pc) {
     }
     if (script.includes('for f in "$HOME/.config/herdr-web-ui/bridges/"')) return listed.map((d) => JSON.stringify(d)).join("\n") + "\n";
     if (script.includes(" server </dev/null")) { if (pc.headlessFails) throw new Error("herdr: could not start the server"); if (pc.launcher) registerInstalled(); else register(); return ""; }
-    if (pc.launcherFails && (script.includes("devswha.ovis.start") || script.includes("ovis.service"))) throw new Error(pc.launcherFails);
-    if (script.includes("devswha.ovis.start") || script.includes("ovis.service")) { if (!pc.besideLauncher && (script.includes("devswha.ovis.stop") || script.includes("restart"))) for (const d of listed) alive.delete(d.pid); registerInstalled(); return ""; }
+    const action = (name: string) => PLUGIN_IDS.some((id) => script.includes(`herdr plugin action invoke ${id}.${name} `));
+    if (pc.launcherFails && (action("start") || script.includes("ovis.service"))) throw new Error(pc.launcherFails);
+    if (action("start") || script.includes("ovis.service")) { if (!pc.besideLauncher && (action("stop") || script.includes("restart"))) for (const d of listed) alive.delete(d.pid); registerInstalled(); return ""; }
     throw new Error(`Unexpected remote command: ${script}`);
   };
   const connects: Parameters<InstallConnect>[0][] = [];
@@ -246,13 +248,39 @@ describe("installing Ovis on a PC over SSH", () => {
   });
 
   it("restarts a too-old supervisor through its own launcher, stopping it there rather than by its pid, then asks for the update", async () => {
-    const pc = fixture({ descriptors: [descriptor(4242)], launcher: "plugin" });
+    const pc = fixture({ descriptors: [descriptor(4242)], launcher: PLUGIN_ID });
     const job = await pc.settled(pc.installer.start({ target, machine_id: "pc-1", plan: { mode: "restart", pid: 4242 } }));
     expect(job).toMatchObject({ phase: "connected", mode: "restart" });
     expect(installs(pc.commands)).toEqual([]);
     expect(pc.commands.some((command) => command.includes("kill -TERM"))).toBe(false);
-    expect(pc.commands.some((command) => command.includes("herdr plugin action invoke devswha.ovis.stop") && command.includes("devswha.ovis.start"))).toBe(true);
+    expect(pc.commands.some((command) => command.includes(`herdr plugin action invoke ${PLUGIN_ID}.stop`) && command.includes(`${PLUGIN_ID}.start`))).toBe(true);
     expect(pc.connects).toEqual([{ target, machine_id: "pc-1", update: true }]);
+  });
+
+  for (const id of LEGACY_PLUGIN_IDS) it(`restarts a PC still under ${id} through that id's own actions`, async () => {
+    const pc = fixture({ descriptors: [descriptor(4242)], launcher: id });
+    const job = await pc.settled(pc.installer.start({ target, machine_id: "pc-1", plan: { mode: "restart", pid: 4242 } }));
+    expect(job).toMatchObject({ phase: "connected", mode: "restart" });
+    expect(pc.commands.filter((command) => command.includes("plugin action invoke")).join("\n")).toContain(`herdr plugin action invoke ${id}.stop >/dev/null </dev/null; herdr plugin action invoke ${id}.start`);
+  });
+
+  it("finds on that PC whichever of the plugin's ids is installed there, the newest where two are", async () => {
+    const pc = fixture({});
+    await pc.settled(pc.installer.start({ target }));
+    const probe = pc.commands.find((command) => command.includes("free_kb="))!;
+    const home = mkdtempSync(join(tmpdir(), "ovis-pc-probe-"));
+    cleanups.push(() => rmSync(home, { recursive: true, force: true }));
+    mkdirSync(join(home, ".local", "bin"), { recursive: true });
+    const launcher = (ids: readonly string[]) => {
+      const listed = ids.map((id) => `echo "- ${id} (Ovis) enabled [local:/x]"`).join("; ");
+      writeFileSync(join(home, ".local", "bin", "herdr"), `#!/bin/sh\n[ "$1 $2" != "plugin list" ] || { ${listed || ":"}; }\n`, { mode: 0o755 });
+      writeFileSync(join(home, ".local", "bin", "systemctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      const out = Bun.spawnSync(["/bin/sh", "-c", probe], { env: { HOME: home, PATH: "/usr/bin:/bin" } }).stdout.toString();
+      return /^launcher=(.*)$/m.exec(out)?.[1];
+    };
+    for (const id of PLUGIN_IDS) expect(launcher([id])).toBe(id);
+    expect(launcher(["devswha.ovis", PLUGIN_ID])).toBe(PLUGIN_ID);
+    expect(launcher([])).toBe("none");
   });
 
   it("stops nothing for a restart when no launcher there could start it again", async () => {
@@ -537,7 +565,7 @@ describe("installing Ovis on a PC over SSH", () => {
 
   it.each(["replace", "restart"] as const)("refuses a herdr-core %s through a herdr plugin left there, starting no headless herdr", async (mode) => {
     const socket = "/home/fx/.local/state/ovis/herdr-core.sock";
-    const pc = fixture({ descriptors: [{ ...descriptor(4242), socket_path: socket }], launcher: "plugin", herdrRunning: false, restoreOff: true });
+    const pc = fixture({ descriptors: [{ ...descriptor(4242), socket_path: socket }], launcher: PLUGIN_ID, herdrRunning: false, restoreOff: true });
     const job = await pc.settled(pc.installer.start({ target, machine_id: "pc-1", plan: { mode, pid: 4242, socket } }));
     expect(job).toMatchObject({ phase: "failed", error_code: "no_launcher" });
     expect(pc.commands.some((command) => command.includes(" server </dev/null"))).toBe(false);
@@ -604,7 +632,7 @@ describe("installing Ovis on a PC over SSH", () => {
 
   it("restarts the Ovis of a chosen herdr session through its plugin, which no herdr-core rule refuses", async () => {
     const socket = "/home/fx/.config/herdr/sessions/work/herdr.sock";
-    const pc = fixture({ descriptors: [{ ...descriptor(4242), socket_path: socket }], launcher: "plugin", ovisSocket: socket, restoreOff: true });
+    const pc = fixture({ descriptors: [{ ...descriptor(4242), socket_path: socket }], launcher: PLUGIN_ID, ovisSocket: socket, restoreOff: true });
     expect(await pc.settled(pc.installer.start({ target, machine_id: "pc-1", plan: { mode: "restart", pid: 4242, socket } }))).toMatchObject({ phase: "connected", mode: "restart" });
   });
 
@@ -741,7 +769,7 @@ describe("installing Ovis on a PC over SSH", () => {
   });
 
   it("starts nothing again when herdr was started headless for its plugin, or the installer itself failed: either may have started one", async () => {
-    const headless = fixture({ descriptors: [descriptor(4242)], launcher: "plugin", herdrRunning: false, headlessFails: true });
+    const headless = fixture({ descriptors: [descriptor(4242)], launcher: PLUGIN_ID, herdrRunning: false, headlessFails: true });
     const one = await headless.settled(headless.installer.start({ target, machine_id: "pc-1", plan: { mode: "replace", pid: 4242 } }));
     expect(one.phase).toBe("failed");
     expect(headless.commands.some((command) => command.includes('[ -L "$d/exe" ]'))).toBe(false);
@@ -786,7 +814,7 @@ describe("installing Ovis on a PC over SSH", () => {
   });
 
   it("starts herdr headless for an installed plugin when herdr is not running, instead of a plugin action that needs it", async () => {
-    const pc = fixture({ launcher: "plugin", herdrRunning: false });
+    const pc = fixture({ launcher: PLUGIN_ID, herdrRunning: false });
     const job = await pc.settled(pc.installer.start({ target }));
     expect(job.phase).toBe("connected");
     expect(pc.commands.some((command) => command.includes("herdr plugin action invoke"))).toBe(false);
@@ -794,7 +822,7 @@ describe("installing Ovis on a PC over SSH", () => {
   });
 
   it("connects nothing when the launcher's restart leaves the planned server running beside it", async () => {
-    const pc = fixture({ descriptors: [descriptor(4242)], launcher: "plugin", besideLauncher: true });
+    const pc = fixture({ descriptors: [descriptor(4242)], launcher: PLUGIN_ID, besideLauncher: true });
     const job = await pc.settled(pc.installer.start({ target, machine_id: "pc-1", plan: { mode: "restart", pid: 4242 } }));
     expect(job).toMatchObject({ phase: "failed", error_code: "not_stopped" });
     expect(pc.connects).toEqual([]);

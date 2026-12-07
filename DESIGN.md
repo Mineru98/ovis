@@ -5073,7 +5073,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   control: macOS's Dictation settings likewise keep the language and the source beside the switch,
   not on the input. Latin American Spanish (`es-419`) and European Spanish (`es-ES`) are separate
   choices on the existing language row. The choice is stored in `ovis:voice-language`; the older
-  record and telemetry keep their supported values (Auto for `es-419`). This is a speech
+  record keeps a value it supports (Auto for `es-419`). This is a speech
   recognition language, not an app locale.
 - A mouse holds the mic to talk (release finishes) or taps it to toggle. A touch on the browser's
   speech recognition (no key) taps to start and taps to finish, from the click: iOS starts it only
@@ -6413,8 +6413,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   stays inside the dialog.
 - The welcome: "Welcome to Ovis", "Is this your first time using Ovis?" and two big choice rows
   (`--radius-xl` cards on `--bg-panel`, an accent border on hover; keyboard focus is the ring alone), the
-  account's sign-in under them where the page has an account service, and the one-time line about
-  anonymous usage counts, which the page would otherwise show under the scrim. Its right column says what
+  account's sign-in under them where the page has an account service. Its right column says what
   setup does.
 - The agent step first shows Ovis checking the PC (GET /api/agent-catalog): every coding agent in a
   two-column `--bg-panel` list, each line a spinner until the answer, then "Installed · v…" in
@@ -6448,7 +6447,9 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   does not reach (Settings → Alerts' test goes through the push service). Alerts the browser refuses say so in
   `--status-blocked` with how to allow them; a page with no notifications says it needs HTTPS. The right
   column is the phone: the Connect your phone box that Done had (the relay, its QR code, Paired), open from
-  the start on a first run on the PC as before.
+  the start on a first run on the PC as before. On a PC that names no relay the column has no **Get the
+  app** step and no **Anywhere** way (store apps reach a PC only through a relay): **Same Wi-Fi** is
+  picked first, then **Tailscale**, and the steps are numbered from 1.
 - Done: "Ovis is ready", what Start will open, and the choices made as rows (the agent; the theme: the mode
   and the theme drawn now; the phone: the name of a device paired here other than this browser (one paired before, or from the step's box; this browser pairing itself first is not one), or Later with Connect now, which goes back to its step; the
   alerts chosen, or Alerts off), one column (`.setup-list`, a

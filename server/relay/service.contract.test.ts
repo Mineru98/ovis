@@ -1587,3 +1587,32 @@ it("opens no connection to any relay when none is named, and says so", async () 
   expect(attempts).toEqual([]);
   expect(service.linked).toBe(false);
 });
+
+it("starts nothing at boot from a switch left on while no relay is named, and resumes it once one is named again", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-unnamed-boot-"));
+  const savedUrl = process.env["OVIS_RELAY_URL"];
+  delete process.env["OVIS_RELAY_URL"];
+  cleanup.push(() => { rmSync(stateDir, { recursive: true, force: true }); if (savedUrl !== undefined) process.env["OVIS_RELAY_URL"] = savedUrl; });
+  const switchFile = join(stateDir, "relay", "state.json");
+  mkdirSync(join(stateDir, "relay"), { recursive: true });
+  writeFileSync(switchFile, JSON.stringify({ enabled: true }));
+  const boot = (relay?: string) => {
+    const service = new RelayService({ stateDir, relay, connect: () => new WebSocket("ws://127.0.0.1:1"),
+      direct: { addresses: () => ["127.0.0.1"], peerAllowed: () => true, preferredPort: 0, advertise: (port) => [`ws://192.168.0.10:${port}`] } });
+    const app = createServer({ port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, accountOpensAll: false, sidecar: false, relay: service });
+    const stop = async () => { await service.shutdown(); app.stop(); };
+    cleanup.push(stop);
+    return { service, app, stop };
+  };
+  const unnamed = boot();
+  // turning direct connections on waits for any listener the boot opened
+  expect((await unnamed.service.setDirect(true)).direct).toEqual({ on: true, carriers: [] });
+  expect(unnamed.service.status()).toMatchObject({ phase: "off", error: null, named: false });
+  expect(unnamed.app.context.services.devices.gated).toBe(false);
+  expect(JSON.parse(readFileSync(switchFile, "utf8"))).toEqual({ enabled: true });
+  await unnamed.stop();
+  const named = boot("wss://relay.example.test");
+  expect((await named.service.setDirect(true)).direct?.carriers).toHaveLength(1);
+  expect(named.service.linked).toBe(true);
+  expect(named.app.context.services.devices.gated).toBe(true);
+});

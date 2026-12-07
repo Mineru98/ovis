@@ -232,7 +232,6 @@ export interface PushServiceOptions {
   muted?: (machineId: string, paneId: string) => boolean;
   /** accept plain-http loopback endpoints: only for the tests' fake push service (push.fake.ts) */
   loopbackHttp?: boolean;
-  onAlertDelivered?: () => void;
   webhook?: Pick<AlertWebhook, "prefs" | "wants" | "generation" | "send">;
 }
 
@@ -717,12 +716,10 @@ export function createPushService(options: PushServiceOptions): PushService {
     return { ok: false, status, gone };
   }
 
-  async function broadcast(message: PushPayload, urgency: "normal" | "high", to: readonly PushSubscriptionRecord[] = [...store().values()], alert = false): Promise<void> {
+  async function broadcast(message: PushPayload, urgency: "normal" | "high", to: readonly PushSubscriptionRecord[] = [...store().values()]): Promise<void> {
     await Promise.all(
       to.map((subscription) =>
-        deliver(subscription, message, urgency).then((delivery) => {
-          if (alert && delivery.ok) options.onAlertDelivered?.();
-        }, (error: unknown) => {
+        deliver(subscription, message, urgency).catch((error: unknown) => {
           console.error(`web push failed: ${error instanceof Error ? error.message : String(error)}`);
         }),
       ),
@@ -977,8 +974,8 @@ export function createPushService(options: PushServiceOptions): PushService {
       const answering = answer === null ? [] : live.filter((subscription) => options.canAnswer?.(subscription.device_id) ?? true);
       await Promise.all([
         // the buttons go with what they answer: a bare "Yes" under "waiting for your input" says nothing of what it allows
-        broadcast({ ...alert, ...(answer === null ? {} : { body: answer.body, prompt_id: answer.promptId, actions: answer.actions }) }, urgency, answering, true),
-        broadcast(alert, urgency, live.filter((subscription) => !answering.includes(subscription)), true),
+        broadcast({ ...alert, ...(answer === null ? {} : { body: answer.body, prompt_id: answer.promptId, actions: answer.actions }) }, urgency, answering),
+        broadcast(alert, urgency, live.filter((subscription) => !answering.includes(subscription))),
       ]);
     }, status === "blocked" ? statusAt : undefined, presenceDeadline);
   }
@@ -1216,7 +1213,7 @@ export function createPushService(options: PushServiceOptions): PushService {
         const message = failedMessage(pane.paneId, title);
         if (hook) tellWebhook(pane.key, machineId, pane.paneId, message, hookAt);
         if (live.length === 0) return;
-        await broadcast({ ...message, ...where(pane.key, machineId), tag: paneNotificationTag(pane.paneId, machineId) }, "normal", live, true);
+        await broadcast({ ...message, ...where(pane.key, machineId), tag: paneNotificationTag(pane.paneId, machineId) }, "normal", live);
       });
       // told while a queued turn already runs: that turn's next status must not call this failure's alert off (a pane
       // that is forgotten still silences it)

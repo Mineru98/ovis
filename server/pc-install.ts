@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { version } from "../package.json";
 import type { PcInstallFailure, PcInstallJob, SshTarget } from "../shared/machines.ts";
+import { PLUGIN_IDS } from "../shared/plugin-id.ts";
 import type { BridgeDescriptor } from "./bridge.ts";
 import { DEFAULT_PORT } from "../shared/protocol.ts";
 import { shellQuote } from "./machine-security.ts";
@@ -164,10 +165,12 @@ class InstallFailed extends Error { constructor(readonly code: PcInstallFailure,
 
 interface Facts { os: string; arch: string; tools: Set<string>; writable: boolean; freeKb: number | null; herdrRunning: boolean; launcher: Launcher }
 /**
- * How an installed Ovis starts itself there: the herdr plugin (under its id, or the one before the rename), or the
+ * How an installed Ovis starts itself there: the herdr plugin (named by whichever of its ids is installed), or the
  * user service the installer registers for Ovis on herdr-core; none when it was never installed.
  */
-type Launcher = "plugin" | "plugin-legacy" | "systemd" | "launchd" | "none";
+type PluginLauncher = (typeof PLUGIN_IDS)[number];
+type Launcher = PluginLauncher | "systemd" | "launchd" | "none";
+const isPlugin = (launcher: Launcher): launcher is PluginLauncher => (PLUGIN_IDS as readonly Launcher[]).includes(launcher);
 const PROBE = REMOTE_PATH + [
   `printf 'os=%s\\narch=%s\\n' "$(uname -s)" "$(uname -m)"`,
   `for tool in curl git tar; do command -v "$tool" >/dev/null 2>&1 && printf 'has=%s\\n' "$tool"; done`,
@@ -175,7 +178,7 @@ const PROBE = REMOTE_PATH + [
   `printf 'free_kb=%s\\n' "$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 { print $4 }')"`,
   `command -v herdr >/dev/null 2>&1 && printf 'herdr=1\\n'`,
   `herdr status server --json 2>/dev/null </dev/null | grep -q '"running":true' && printf 'herdr_running=1\\n'`,
-  `plugins=$(herdr plugin list 2>/dev/null </dev/null); if printf '%s\\n' "$plugins" | grep -q 'devswha.ovis '; then echo launcher=plugin; elif printf '%s\\n' "$plugins" | grep -q 'devswha.herdr-web-ui '; then echo launcher=plugin-legacy; elif systemctl --user cat ovis.service >/dev/null 2>&1; then echo launcher=systemd; elif test -f "$HOME/Library/LaunchAgents/sh.ovis.server.plist"; then echo launcher=launchd; else echo launcher=none; fi`,
+  `plugins=$(herdr plugin list 2>/dev/null </dev/null); ${PLUGIN_IDS.map((id) => `if printf '%s\\n' "$plugins" | grep -qF '${id} '; then echo launcher=${id}; el`).join("")}if systemctl --user cat ovis.service >/dev/null 2>&1; then echo launcher=systemd; elif test -f "$HOME/Library/LaunchAgents/sh.ovis.server.plist"; then echo launcher=launchd; else echo launcher=none; fi`,
   "true",
 ].join("; ");
 function parseProbe(out: string): Facts {
@@ -184,11 +187,10 @@ function parseProbe(out: string): Facts {
   const free = Number(value("free_kb"));
   return { os: value("os"), arch: value("arch"), tools: new Set(lines.filter((line) => line.startsWith("has=")).map((line) => line.slice(4).trim())),
     writable: lines.includes("writable=1"), freeKb: value("free_kb") !== "" && Number.isFinite(free) ? free : null, herdrRunning: lines.includes("herdr_running=1"),
-    launcher: (["plugin", "plugin-legacy", "systemd", "launchd"] as const).find((name) => value("launcher") === name) ?? "none" };
+    launcher: ([...PLUGIN_IDS, "systemd", "launchd"] as const).find((name) => value("launcher") === name) ?? "none" };
 }
 function viaLauncher(launcher: Exclude<Launcher, "none">, restart: boolean): string {
-  const plugin = launcher === "plugin" ? "devswha.ovis" : "devswha.herdr-web-ui";
-  if (launcher === "plugin" || launcher === "plugin-legacy") return `${REMOTE_PATH}${restart ? `herdr plugin action invoke ${plugin}.stop >/dev/null </dev/null; ` : ""}herdr plugin action invoke ${plugin}.start >/dev/null </dev/null`;
+  if (isPlugin(launcher)) return `${REMOTE_PATH}${restart ? `herdr plugin action invoke ${launcher}.stop >/dev/null </dev/null; ` : ""}herdr plugin action invoke ${launcher}.start >/dev/null </dev/null`;
   if (launcher === "systemd") return `systemctl --user ${restart ? "restart" : "start"} ovis.service </dev/null`;
   return `launchctl kickstart ${restart ? "-k " : ""}"gui/$(id -u)/sh.ovis.server"`;
 }
@@ -396,7 +398,7 @@ export class PcInstaller {
         if (core && plan.mode === "replace" && !installed) throw new InstallFailed("no_launcher", "Ovis on that PC was started by hand; update it there, or start it with its launcher first.");
         // nor through a herdr plugin (one left from before the move, say): its Ovis, or the headless herdr started for it,
         // comes back on herdr's default socket, never as the herdr-core Ovis this PC uses
-        if (core && (facts.launcher === "plugin" || facts.launcher === "plugin-legacy")) throw new InstallFailed("no_launcher", "Ovis on that PC is set up as a herdr plugin, not as the herdr-core Ovis this PC uses; update it there.");
+        if (core && isPlugin(facts.launcher)) throw new InstallFailed("no_launcher", "Ovis on that PC is set up as a herdr plugin, not as the herdr-core Ovis this PC uses; update it there.");
         // only the very process the plan was made for, only a server this app did not start, and only while that pid
         // still runs an Ovis server: a pid reused by another program since is never signalled
         const shown = live.find((d) => d.pid === plan.pid && !d.managed_remote && (plan.token === undefined || d.token === plan.token));
@@ -442,7 +444,7 @@ export class PcInstaller {
       if (facts.launcher !== "none") {
         step("starting", job.mode === "restart" ? "Restarting that PC's Ovis through its own launcher…" : "Starting the Ovis already installed on that PC…");
         // a plugin's actions need a herdr server: without one, herdr is started headless and starts the plugin itself
-        const plugin = facts.launcher === "plugin" || facts.launcher === "plugin-legacy";
+        const plugin = isPlugin(facts.launcher);
         if (plugin && !facts.herdrRunning) { if (stopped) replaced = "maybe"; await launch(HEADLESS_HERDR); }
         else { if (stopped) replaced = "maybe"; await launch(viaLauncher(facts.launcher, job.mode === "restart")); }
         if (stopped) replaced = "yes";

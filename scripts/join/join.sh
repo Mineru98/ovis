@@ -650,8 +650,7 @@ HERDR_SOCKET=$j_socket
 OVIS_HERDR_BIN=$j_herdr
 OVIS_RELAY_URL=$j_relay
 OVIS_ACCOUNT_SERVICE_URL=$j_account
-OVIS_RELAY_APP_URL=$j_app
-OVIS_TELEMETRY=0"
+OVIS_RELAY_APP_URL=$j_app"
   # a certificate authority the login names for the test services (a private test CA), carried as it is
   case ${NODE_EXTRA_CA_CERTS:-} in /*) j_trial_env="$j_trial_env${J_NL}NODE_EXTRA_CA_CERTS=$NODE_EXTRA_CA_CERTS" ;; esac
   j_env="$j_trial_env
@@ -730,7 +729,7 @@ export HERDR_PLUGIN_STATE_DIR="$D/plugin-state" HERDR_PLUGIN_CONFIG_DIR="$D/conf
 export OVIS_CLI_NAME="$D/bin/ovis-machine"
 # the trial server's own settings, from the file it is started with
 while IFS= read -r kv; do
-  case ${kv%%=*} in PORT | OVIS_STATE_DIR | OVIS_PROFILE | OVIS_PREVIEW | OVIS_RUNTIME | HERDR_SOCKET | OVIS_RELAY_URL | OVIS_ACCOUNT_SERVICE_URL | OVIS_RELAY_APP_URL | OVIS_TELEMETRY | NODE_EXTRA_CA_CERTS) export "$kv" ;; esac
+  case ${kv%%=*} in PORT | OVIS_STATE_DIR | OVIS_PROFILE | OVIS_PREVIEW | OVIS_RUNTIME | HERDR_SOCKET | OVIS_RELAY_URL | OVIS_ACCOUNT_SERVICE_URL | OVIS_RELAY_APP_URL | NODE_EXTRA_CA_CERTS) export "$kv" ;; esac
 done <"$D/server.env"
 service=$(sed -n 's/^service //p' "$D/trial")
 case ${1:-status} in
@@ -894,7 +893,7 @@ j_probe_profile() {
   # shellcheck disable=SC2086 # J_PROFILE_ENV and J_PREVIEW_ENV are one NAME=value word each
   env -i HOME="$j_stage/probe/home" PATH="$PATH" SHELL=/bin/sh $J_PROFILE_ENV $J_PREVIEW_ENV PORT="$probe_port" OVIS_STATE_DIR="$j_stage/probe/state" \
     OVIS_RUNTIME=herdr HERDR_SOCKET="$j_stage/probe/no-herdr.sock" OVIS_RELAY_URL="$j_relay" OVIS_ACCOUNT_SERVICE_URL="$j_account" \
-    OVIS_RELAY_APP_URL="$j_app" OVIS_TELEMETRY=0 "$j_stage/bin/ovis-server" serve >"$j_stage/probe/log" 2>&1 </dev/null &
+    OVIS_RELAY_APP_URL="$j_app" "$j_stage/bin/ovis-server" serve >"$j_stage/probe/log" 2>&1 </dev/null &
   probe=$!
   deadline=$(($(date +%s) + 60))
   answer=""

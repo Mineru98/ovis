@@ -6,7 +6,7 @@ describe("coreLaunchEnv", () => {
 
   it.each([
     ["the Ovis server's token and address", { OVIS_TOKEN: "secret", OVIS_URL: "http://127.0.0.1:7317" }],
-    ["the server's port, host and plugin launch", { PORT: "7317", HOST: "127.0.0.1", HERDR_PLUGIN_ID: "devswha.ovis", HERDR_PLUGIN_STATE_DIR: "/s" }],
+    ["the server's port, host and plugin launch", { PORT: "7317", HOST: "127.0.0.1", HERDR_PLUGIN_ID: "mineru98.ovis", HERDR_PLUGIN_STATE_DIR: "/s" }],
     ["the herdr pane Ovis runs in", { HERDR_ENV: "1", HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", HERDR_WORKSPACE_ID: "w1", HERDR_SOCKET_PATH: "/h.sock", HERDR_AGENT: "claude", HERDR_BIN_PATH: "/usr/bin/herdr" }],
     ["Bun's switch to run as bare Bun", { BUN_BE_BUN: "1" }],
     ["the pane of another core: its terminal, that core's socket for its panes and its scope", { HC_TERMINAL_ID: "t-1", HC_TERMINAL_SOCKET: "/run/other/hc.sock", HC_SCOPE: "w1" }],

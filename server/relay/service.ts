@@ -511,7 +511,10 @@ export class RelayService {
     return existsSync(join(this.options.stateDir, "relay", "state.json"));
   }
 
-  /** Boot never enables a missing or damaged state file and never replaces a damaged identity. */
+  /**
+   * Boot never enables a missing or damaged state file and never replaces a damaged identity. With no relay named a
+   * switch saved as on starts nothing and stays saved, so naming a relay again resumes it.
+   */
   resume(services: RequestServices, port: number): void {
     this.services = services;
     this.port = port;
@@ -527,7 +530,7 @@ export class RelayService {
         throw new Error("Could not read saved relay state.");
       }
       if (!isJsonObject(saved) || typeof saved.enabled !== "boolean") throw new Error("Saved relay state is invalid.");
-      if (saved.enabled) this.start();
+      if (saved.enabled && this.named) this.start();
     } catch (error) { this.failed(error); }
   }
 

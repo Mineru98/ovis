@@ -69,8 +69,8 @@ download stops after 120 s; an INT, TERM or HUP before `join.sh` runs removes th
    service manager answers), with these settings: `OVIS_PROFILE=machine` with `OVIS_PREVIEW=fleet` (the machine
    profile is a preview, which a server refuses to start without it; the interlock's probe server gets both too), a port of its own (17690-17699, or
    `--port`), its own state folder (`~/.local/share/ovis-machine/state`, which the server makes at its first start: the
-   join writes nothing in it), `OVIS_RUNTIME=herdr`, the chosen session's socket, the three origins and
-   `OVIS_TELEMETRY=0`, and `OVIS_HERDR_BIN`: the program of the herdr server that listens on that socket, read from its
+   join writes nothing in it), `OVIS_RUNTIME=herdr`, the chosen session's socket, the three origins,
+   and `OVIS_HERDR_BIN`: the program of the herdr server that listens on that socket, read from its
    process (`/proc/<pid>/exe`), never a herdr found on PATH (a machine may hold several); never `HOST` or `OVIS_TOKEN`.
    `NODE_EXTRA_CA_CERTS` is carried only when the login sets it (never set by the join), and the consent then says so.
    Its output, from the unit as from the background start, goes to `~/.local/share/ovis-machine/logs/server.log`;

@@ -1,7 +1,7 @@
 07faf3ac1de93ef6456d54192e4f8a00b35a6064 server/pending-input.ts
 5134b46dab25f099762cc05208fb1e544914c267 server/core/pending.ts
-01ff6f8fc2b2c850fb2964cddf829c2f2c001e4d server/core/status.ts
-54cd13609ce9505be835c6e051f3f254bb12e491 server/core/server-core.ts
+9eef0e9a041d03084eceb79abdeb522e4935ae53 server/core/status.ts
+eef702140484dbb71a8265b5ab7e1ca674e85f88 server/core/server-core.ts
 1961ab8f0a9946ccdaf9092eaaba26bb40f808c7 server/core/input.ts
 34fb2f747dcc72c74b303931fe454312412c9725 server/codex-steering.ts
 da85bde4979cd117e2172df12d040844ee930fbd server/collector.ts

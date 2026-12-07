@@ -341,116 +341,9 @@ try {
     }
   }
 
-  // The usage-counts notice in the guide is the consent counts wait for (components/TelemetryControls.tsx): it is
-  // recorded only once its line is wholly in view and nothing covers it, and the page's own copy is not drawn under
-  // the guide. The demo sends no counts, so this page's /api/telemetry is a recorder that says they are on and unseen.
-  {
-    const context = await appContext(browser, { viewport: { width: 1280, height: 420 }, colorScheme: "dark" });
-    await context.addInitScript((guide) => {
-      localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
-      if (sessionStorage.getItem("seeded") === null) { localStorage.setItem("ovis:setup-guide", guide); sessionStorage.setItem("seeded", "1"); }
-      const counts = { gets: 0, seen: [] as unknown[], on: true, snapshotsAfterOff: 0, failNext: 1, failed: 0 };
-      (window as unknown as { counts: typeof counts }).counts = counts;
-      const status = (seen: boolean) => new Response(JSON.stringify({ enabled: counts.on, blocked_by_env: false, notice_seen: seen, next: null,
-        active: { event: "active", day: "2026-11-15", install_id: "demo", version: "0.0.0", os: "linux", arch: "x64", install_method: "source", harnesses: [], usage: {}, runtime: "herdr" } }), { headers: { "content-type": "application/json" } });
-      const native = window.fetch.bind(window);
-      let inner: typeof window.fetch = native;
-      const recorder = ((input: RequestInfo | URL, init?: RequestInit) => {
-        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href);
-        if (!url.pathname.startsWith("/api/")) return native(input, init);
-        if (url.pathname !== "/api/telemetry") return inner(input, init);
-        if ((init?.method ?? "GET").toUpperCase() === "GET") { counts.gets += 1; return Promise.resolve(status(counts.seen.length > 0)); }
-        const body = JSON.parse(String(init?.body ?? "{}")) as { notice_seen?: boolean; enabled?: boolean; settings?: unknown };
-        if (body.enabled === false) counts.on = false;
-        else if (!counts.on && body.settings !== undefined) counts.snapshotsAfterOff += 1;
-        if (body.notice_seen === true && counts.failNext > 0) { counts.failNext -= 1; counts.failed += 1; return Promise.resolve(new Response("{}", { status: 500 })); }
-        if (body.notice_seen === true) counts.seen.push(body);
-        return Promise.resolve(status(counts.seen.length > 0));
-      }) as typeof window.fetch;
-      Object.defineProperty(window, "fetch", { configurable: true, get: () => recorder, set: (next: typeof window.fetch) => { inner = next; } });
-    }, WELCOME);
-    const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    const seen = () => page.evaluate(() => (window as unknown as { counts: { seen: unknown[] } }).counts.seen.length);
-    const frames = (count: number) => page.evaluate((n) => new Promise<void>((done) => { const step = (left: number) => left === 0 ? done() : requestAnimationFrame(() => step(left - 1)); step(n); }), count);
-    try {
-      await page.goto(root);
-      const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
-      const line = dialog.locator(".setup-note-usage");
-      const heading = dialog.getByRole("heading", { name: "Pick an agent", exact: true });
-      await heading.focus();
-      await line.evaluate((node) => {
-        const observer = new IntersectionObserver(([entry]) => {
-          if (entry) node.setAttribute("data-fixture-in-view", String(entry.isIntersecting && entry.intersectionRatio >= 0.99));
-        }, { threshold: [0, 1] });
-        observer.observe(node);
-      });
-      const lineClipped = line.and(page.locator('[data-fixture-in-view="false"]'));
-      const lineInView = line.and(page.locator('[data-fixture-in-view="true"]'));
-      await lineClipped.waitFor({ state: "attached" });
-      const below = await line.evaluate((node) => {
-        const body = node.closest(".modal-body")!.getBoundingClientRect();
-        return node.getBoundingClientRect().bottom > body.bottom;
-      });
-      assert.ok(below, "the usage-counts line starts below the guide body's fold at 1280x420");
-      await frames(4);
-      assert.equal(await seen(), 0, "a line below the fold is not recorded as seen");
-      assert.equal(await page.locator(".update-notice.is-telemetry").count(), 0, "the page's own line is not drawn under the guide");
-      // a native showModal() dialog over the guide (as Add PC opens) covers the line too, though it has no aria-modal (#3882)
-      await page.evaluate(() => { const native = document.createElement("dialog"); native.id = "native-over"; native.textContent = "native"; document.body.append(native); native.showModal(); });
-      await line.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
-      await lineInView.waitFor({ state: "attached" });
-      await frames(4);
-      assert.equal(await page.evaluate(() => (window as unknown as { counts: { seen: unknown[]; failed: number } }).counts.seen.length + (window as unknown as { counts: { failed: number } }).counts.failed), 0, "a line under a native modal dialog is not recorded");
-      await line.evaluate((node) => { node.closest(".modal-body")!.scrollTop = 0; });
-      // Keep the native cover until the scroll reset reaches IntersectionObserver. Closing it restores focus,
-      // which schedules a record using the last intersection; the line must stay clipped until Settings owns focus.
-      await lineClipped.waitFor({ state: "attached" });
-      await page.evaluate(() => { const native = document.getElementById("native-over") as HTMLDialogElement; native.close(); native.remove(); });
-      await page.keyboard.press("Control+Shift+Comma");
-      const settings = page.getByRole("dialog", { name: "Settings", exact: true });
-      await settings.and(page.locator(":focus-within")).waitFor();
-      await line.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
-      await lineInView.waitFor({ state: "attached" });
-      await frames(4);
-      assert.equal(await seen(), 0, "a line under Settings is not recorded as seen");
-      // not even tried: a covered line makes no acknowledgement attempt, failed or not (#3894 CodeRabbit)
-      assert.equal(await page.evaluate(() => (window as unknown as { counts: { failed: number } }).counts.failed), 0, "no acknowledgement is attempted while Settings covers the line");
-      await Promise.all([
-        page.waitForEvent("console", { predicate: (message) => message.type() === "error" && message.text().startsWith("telemetry notice ") }),
-        page.keyboard.press("Escape"),
-      ]);
-      await settings.waitFor({ state: "detached" });
-      await page.waitForFunction(() => (window as unknown as { counts: { failed: number } }).counts.failed === 1);
-      assert.equal(await seen(), 0, "a failed record is not counted");
-      await page.keyboard.press("Tab");
-      await page.waitForFunction(() => (window as unknown as { counts: { seen: unknown[] } }).counts.seen.length === 1);
-      await dialog.locator(".setup-note-usage").getByRole("button", { name: "Turn off", exact: true }).waitFor({ state: "attached" });
-      assert.equal(await seen(), 1, "the next step's copy does not record it again");
-      // Turn off in the guide's copy is every copy's: the guide closed, the page's own line does not come back and
-      // no settings snapshot is told while counts are off
-      await dialog.locator(".setup-note-usage").getByRole("button", { name: "Turn off", exact: true }).click();
-      await page.waitForFunction(() => !(window as unknown as { counts: { on: boolean } }).counts.on);
-      await dialog.locator(".setup-note-usage").waitFor({ state: "detached" });
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "detached" });
-      await page.locator(".conn-live").waitFor({ state: "attached" });
-      await frames(4);
-      await page.evaluate(() => localStorage.setItem("ovis:settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("ovis:settings") ?? "{}"), theme: "light" })));
-      await frames(4);
-      assert.equal(await page.locator(".update-notice.is-telemetry").count(), 0, "the page's line stays gone after Turn off in the guide");
-      assert.equal(await page.evaluate(() => (window as unknown as { counts: { snapshotsAfterOff: number } }).counts.snapshotsAfterOff), 0, "no settings snapshot while counts are off");
-      assert.deepEqual(errors, [], "no page errors in the usage-counts case");
-      console.log("PASS the guide's usage-counts line is recorded only in view and uncovered, once, stays with Turn off on the next step, and the page's copy is not drawn under it");
-    } finally {
-      await context.close();
-    }
-  }
-
   for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }] as const) {
     const at = `${size.width}x${size.height}`;
-    const open = async (query: string) => {
+    const open = async (query: string, relay = "demo_relay&") => {
       const context = await appContext(browser!, { viewport: size, colorScheme: "dark" });
       await context.addInitScript(([guide]) => {
         if (sessionStorage.getItem("seeded") !== null) return;
@@ -459,7 +352,7 @@ try {
         sessionStorage.setItem("seeded", "1");
       }, [WELCOME] as const);
       const page = await context.newPage();
-      await page.goto(`${root}?demo_devices=empty&demo_via=device${query}`);
+      await page.goto(`${root}?${relay}demo_devices=empty&demo_via=device${query}`);
       const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
       for (const heading of ["Pick an agent", "Pick a look"]) {
         await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -477,7 +370,28 @@ try {
     };
     const tab = (side: ReturnType<Page["locator"]>, name: RegExp) => side.getByRole("tab", { name }).click();
     {
+      // a PC that names no relay: no Anywhere, no store apps, and the steps count from 1
+      const { context, page, side } = await open("", "");
+      const selected = side.getByRole("tab", { selected: true });
+      await selected.waitFor();
+      assert.deepEqual(await side.getByRole("tab").allTextContents(), ["Same Wi-Fi", "Tailscale"], `${at}: a PC with no relay offers no relay way`);
+      assert.equal(await selected.textContent(), "Same Wi-Fi", `${at}: Same Wi-Fi is picked first`);
+      assert.deepEqual(await side.locator(".setup-path-head").allTextContents(), ["1Pick how to connect", "2Scan with your phone"], `${at}: the steps count from 1`);
+      assert.equal(await side.locator(".setup-store").count(), 0, `${at}: no store badges`);
+      await side.getByText("No Wi-Fi address to show here. Use Tailscale instead.", { exact: true }).waitFor();
+      await fits(page, "no relay named");
+      await selected.focus();
+      for (const [key, name] of [["ArrowRight", "Tailscale"], ["ArrowRight", "Same Wi-Fi"], ["ArrowLeft", "Tailscale"]] as const) {
+        await page.keyboard.press(key);
+        assert.equal(await selected.textContent(), name, `${at}: ${key} moves along the ways shown`);
+        assert.equal(await focusedName(page), name, `${at}: ${key} takes the keyboard along`);
+      }
+      await side.locator(".setup-qr-panel:visible").waitFor();
+      await context.close();
+    }
+    {
       const { context, page, side } = await open("");
+      await side.locator(".setup-path-head").nth(2).waitFor();
       assert.equal(await side.locator(".setup-path-head").nth(2).textContent(), "3Scan with your phone", `${at}: step 3 names what to do`);
       await fits(page, "start");
       await side.getByRole("button", { name: "Turn on" }).click();
@@ -620,7 +534,7 @@ try {
       Object.defineProperty(window, "fetch", { configurable: true, get: () => recorder, set: (next: typeof window.fetch) => { inner = next; } });
     }, [WELCOME] as const);
     const page = await context.newPage();
-    await page.goto(`${root}?demo_devices=empty&demo_via=device`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -664,7 +578,7 @@ try {
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
-    await page.goto(`${root}?demo_devices=empty&demo_via=device&demo_relay_hold=1`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device&demo_relay_hold=1`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -741,7 +655,7 @@ try {
     }, [WELCOME] as const);
     const page = await context.newPage();
     await installClock(page);
-    await page.goto(`${root}?demo_devices=empty&demo_via=device`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -788,7 +702,7 @@ try {
     }, [WELCOME] as const);
     const page = await context.newPage();
     // the fictional phone waits until it is let go (site/demo/transport.ts `demo_pairing=held`)
-    await page.goto(`${root}?demo_devices=empty&demo_via=device&demo_pairing=held`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device&demo_pairing=held`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();

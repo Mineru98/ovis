@@ -83,6 +83,7 @@ export const GUIDE_KO: Record<string, string> = {
   "This browser is connected first.": "이 브라우저를 먼저 연결했어요.",
   "Not available on this PC.": "이 PC에서는 쓸 수 없어요.",
   "No Wi-Fi address to show here. Use Anywhere instead.": "여기서는 Wi-Fi 주소를 보여줄 수 없어요. '어디서든'을 써 주세요.",
+  "No Wi-Fi address to show here. Use Tailscale instead.": "여기서는 Wi-Fi 주소를 보여줄 수 없어요. Tailscale을 써 주세요.",
   "Tailscale isn't running.": "Tailscale이 꺼져 있어요.",
   "Couldn't check for Tailscale.": "Tailscale을 확인하지 못했어요.",
   "Scan with your phone's camera.": "폰 카메라로 찍어요.",

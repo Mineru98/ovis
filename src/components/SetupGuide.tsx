@@ -40,7 +40,6 @@ import { pushSupported, registeredPushEndpoint } from "../lib/push.ts";
 import { confirmation } from "../lib/pushConfirm.ts";
 import { AlertsChecking, ALERTS_CHECK_GIVE_UP_MS, useLongerThan } from "./AlertsChecking.tsx";
 import { chosenTheme } from "../lib/customThemes.ts";
-import { TelemetryNotice } from "./TelemetryControls.tsx";
 import { UsageSignInDialog } from "./UsageSignInDialog.tsx";
 import { QrCode } from "./QrCode.tsx";
 import { copyText } from "../lib/clipboard.ts";
@@ -59,7 +58,6 @@ export interface SetupGuideProps {
   onClose: () => void;
   onOpenTerminal: (paneId: string) => void;
   onOpenSettings: (page: "environments") => void;
-  onOpenTelemetry: () => void;
   /** how this browser got in: one in only because nothing is paired yet pairs itself first (Connect your phone) */
   auth: HealthAuth | null;
   /** the server's access facts: whether turning the relay on closes the open device gate (Connect your phone) */
@@ -163,10 +161,9 @@ export function SetupGuide(props: SetupGuideProps) {
     headHanded.current = true;
   }, [view, hidden, surface]);
 
-  const notice = <TelemetryNotice inline enabled={!hidden} onOpen={props.onOpenTelemetry} />;
   let body: ReactNode;
-  if (view === "agents" && catalog !== null) body = <Steps page={page} setPage={setPage} onEnableAlerts={props.onEnableAlerts} notifications={props.notifications} settingsOpen={props.settingsOpen} pushOn={props.pushOn} sharedSettingsKnown={props.sharedSettingsKnown} catalog={catalog} ready={ready} machineId={machineId} onClose={onClose} onInstalled={agentInstalled} onLookAgain={loadCatalog} onOpenTerminal={props.onOpenTerminal} onOpened={props.onOpened} onOpenSettings={props.onOpenSettings} auth={props.auth} security={props.security} opensAll={props.opensAll} onStarting={props.onStarting} onPaired={props.onPaired} usageOn={turnsUsageOn(props.state)} phoneFirst={!phoneClosed && phoneBoxOpensFirst(props.state, isLoopbackHost(window.location.hostname))} onPhoneClosed={() => setPhoneClosed(true)} notice={notice} firstFocus={firstFocus} />;
-  else body = <CheckStep onClose={onClose} notice={notice} firstFocus={firstFocus}>{view === "failed" ? <CheckFailed error={catalogError} onLookAgain={loadCatalog} /> : <Checking known={known} catalog={catalog} />}</CheckStep>;
+  if (view === "agents" && catalog !== null) body = <Steps page={page} setPage={setPage} onEnableAlerts={props.onEnableAlerts} notifications={props.notifications} settingsOpen={props.settingsOpen} pushOn={props.pushOn} sharedSettingsKnown={props.sharedSettingsKnown} catalog={catalog} ready={ready} machineId={machineId} onClose={onClose} onInstalled={agentInstalled} onLookAgain={loadCatalog} onOpenTerminal={props.onOpenTerminal} onOpened={props.onOpened} onOpenSettings={props.onOpenSettings} auth={props.auth} security={props.security} opensAll={props.opensAll} onStarting={props.onStarting} onPaired={props.onPaired} usageOn={turnsUsageOn(props.state)} phoneFirst={!phoneClosed && phoneBoxOpensFirst(props.state, isLoopbackHost(window.location.hostname))} onPhoneClosed={() => setPhoneClosed(true)} firstFocus={firstFocus} />;
+  else body = <CheckStep onClose={onClose} firstFocus={firstFocus}>{view === "failed" ? <CheckFailed error={catalogError} onLookAgain={loadCatalog} /> : <Checking known={known} catalog={catalog} />}</CheckStep>;
 
   return (
     <div className="modal-scrim setup-scrim" hidden={hidden}>
@@ -193,14 +190,13 @@ function StepTitle({ children, firstFocus }: { children: ReactNode; firstFocus: 
   return <h2 ref={ref} id="setup-step-title" className="setup-title" tabIndex={-1}>{children}</h2>;
 }
 
-function CheckStep({ onClose, notice, firstFocus, children }: { onClose: () => void; notice: ReactNode; firstFocus: FirstFocus; children: ReactNode }) {
+function CheckStep({ onClose, firstFocus, children }: { onClose: () => void; firstFocus: FirstFocus; children: ReactNode }) {
   const t = useT();
   return (
     <>
       <div className="modal-body setup-body setup-body-single">
         <div className="setup-main">
           {children}
-          {notice}
         </div>
       </div>
       <footer className="modal-footer setup-foot">
@@ -262,7 +258,6 @@ function CheckFailed({ error, onLookAgain }: { error: string | null; onLookAgain
 }
 
 interface StepsProps extends Pick<StepState, "page" | "setPage">, Pick<SetupGuideProps, "onEnableAlerts" | "notifications" | "settingsOpen" | "pushOn" | "sharedSettingsKnown" | "onOpenTerminal" | "onOpened" | "onOpenSettings" | "auth" | "security" | "onStarting" | "onPaired" | "onClose" | "opensAll"> {
-  notice: ReactNode;
   usageOn: boolean;
   phoneFirst: boolean;
   onPhoneClosed: () => void;
@@ -274,7 +269,7 @@ interface StepsProps extends Pick<StepState, "page" | "setPage">, Pick<SetupGuid
   firstFocus: FirstFocus;
 }
 
-function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = false, pushOn = false, sharedSettingsKnown = false, catalog, ready, machineId, notice, onClose, onInstalled, onLookAgain, onOpenTerminal, onOpened, onOpenSettings, auth, security, onStarting, onPaired, usageOn, phoneFirst, onPhoneClosed, firstFocus, opensAll = false }: StepsProps) {
+function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = false, pushOn = false, sharedSettingsKnown = false, catalog, ready, machineId, onClose, onInstalled, onLookAgain, onOpenTerminal, onOpened, onOpenSettings, auth, security, onStarting, onPaired, usageOn, phoneFirst, onPhoneClosed, firstFocus, opensAll = false }: StepsProps) {
   const t = useT();
   const { settings, update } = useSettings();
   const agents = agentRows(catalog, ready);
@@ -388,7 +383,7 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
 
   if (page === "theme") return (
     <>
-      <ThemeStep firstFocus={firstFocus}>{errorLine}{notice}</ThemeStep>
+      <ThemeStep firstFocus={firstFocus}>{errorLine}</ThemeStep>
       <footer className="modal-footer setup-foot">
         <button type="button" className="btn btn-ghost setup-later" title={t("Reopen it in Settings → Agents.")} onClick={onClose}>{t("Set up later")}</button>
         <button type="button" className="btn" disabled={locked} onClick={() => setPage("agent")}><ChevronLeft aria-hidden="true" />{t("Back")}</button>
@@ -407,7 +402,6 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
           <AlertsPicture alerts={alerts} phoneName={phoneName} />
           <AlertsHere onEnable={onEnableAlerts} notifications={notifications} alerts={alerts} uncheckable={uncheckable} failure={alertsFailure} onFailure={setAlertsFailure} />
           {errorLine}
-          {notice}
         </div>
         <aside className="setup-side setup-side-phone" aria-labelledby="setup-phone-label">
           <span className="setup-label" id="setup-phone-label">{t("On your phone")}</span>
@@ -444,7 +438,6 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
           </ul>
           {usageNote}
           {errorLine}
-          {notice}
         </div>
       </div>
       <footer className="modal-footer setup-foot">
@@ -483,7 +476,6 @@ function Steps({ page, setPage, onEnableAlerts, notifications, settingsOpen = fa
             </p>
           )}
           {errorLine}
-          {notice}
         </div>
         <aside className="setup-side" aria-label={chosen !== null ? chosen.name : t("Agents")}>
           {chosen !== null ? (
@@ -1100,7 +1092,7 @@ interface MethodProps {
   opensAll: boolean;
 }
 
-function MethodPanel({ method, shown = true, ...props }: MethodProps & { method: PhoneMethod; shown?: boolean }) {
+function MethodPanel({ method, named, shown = true, ...props }: MethodProps & { method: PhoneMethod; named: boolean; shown?: boolean }) {
   const t = useT();
   const relay = useRelay();
   // each return into view after another way was shown: the PC keeps one pairing code, which that way may have
@@ -1119,7 +1111,7 @@ function MethodPanel({ method, shown = true, ...props }: MethodProps & { method:
   }
   if (method === "wifi") {
     const address = wifiAddress();
-    if (address === null) return <p className="setup-note"><Info aria-hidden="true" />{t("No Wi-Fi address to show here. Use Anywhere instead.")}</p>;
+    if (address === null) return <p className="setup-note"><Info aria-hidden="true" />{named ? t("No Wi-Fi address to show here. Use Anywhere instead.") : t("No Wi-Fi address to show here. Use Tailscale instead.")}</p>;
     return <PhoneQr given={address} large shown={shown} auth={props.auth} onOpenSettings={props.onOpenSettings} onPaired={props.onPaired} onPhonePaired={props.onPhonePaired} />;
   }
   return <TailscaleMethod shown={shown} {...props} />;
@@ -1180,10 +1172,20 @@ function useShownInView(area: React.RefObject<HTMLElement | null>, shown: unknow
 }
 
 function PhonePanel(props: MethodProps) {
+  const relay = useRelay();
+  // the ways are drawn once this PC has said whether it names a relay, so none is offered and then taken back
+  if (relay.status === null && !relay.unsupported && !relay.readFailed) return <p className="setup-muted"><LoaderCircle aria-hidden="true" className="setup-spin" /></p>;
+  // no status (the read failed, or a server with no relay route) is no relay to offer
+  const named = relay.status !== null && relay.status.named !== false;
+  return <PhonePath key={String(named)} named={named} {...props} />;
+}
+
+/** With no relay named there is no Anywhere, nor the store apps, which reach a PC only through a relay. */
+function PhonePath({ named, ...props }: MethodProps & { named: boolean }) {
   const t = useT();
-  const [method, setMethod] = useState<PhoneMethod>("relay");
+  const facts = methodFacts(t).filter((fact) => named || fact.id !== "relay");
+  const [method, setMethod] = useState<PhoneMethod>(facts[0]!.id);
   const [store, setStore] = useState<Store | null>(null);
-  const facts = methodFacts(t);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const area = useRef<HTMLDivElement>(null);
   useShownInView(area, store ?? method);
@@ -1201,12 +1203,12 @@ function PhonePanel(props: MethodProps) {
   };
   return (
     <ol className="setup-path">
-      <li className="setup-path-row">
+      {named && <li className="setup-path-row">
         <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">1</span>{t("Get the app")}<span className="setup-muted setup-path-optional">{t("Optional")}</span></span>
         <StoreBadges shown={store} onShow={setStore} />
-      </li>
+      </li>}
       <li>
-        <span className="setup-path-head" id="setup-path-ways"><span className="setup-path-num" aria-hidden="true">2</span>{t("Pick how to connect")}</span>
+        <span className="setup-path-head" id="setup-path-ways"><span className="setup-path-num" aria-hidden="true">{named ? 2 : 1}</span>{t("Pick how to connect")}</span>
         <div className="setup-path-tabs" role="tablist" aria-labelledby="setup-path-ways">
           {facts.map((fact, index) => (
             <button key={fact.id} ref={(node) => { tabs.current[index] = node; }} type="button" role="tab" aria-disabled={relayBusy && fact.id !== method ? true : undefined} id={`setup-path-tab-${fact.id}`} aria-selected={store === null && method === fact.id} aria-controls="setup-path-panel" tabIndex={method === fact.id ? 0 : -1} className="setup-path-tab" onClick={() => pick(fact.id)} onKeyDown={(event) => onKey(event, index)}>
@@ -1217,11 +1219,11 @@ function PhonePanel(props: MethodProps) {
         {store === null && <p className="setup-muted setup-path-hint">{facts.find((fact) => fact.id === method)!.when}</p>}
       </li>
       <li>
-        <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">3</span>{t("Scan with your phone")}</span>
+        <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">{named ? 3 : 2}</span>{t("Scan with your phone")}</span>
         <div id="setup-path-panel" role="tabpanel" aria-labelledby={`setup-path-tab-${method}`} className="setup-method-area" ref={area}>
           {store !== null && <StoreQr store={store} />}
           {/* a way once opened stays mounted while hidden: going back to it asks for no new code (one only on New code) */}
-          {opened.map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} shown={way === method} {...props} /></div>)}
+          {opened.map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} named={named} shown={way === method} {...props} /></div>)}
         </div>
       </li>
     </ol>

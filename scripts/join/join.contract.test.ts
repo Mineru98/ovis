@@ -434,7 +434,7 @@ if ((process.env.HOME ?? "").includes("/probe/") && existsSync("/var/tmp/fake-pr
     // server.env: exactly the start line's names, and the running server has exactly those values
     const file = (await m.sh(`cat ${TRIAL}/server.env`)).stdout.trim().split("\n");
     expect(file.map((line) => line.slice(0, line.indexOf("="))).sort()).toEqual(["HERDR_SOCKET", "HOME", "NODE_EXTRA_CA_CERTS", "OVIS_ACCOUNT_SERVICE_URL", "OVIS_HERDR_BIN", "OVIS_PREVIEW", "OVIS_PROFILE",
-      "OVIS_RELAY_APP_URL", "OVIS_RELAY_URL", "OVIS_RUNTIME", "OVIS_STATE_DIR", "OVIS_TELEMETRY", "PATH", "PORT", "SHELL", "XDG_RUNTIME_DIR"]);
+      "OVIS_RELAY_APP_URL", "OVIS_RELAY_URL", "OVIS_RUNTIME", "OVIS_STATE_DIR", "PATH", "PORT", "SHELL", "XDG_RUNTIME_DIR"]);
     const mainPid = (await m.sh("systemctl --user show -p MainPID --value ovis-machine.service")).stdout.trim();
     const environ = (await m.sh(`tr '\\000' '\\n' < /proc/${mainPid}/environ`)).stdout.split("\n");
     for (const line of file) expect(environ).toContain(line);

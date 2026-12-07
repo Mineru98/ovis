@@ -69,7 +69,8 @@ Run them in order. Steps 0 to 2 change nothing that runs: stop after them for a 
      again within its `ThrottleInterval`. Restart through the job instead, once steps 2 to 4 have put the
      new code in its `WorkingDirectory`: `launchctl kickstart -k gui/$(id -u)/<Label>`. This was not run
      in the real deploy. Skip step 6 and go to step 7;
-   - otherwise try `herdr plugin action invoke devswha.ovis stop` and wait about 20 s. It may leave the
+   - otherwise try `herdr plugin action invoke mineru98.ovis.stop` (a PC not moved yet has
+     `devswha.ovis`; `herdr plugin list` says which) and wait about 20 s. It may leave the
      processes running, when they came from a plugin install directory that no longer exists;
    - if the processes remain, send SIGTERM to the top `managed.ts` process only, and wait until the port
      is free. Never SIGKILL without asking.
@@ -81,7 +82,7 @@ Run them in order. Steps 0 to 2 change nothing that runs: stop after them for a 
    lists any entry with `action_required: update_bridge` (report them, do not fix them).
 8. **Clean up.** Close only the workspaces this skill created, keep `ovis-server` when step 6 ran, and report:
    the backup path; the remote PCs that cannot connect; the rollback (Ctrl+C in `ovis-server`, then
-   `herdr plugin action invoke devswha.ovis start`; not verified).
+   `herdr plugin action invoke mineru98.ovis.start`, with the id that PC lists; not verified).
 
 ## Known gaps
 

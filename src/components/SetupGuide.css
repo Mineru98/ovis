@@ -430,21 +430,6 @@
   margin-top: var(--space-px-3);
 }
 
-.setup-note-usage {
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-3);
-}
-
-.setup-note-usage svg {
-  margin-top: 0;
-}
-
-.setup-note-usage .setup-link {
-  min-height: 0;
-  text-align: start;
-}
-
 .setup-error {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -1011,7 +996,8 @@
 
   .setup-path-tabs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 
   .setup-path-tab {

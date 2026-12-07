@@ -69,8 +69,9 @@ set -eu
 
 REPO="Mineru98/ovis"
 RELEASE_REPO="Mineru98/ovis-releases"
-PLUGIN="devswha.ovis"
-LEGACY_PLUGIN="devswha.herdr-web-ui"
+PLUGIN="mineru98.ovis"
+# every id the plugin has had, newest first (shared/plugin-id.ts)
+PLUGIN_IDS="mineru98.ovis devswha.ovis devswha.herdr-web-ui"
 BIN_DIR="$HOME/.local/bin"
 # where an earlier install put Ovis's own Node: still on PATH here, for a signature check that has no openssl 3
 NODE_DIR="$HOME/.local/share/ovis/node"
@@ -111,17 +112,57 @@ say() { printf '%s\n' "Ovis: $*"; }
 # shellcheck disable=SC2016 # JavaScript, not shell
 plugin_root() { herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === process.argv[1])?.plugin_root ?? "")' "$1"; }
 
-# herdr keeps a plugin's config by its id: the old id's env files (the token among them) go to
-# the new id's dir unless it has its own, with their owner-only mode
-adopt_legacy_config() {
-  old=$(herdr plugin config-dir "$LEGACY_PLUGIN" 2>/dev/null </dev/null) || return 0
-  new=$(herdr plugin config-dir "$PLUGIN" 2>/dev/null </dev/null) || return 0
-  [ ! -e "$new/env" ] && [ ! -e "$new/.env" ] || return 0
-  for name in env .env; do
-    [ -e "$old/$name" ] || continue
-    mkdir -p "$new"
-    cp -p "$old/$name" "$new/$name"
+plugin_listed() { herdr plugin list 2>/dev/null </dev/null | grep -qF "$1 "; }
+# the newest of the plugin's ids herdr lists
+installed_plugin() {
+  for listed_id in $PLUGIN_IDS; do
+    if plugin_listed "$listed_id"; then printf '%s' "$listed_id"; return 0; fi
   done
+  return 1
+}
+# the ids older than $PLUGIN that herdr lists, which an install under $PLUGIN replaces
+older_plugins() {
+  for older_id in ${PLUGIN_IDS#*"$PLUGIN"}; do
+    if plugin_listed "$older_id"; then printf '%s ' "$older_id"; fi
+  done
+}
+# stop_old_plugin <id> <command…>: `<command…> stop` with the state and settings dirs herdr gives that id's plugin
+stop_old_plugin() {
+  (
+    HERDR_PLUGIN_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/herdr/plugins/$1"
+    export HERDR_PLUGIN_STATE_DIR
+    if old_config=$(herdr plugin config-dir "$1" 2>/dev/null </dev/null); then
+      HERDR_PLUGIN_CONFIG_DIR=$old_config
+      export HERDR_PLUGIN_CONFIG_DIR
+    fi
+    shift
+    "$@" stop </dev/null >/dev/null 2>&1
+  )
+}
+old_stop_failed() {
+  fail "could not stop the server of the old id $1, so nothing was moved. Stop it (herdr plugin action invoke $1.stop, or restart herdr), then run this again."
+}
+# herdr keeps a plugin's config by its id: an old id's env files (the token among them) go to $PLUGIN's dir with their
+# owner-only mode. A file $PLUGIN has of its own is never overwritten; files that are still exact copies are a copy cut
+# off, which this finishes (scripts/plugin.ts adoptLegacyConfig).
+adopt_legacy_config() {
+  old=$(herdr plugin config-dir "$1" 2>/dev/null </dev/null) || return 0
+  new=$(herdr plugin config-dir "$PLUGIN" 2>/dev/null </dev/null) || return 0
+  for name in env .env; do
+    [ -e "$new/$name" ] || continue
+    [ -e "$old/$name" ] && [ "$(cat "$old/$name")" = "$(cat "$new/$name")" ] || return 0
+  done
+  for name in env .env; do
+    [ -e "$old/$name" ] && [ ! -e "$new/$name" ] || continue
+    mkdir -p "$new"
+    cp -p "$old/$name" "$new/$name.tmp"
+    mv "$new/$name.tmp" "$new/$name"
+  done
+}
+# remove_old_plugin <id>: its settings first, then the entry herdr has for it
+remove_old_plugin() {
+  adopt_legacy_config "$1"
+  herdr plugin uninstall "$1" </dev/null >/dev/null || fail "could not remove the plugin's old id; run: herdr plugin uninstall $1"
 }
 # a clickable address in a terminal (OSC 8); $terminal is set once, since $(link …) runs in a pipe
 # shellcheck disable=SC1003 # the backslashes end OSC 8 escapes (ESC \\), no quote is escaped
@@ -133,10 +174,14 @@ latest_release() {
     sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' |
     sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1
 }
-# Stable tags before 0.4.14 used the old plugin id. Branch manifests live in the private repository.
+# The id a release tag's manifest names: devswha.herdr-web-ui before 0.4.14, devswha.ovis before 0.5.15. A branch's
+# manifest is in the private repository, so it names none.
 ref_plugin_id() {
   printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || return 0
-  if at_least 0.4.14 "${1#v}"; then printf '%s' "$PLUGIN"; else printf '%s' "$LEGACY_PLUGIN"; fi
+  if at_least 0.5.15 "${1#v}"; then printf '%s' mineru98.ovis
+  elif at_least 0.4.14 "${1#v}"; then printf '%s' devswha.ovis
+  else printf '%s' devswha.herdr-web-ui
+  fi
 }
 at_least() {
   awk -v want="$1" -v have="$2" 'BEGIN { split(want, w, "."); split(have, h, ".");
@@ -202,7 +247,7 @@ release_js() {
   let found = root;
   try {
     const FILES = ["env", ".env"];
-    const IDS = ["devswha.ovis", "devswha.herdr-web-ui"];
+    const IDS = ["mineru98.ovis", "devswha.ovis", "devswha.herdr-web-ui"];
     const holds = (dir) => FILES.some((name) => existsSync(join(dir, name)));
     const own = (parent) => existsSync(join(parent, "ovis")) || !existsSync(join(parent, "herdr-web-ui")) ? join(parent, "ovis") : join(parent, "herdr-web-ui");
     const asked = () => {
@@ -218,8 +263,8 @@ release_js() {
       return null;
     };
     let config = process.env.HERDR_PLUGIN_CONFIG_DIR ?? asked() ?? own(join(homedir(), ".config"));
-    // the new id has no settings yet: scripts/plugin.ts copies the old id there and reads them
-    if (basename(config) === IDS[0] && !holds(config)) config = join(dirname(config), IDS[1]);
+    // the current id has no settings yet: scripts/plugin.ts copies those of an old id there and reads them
+    if (basename(config) === IDS[0] && !holds(config)) config = IDS.slice(1).map((id) => join(dirname(config), id)).find(holds) ?? config;
     const read = (file) => {
       const vars = {};
       for (const line of readFileSync(file, "utf8").split("\n")) {
@@ -321,7 +366,7 @@ root=""
 app="$HOME/.local/share/ovis/app"
 if command -v herdr >/dev/null 2>&1; then
   plugins=$(herdr plugin list --json 2>/dev/null </dev/null) || plugins=""
-  for id in devswha.ovis devswha.herdr-web-ui; do
+  for id in mineru98.ovis devswha.ovis devswha.herdr-web-ui; do
     root=$(printf '%s' "$plugins" | bun -e 'try { const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === process.argv[1])?.plugin_root ?? "") } catch { console.log("") }' "$id" 2>/dev/null) || root=""
     [ -z "$root" ] || break
   done
@@ -1321,8 +1366,8 @@ pick_runtime() {
   esac
   [ -n "${core:-}" ] || find_core \
     || fail "Ovis here runs on herdr-core (OVIS_RUNTIME, or the install in $APP_DIR), but no herdr-core (hc) answers on this PC. Install it (https://herdr.dev/core), or set OVIS_HC_BIN to it, and run this again."
-  if command -v herdr >/dev/null 2>&1 && herdr plugin list 2>/dev/null | grep -q -e "$PLUGIN " -e "$LEGACY_PLUGIN "; then
-    fail "Ovis already runs here as a herdr plugin. To show herdr-core's terminals with it, put OVIS_RUNTIME=herdr-core in the .env file in the folder 'herdr plugin config-dir $PLUGIN' prints and restart it (Stop and Start Ovis); or remove the plugin first (herdr plugin uninstall $PLUGIN)."
+  if command -v herdr >/dev/null 2>&1 && running_id=$(installed_plugin); then
+    fail "Ovis already runs here as a herdr plugin. To show herdr-core's terminals with it, put OVIS_RUNTIME=herdr-core in the .env file in the folder 'herdr plugin config-dir $running_id' prints and restart it (Stop and Start Ovis); or remove the plugin first (herdr plugin uninstall $running_id)."
   fi
 }
 
@@ -1732,30 +1777,27 @@ install_core() {
 install_plugin() {
   ref=""
   move=1
-  if ! herdr plugin list 2>/dev/null | grep -q "$PLUGIN "; then
+  if ! plugin_listed "$PLUGIN"; then
     need git
     ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release "$REPO")}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
-    case "$(ref_plugin_id "$ref")" in
-      "$LEGACY_PLUGIN") PLUGIN=$LEGACY_PLUGIN ;;
-      "") move=0 ;;
-    esac
+    ref_id=$(ref_plugin_id "$ref")
+    if [ -n "$ref_id" ]; then PLUGIN=$ref_id; else move=0; fi
   fi
 
-  legacy_root=""
-  if [ "$move" = 0 ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
-    fail "cannot determine the plugin id for private ref $ref. Use a version tag to migrate the existing plugin $LEGACY_PLUGIN"
-  elif [ "$PLUGIN" != "$LEGACY_PLUGIN" ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
-    legacy_root=$(plugin_root "$LEGACY_PLUGIN")
-    say "moving the installed plugin to its Ovis id; its settings and token come along"
+  old_ids=$(older_plugins)
+  if [ "$move" = 0 ] && [ -n "$old_ids" ]; then
+    fail "cannot determine the plugin id for private ref $ref. Use a version tag to migrate the existing plugin ${old_ids%% *}"
+  fi
+  for old_id in $old_ids; do
+    say "moving the installed plugin $old_id to $PLUGIN; its settings and token come along"
     # stopped first: removed with its server up, the old checkout would keep serving, and the new
     # id's start would find the port answering and leave it
-    if [ -n "$legacy_root" ] && ! bun "$legacy_root/scripts/plugin.ts" stop </dev/null >/dev/null 2>&1; then
-      fail "could not stop the server of the old id, so nothing was moved. Stop it (herdr plugin action invoke $LEGACY_PLUGIN.stop, or restart herdr), then run this again."
-    fi
-  fi
+    old_root=$(plugin_root "$old_id")
+    [ -z "$old_root" ] || stop_old_plugin "$old_id" bun "$old_root/scripts/plugin.ts" || old_stop_failed "$old_id"
+  done
 
-  if herdr plugin list 2>/dev/null | grep -q "$PLUGIN "; then
+  if plugin_listed "$PLUGIN"; then
     say "already installed as a herdr plugin; Settings → Updates keeps it current"
     ref_not_moved "$(plugin_root "$PLUGIN")"
   else
@@ -1777,21 +1819,18 @@ install_plugin() {
     else
       cat "$log" >&2
       rm -f "$log"
+      [ -z "$old_ids" ] || say "the server under ${old_ids%% *} was stopped for the move; start it again with: herdr plugin action invoke ${old_ids%% *}.start"
       fail "herdr could not install the plugin; its output is above"
     fi
   fi
 
   root=$(plugin_root "$PLUGIN")
-  if [ -z "$root" ] && [ "$move" = 0 ]; then
-    PLUGIN=$LEGACY_PLUGIN
+  if [ -z "$root" ] && [ "$move" = 0 ] && PLUGIN=$(installed_plugin); then
     root=$(plugin_root "$PLUGIN")
   fi
   [ -n "$root" ] || fail "herdr does not list the plugin after installing it; see: herdr plugin list"
 
-  if [ "$PLUGIN" != "$LEGACY_PLUGIN" ] && [ "$move" = 1 ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
-    adopt_legacy_config
-    herdr plugin uninstall "$LEGACY_PLUGIN" </dev/null >/dev/null || fail "could not remove the plugin's old id; run: herdr plugin uninstall $LEGACY_PLUGIN"
-  fi
+  for old_id in $old_ids; do remove_old_plugin "$old_id"; done
 
   # the Rust PTY host of the release that runs, checked against its SHA-256: herdr's build step and
   # Settings → Updates fetch it too, so this is for an install from before it shipped, or one whose
@@ -1845,7 +1884,7 @@ old_shape_valid() {
 # A source install asked for over the release's binary would find the plugin this installer linked "already
 # installed", build nothing and report a start that never came: say before anything is installed how to move instead.
 refuse_source_over_binary() {
-  fail "$1, but Ovis is installed here as the release's binary ($OVIS_HOME). To move it to source, remove that first: ovis stop; herdr plugin uninstall $PLUGIN; rm -rf $OVIS_HOME/bin $OVIS_HOME/releases $OVIS_HOME/plugin; then run this again"
+  fail "$1, but Ovis is installed here as the release's binary ($OVIS_HOME). To move it to source, remove that first: ovis stop; herdr plugin uninstall $(installed_plugin || printf '%s' "$PLUGIN"); rm -rf $OVIS_HOME/bin $OVIS_HOME/releases $OVIS_HOME/plugin; then run this again"
 }
 
 pick_install() {
@@ -1858,7 +1897,7 @@ pick_install() {
     return 0
   fi
   [ ! -d "$APP_DIR/.git" ] || return 0
-  if command -v herdr >/dev/null 2>&1 && herdr plugin list 2>/dev/null </dev/null | grep -q -e "$PLUGIN " -e "$LEGACY_PLUGIN "; then
+  if command -v herdr >/dev/null 2>&1 && installed_plugin >/dev/null; then
     [ -f "$OVIS_HOME/plugin/herdr-plugin.toml" ] || return 0
   fi
   releases_base
@@ -1943,10 +1982,18 @@ stop_plugin_server() {
 
 install_plugin_binary() {
   install_binary "$version"
-  write_plugin
   root=$OVIS_HOME
   code=$OVIS_HOME
-  if ! herdr plugin list 2>/dev/null </dev/null | grep -q "$PLUGIN "; then
+  plugin_listed "$PLUGIN" || PLUGIN=$(ref_plugin_id "v$version")
+  # before write_plugin: an old id's linked entry points at the same folder, and herdr reads the id from the manifest
+  # there, so once it is rewritten the old entry can no longer be told from the new one
+  for old_id in $(older_plugins); do
+    say "moving the installed plugin $old_id to $PLUGIN; its settings and token come along"
+    stop_old_plugin "$old_id" ovis_cli || old_stop_failed "$old_id"
+    remove_old_plugin "$old_id"
+  done
+  write_plugin
+  if ! plugin_listed "$PLUGIN"; then
     log=$(mktemp)
     if herdr plugin link "$OVIS_HOME/plugin" </dev/null >"$log" 2>&1; then
       rm -f "$log"

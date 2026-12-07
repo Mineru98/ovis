@@ -83,6 +83,7 @@ export const GUIDE_JA: Record<string, string> = {
   "This browser is connected first.": "このブラウザーを先につなぎました。",
   "Not available on this PC.": "この PC では使えません。",
   "No Wi-Fi address to show here. Use Anywhere instead.": "ここでは Wi-Fi のアドレスを出せません。「どこからでも」を使ってください。",
+  "No Wi-Fi address to show here. Use Tailscale instead.": "ここでは Wi-Fi のアドレスを出せません。Tailscale を使ってください。",
   "Tailscale isn't running.": "Tailscale が動いていません。",
   "Couldn't check for Tailscale.": "Tailscale を確認できませんでした。",
   "Scan with your phone's camera.": "スマホのカメラで読み取ります。",
