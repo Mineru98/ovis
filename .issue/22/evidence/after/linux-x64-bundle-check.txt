@@ -1,0 +1,7 @@
+host=x86_64 url=https://github.com/Mineru98/ovis-releases/releases/download/remote-v57/herdr-web-ui-linux-x64.tgz
+b.tgz: OK
+ovis-server remote --help: ok
+herdr 0.9.3
+pty-sidecar: usage: ovis-pty-sidecar <cols> <rows> <command> [args...]
+pty smoke: ok
+cleaned

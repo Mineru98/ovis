@@ -1,0 +1,28 @@
+# Mineru98/ovis-releases — 2026-12-07T00:12:53Z
+visibility: PUBLIC
+
+Rust PTY host, ACP keeper and Ovis launcher	Pre-release	pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e-f3bb22ece854d85c8c34b08f2c45632438382f98-5fa5c66d9d4b99ba01b88a2819ab8b9e1ae04600	2026-12-07T00:10:34Z
+Remote PC bundles v57	Latest	remote-v57	2026-12-07T00:10:29Z
+
+## remote-v57
+herdr-web-ui-darwin-arm64.tgz  85048190
+herdr-web-ui-darwin-x64.tgz  87914858
+herdr-web-ui-linux-arm64.tgz  97099707
+herdr-web-ui-linux-x64.tgz  97795966
+herdr-web-ui-win32-x64.tgz  89187690
+manifest.json  1167
+
+## pty-sidecar-78ab134b4e1c4fb7b84507349416c64863361a9e-f3bb22ece854d85c8c34b08f2c45632438382f98-5fa5c66d9d4b99ba01b88a2819ab8b9e1ae04600
+ovis-acp-keeper-darwin-universal  1472528
+ovis-acp-keeper-linux-arm64  856600
+ovis-acp-keeper-linux-x64  846200
+ovis-acp-keeper.json  728
+ovis-launcher-darwin-universal  978688
+ovis-launcher-linux-arm64  594208
+ovis-launcher-linux-x64  586808
+ovis-launcher.json  720
+ovis-pty-sidecar-darwin-universal  879568
+ovis-pty-sidecar-linux-arm64  528712
+ovis-pty-sidecar-linux-x64  494160
+ovis-pty-sidecar.json  732
+SHA256SUMS  852
