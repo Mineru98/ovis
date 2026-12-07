@@ -1297,7 +1297,7 @@ it("a relay of its own beside an app of its own: the code meets on that relay, t
   expect((await paired.http("/api/health")).status).toBe(200);
 });
 
-it("Ovis's relay beside an app of its own: the code meets on Ovis's relay, where a shell built with no relay of its own looks", async () => {
+it("Ovis's relay beside an app of its own: the code meets on Ovis's relay", async () => {
   // the PC is on Ovis's relay; its app is not Ovis's, and still finds the code there
   const f = await fixture(false, { relay: GLOBAL_RELAY, app: "https://app.example.test" });
   await f.start();
@@ -1310,7 +1310,7 @@ it("end to end: the hosted app's code screen finds the PC through the relay and 
   const f = await fixture(false, { pairCodeRelay: "wss://relay.ovis.sh" });
   await f.start();
   const minted = await mintCode(f);
-  const offer = await offerFromCode(minted.code, { connect: (url) => new WebSocket(url.replace("wss://relay.ovis.sh", `ws://127.0.0.1:${f.localRelay.port}`)) });
+  const offer = await offerFromCode(minted.code, { relay: GLOBAL_RELAY, connect: (url) => new WebSocket(url.replace("wss://relay.ovis.sh", `ws://127.0.0.1:${f.localRelay.port}`)) });
   expect(offer.server_id).toBe(minted.server_id);
   const paired = await client(f, offer);
   expect((await paired.http("/api/health")).status).toBe(200);

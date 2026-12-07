@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { startBunRelay, type BunRelay } from "../../../relay/bun.ts";
+import { shellIndexHtml } from "../../../scripts/shell-build.ts";
 import { ATTEMPT_BYTES } from "../../../relay/pair-room.ts";
 import { PairCodeHost, normalizePairCode, splitPairCode } from "../../../shared/relay-pair-code.ts";
 import type { RelayOffer } from "../../../shared/relay-offer.ts";
@@ -61,23 +62,23 @@ describe("pairing with a typed code on the device", () => {
 
   it("gets the PC's offer for the right code, typed any way a person writes it", async () => {
     const pc = await host("AB3DE-FGHJK", JSON.stringify(offer));
-    expect(await offerFromCode(" ab3de fghjk ", { connect })).toEqual(offer);
+    expect(await offerFromCode(" ab3de fghjk ", { relay: "wss://relay.example", connect })).toEqual(offer);
     pc.close();
   });
 
   it("says no PC shows a code nobody holds", async () => {
-    expect(await failure(offerFromCode("ZZZZZ-ZZZZZ", { connect }))).toBe("no-pc");
+    expect(await failure(offerFromCode("ZZZZZ-ZZZZZ", { relay: "wss://relay.example", connect }))).toBe("no-pc");
   });
 
   it("says the code did not work when the PC turns the guess away, and tries once", async () => {
     const pc = await host("AB4DE-FGHJK", JSON.stringify(offer));
-    expect(await failure(offerFromCode("AB4DE-FGHJM", { connect }))).toBe("wrong");
+    expect(await failure(offerFromCode("AB4DE-FGHJM", { relay: "wss://relay.example", connect }))).toBe("wrong");
     pc.close();
   });
 
   it("says the relay could not be reached, not that the code was wrong, when the PC goes after the device answered", async () => {
     const pc = await host("AB8DE-FGHJK", (exchange) => exchange.hello());
-    const typed = failure(offerFromCode("AB8DE-FGHJK", { connect }));
+    const typed = failure(offerFromCode("AB8DE-FGHJK", { relay: "wss://relay.example", connect }));
     await pc.heard;
     pc.close();
     expect(await typed).toBe("unreachable");
@@ -85,16 +86,16 @@ describe("pairing with a typed code on the device", () => {
 
   it("says the code ran out when the PC's six-digit code is gone", async () => {
     const pc = await host("AB5DE-FGHJK", null);
-    expect(await failure(offerFromCode("AB5DE-FGHJK", { connect }))).toBe("expired");
+    expect(await failure(offerFromCode("AB5DE-FGHJK", { relay: "wss://relay.example", connect }))).toBe("expired");
     pc.close();
   });
 
   it("refuses an offer whose key is not the one its PC id names, or that carries no pairing code", async () => {
     const forged = await host("AB6DE-FGHJK", JSON.stringify({ ...offer, server_id: "12".repeat(16) }));
-    expect(await failure(offerFromCode("AB6DE-FGHJK", { connect }))).toBe("forged");
+    expect(await failure(offerFromCode("AB6DE-FGHJK", { relay: "wss://relay.example", connect }))).toBe("forged");
     forged.close();
     const codeless = await host("AB7DE-FGHJK", JSON.stringify(pcOffer()));
-    expect(await failure(offerFromCode("AB7DE-FGHJK", { connect }))).toBe("forged");
+    expect(await failure(offerFromCode("AB7DE-FGHJK", { relay: "wss://relay.example", connect }))).toBe("forged");
     codeless.close();
   });
 
@@ -108,7 +109,28 @@ describe("pairing with a typed code on the device", () => {
 describe("the relay a copy of the hosted shell looks codes up on", () => {
   const page = (content: string | null) => ({ querySelector: (selector: string) => selector === 'meta[name="ovis-relay"]' && content !== null ? { getAttribute: (name: string) => name === "content" ? content : null } : null });
 
-  it("is the page's ovis-relay meta when it is a wss origin, else none, and Ovis's global relay is used", () => {
+  it("does not connect without a configured relay and uses the configured code relay", async () => {
+    const index = '<html><head><link rel="manifest" href="/manifest.webmanifest" /></head></html>';
+    const builtRelay = (env: Record<string, string>) => {
+      const html = shellIndexHtml(index, env);
+      return shellRelayOf(page(html.match(/<meta name="ovis-relay" content="([^"]+)"/)?.[1] ?? null));
+    };
+    const attempts: string[] = [];
+    const dial = (url: string) => { attempts.push(url); return connect(url); };
+    const missing = builtRelay({});
+    expect(await failure(offerFromCode("ZZZZZ-ZZZZZ", { relay: missing, connect: dial }))).toBe("unreachable");
+    expect(attempts).toEqual([]);
+    for (const [configured, expected] of [
+      ["wss://relay.example", "wss://relay.example"],
+      ["wss://relay.ovis.sh", "wss://relay.ovis.sh"],
+      ["wss://relay-ap.ovis.sh", "wss://relay.ovis.sh"],
+    ]) {
+      expect(await failure(offerFromCode("ZZZZZ-ZZZZZ", { relay: builtRelay({ OVIS_RELAY_URL: configured! }), connect: dial }))).toBe("no-pc");
+      expect(new URL(attempts.pop()!).origin).toBe(expected!);
+    }
+  });
+
+  it("is the page's ovis-relay meta when it is a wss origin, else none", () => {
     expect(shellRelayOf(page("wss://relay.example"))).toBe("wss://relay.example");
     for (const not of [null, "", "https://relay.example", "wss://relay.example/path"]) expect(shellRelayOf(page(not))).toBeUndefined();
   });

@@ -89,8 +89,8 @@ describe("the shell's page", () => {
     expect(() => shellIndexHtml("<html><head></head></html>")).toThrow(/manifest/);
   });
 
-  it("names account.ovis.sh unless the build names another https service or none", () => {
-    expect(shellIndexHtml(indexHtml)).toContain('<meta name="ovis-account-service" content="https://account.ovis.sh" />');
+  it("names an account service only when the build configures an https service", () => {
+    expect(shellIndexHtml(indexHtml)).not.toContain("ovis-account");
     for (const off of ["off", "", "http://account.example"]) expect(shellIndexHtml(indexHtml, { OVIS_ACCOUNT_SERVICE_URL: off })).not.toContain("ovis-account");
     const github = shellIndexHtml(indexHtml, { OVIS_ACCOUNT_SERVICE_URL: "https://account.example/v1/" });
     expect(github).toContain('<meta name="ovis-account-service" content="https://account.example" />');
@@ -105,8 +105,7 @@ describe("the shell's page", () => {
     for (const not of ["", "https://relay.example", "not a url", "wss://relay.example/path", `wss://${"a".repeat(250)}.example`]) expect(() => shellIndexHtml(indexHtml, { OVIS_RELAY_URL: not })).toThrow("OVIS_RELAY_URL must be a wss origin");
     // written as the PC reads it
     expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: "wss://Relay.Example:443" })).toContain('<meta name="ovis-relay" content="wss://relay.example" />');
-    // a PC on one of Ovis's relays holds its codes on the global one, where a shell with no meta looks
-    for (const ovis of ["wss://relay.ovis.sh", "wss://relay-ap.ovis.sh"]) expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: ovis })).not.toContain("ovis-relay");
+    for (const ovis of ["wss://relay.ovis.sh", "wss://relay-ap.ovis.sh"]) expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: ovis })).toContain('<meta name="ovis-relay" content="wss://relay.ovis.sh" />');
     expect(shellIndexHtml(indexHtml, { OVIS_RELAY_URL: "wss://relay.example/" })).toContain('<meta name="ovis-relay" content="wss://relay.example" />');
   });
 

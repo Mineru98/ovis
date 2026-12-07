@@ -106,7 +106,14 @@ async function shellAt(browser: Browser, site: string, size: (typeof WIDTHS)[num
   const context = await contextAt(browser, size, log, APP, refuse);
   await context.route(/^https:\/\/app\.ovis\.sh\//, async (route) => {
     const url = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `${site}${url.pathname}${url.search}` }) });
+    const response = await route.fetch({ url: `${site}${url.pathname}${url.search}` });
+    if (route.request().resourceType() !== "document" || !response.headers()["content-type"]?.includes("text/html")) {
+      await route.fulfill({ response });
+      return;
+    }
+    const html = (await response.text()).replace(/<meta name="ovis-account-service" content="[^"]*"\s*\/>/g, "");
+    assert.ok(html.includes("<head>"), "the shell fixture has a head");
+    await route.fulfill({ response, body: html.replace("<head>", `<head><meta name="ovis-account-service" content="${ACCOUNT_SERVICE}" />`) });
   });
   // each relay connection the shell opens, with how many admissions the account service held as it opened
   const sockets: number[] = [];

@@ -7,7 +7,6 @@
  */
 import type { RelaySocket } from "./relay-channel.ts";
 import { importPublicKey } from "./relay-e2ee.ts";
-import { GLOBAL_RELAY } from "./relay-regions.ts";
 import { validateOffer, type RelayOffer } from "./relay-offer.ts";
 import { normalizePairCode, PAIR_CLOSE, PairCodeExpiredError, PairCodeGuest, splitPairCode } from "./relay-pair-code.ts";
 import { deriveServerId } from "./relay-server-proof.ts";
@@ -32,7 +31,8 @@ export interface TypedCodeOptions {
 export function offerFromCode(input: string, options: TypedCodeOptions = {}): Promise<RelayOffer> {
   const code = normalizePairCode(input);
   if (code === null) return Promise.reject(new TypedCodeError("not-a-code"));
-  const url = new URL("/v1/pair", (options.relay ?? GLOBAL_RELAY).replace(/^wss:/, "https:"));
+  if (!options.relay) return Promise.reject(new TypedCodeError("unreachable"));
+  const url = new URL("/v1/pair", options.relay.replace(/^wss:/, "https:"));
   url.protocol = "wss:";
   url.search = new URLSearchParams({ nameplate: splitPairCode(code).nameplate, role: "guest", v: "1" }).toString();
   return new Promise<RelayOffer>((resolve, reject) => {

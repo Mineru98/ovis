@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:te
 import { act, createElement, type ReactElement } from "react";
 import { openPage, type Page } from "../page.fixture.ts";
 
+import { shellIndexHtml } from "../../../scripts/shell-build.ts";
 import { exportPublicKey, generateKeyPair } from "../../../shared/relay-e2ee.ts";
 import { deriveServerId } from "../../../shared/relay-server-proof.ts";
 import { RelayShell, type RelayShellProps } from "../../components/RelayShell.tsx";
@@ -66,6 +67,27 @@ describe("the hosted shell's front page", () => {
   const account = () => { const { state } = last(); if ((state.kind !== "list" && state.kind !== "empty") || state.account?.kind !== "signed-in") throw new Error(`not the signed-in front page: ${state.kind}`); return state.account; };
   const rows = (): number => account().pcs?.length ?? 0;
   const visible = (next: "visible" | "hidden"): void => { browser.setVisibility(next); browser.page.dispatchEvent(new Event("visibilitychange")); };
+
+  for (const [configured, expected] of [[undefined, null], ["https://account.example", "https://account.example"]] as const) {
+    it(`only contacts the account service configured at build time (${configured ?? "none"})`, async () => {
+      const html = shellIndexHtml('<html><head><link rel="manifest" href="/manifest.webmanifest" /></head></html>', configured ? { OVIS_ACCOUNT_SERVICE_URL: configured } : {});
+      const content = html.match(/<meta name="ovis-account-service" content="([^"]+)"/)?.[1];
+      Object.defineProperty(document, "querySelector", { configurable: true, value: (selector: string) => selector === 'meta[name="ovis-account-service"]' && content ? { getAttribute: () => content } : null });
+      const requests: string[] = [];
+      await mountRelayShell(mountFor({
+        accountService: undefined, accountStore: memoryAccountStore(), store: deviceStore([]),
+        accountFetch: async (input) => { requests.push(String(input)); return Response.json({ providers: ["github"], device: ["github"] }); },
+      }));
+      await drain();
+      if (expected === null) {
+        expect(requests).toEqual([]);
+        expect(last().onSignIn).toBeUndefined();
+      } else {
+        expect(requests).toEqual([`${expected}/v1/providers`]);
+        expect(last().onSignIn).toBeFunction();
+      }
+    });
+  }
 
   it("invalidates an in-flight directory read as soon as sign-out starts", async () => {
     const accountStore = memoryAccountStore();
