@@ -5,8 +5,8 @@ herdr web ui is versioned with [semantic versioning](https://semver.org/). Each 
 between releases do not reach them. Remote-PC runtime bundles are versioned separately as
 `remote-vN` releases.
 
-Plain `#N` numbers in entries through 0.5.13 name upstream pull requests and issues. This
-repository does not carry them, so they are not links.
+A `#N` that is not a link names an upstream pull request or issue, which this repository does
+not carry.
 
 ## [Unreleased]
 

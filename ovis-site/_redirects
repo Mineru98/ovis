@@ -4,17 +4,17 @@
 # on ovis.sh/demo/.
 /install.sh https://herdrweb.dev/install.sh 302
 /install.ps1 https://herdrweb.dev/install.ps1 302
-# Desktop app downloads: this repository publishes no desktop build yet, so each address opens its
-# releases page.
-/Ovis.dmg https://github.com/Mineru98/ovis/releases 302
-/Ovis.exe https://github.com/Mineru98/ovis/releases 302
-/Ovis-mac-arm64.dmg https://github.com/Mineru98/ovis/releases 302
-/Ovis-win-x64.exe https://github.com/Mineru98/ovis/releases 302
-/Ovis-mac-x64.dmg https://github.com/Mineru98/ovis/releases 302
-/Ovis-linux-x64.deb https://github.com/Mineru98/ovis/releases 302
-/Ovis-linux-arm64.deb https://github.com/Mineru98/ovis/releases 302
-/Ovis-linux-x64.AppImage https://github.com/Mineru98/ovis/releases 302
-/Ovis-linux-arm64.AppImage https://github.com/Mineru98/ovis/releases 302
+# Desktop app downloads: no desktop build is published yet, so each address opens the releases page
+# of the public release repository.
+/Ovis.dmg https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis.exe https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-mac-arm64.dmg https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-win-x64.exe https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-mac-x64.dmg https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-linux-x64.deb https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-linux-arm64.deb https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-linux-x64.AppImage https://github.com/Mineru98/ovis-releases/releases 302
+/Ovis-linux-arm64.AppImage https://github.com/Mineru98/ovis-releases/releases 302
 # Addresses people guess for the docs, which live in the repository.
 /docs https://github.com/Mineru98/ovis/blob/main/docs/guide.md 302
 /docs/* https://github.com/Mineru98/ovis/blob/main/docs/guide.md 302

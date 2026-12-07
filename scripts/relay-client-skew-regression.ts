@@ -52,24 +52,24 @@ async function defaultTag(): Promise<{ tag: string; why: string }> {
     const version = parseVersion(tag.slice(1));
     return version !== null && compareVersions(version, own) <= 0 ? [{ tag, version }] : [];
   }).sort((a, b) => compareVersions(b.version, a.version))[0];
-  if (latest === undefined) throw new Error(`no release tag at or below ${own.join(".")} here or at ${PUBLIC_REPO}`);
+  if (latest === undefined) throw new Error(`no release tag at or below ${own.join(".")} here or at ${ORIGIN_REPO}`);
   return { tag: latest.tag, why: "no store build carries a client the floor supports: the latest release at or below this checkout's version" };
 }
 
-/** A shallow checkout (CI's, a merge gate's clone) holds no tags: the public repository lists and gives them. */
-const PUBLIC_REPO = "https://github.com/Mineru98/ovis.git";
+/** A shallow checkout (CI's, a merge gate's clone) holds no tags: Mineru98/ovis lists and gives them (private, so git needs a login). */
+const ORIGIN_REPO = "https://github.com/Mineru98/ovis.git";
 const RELEASE_TAG = /^v\d+\.\d+\.\d+$/;
 
 async function releaseTags(): Promise<string[]> {
   const local = (await $`git tag -l ${"v*"}`.cwd(repo).quiet().text()).split("\n").filter((tag) => RELEASE_TAG.test(tag));
   if (local.length > 0) return local;
-  const listed = await $`git ls-remote --tags --refs ${PUBLIC_REPO} ${"refs/tags/v*"}`.cwd(repo).quiet().text();
+  const listed = await $`git ls-remote --tags --refs ${ORIGIN_REPO} ${"refs/tags/v*"}`.cwd(repo).quiet().text();
   return listed.split("\n").map((line) => line.split("\t")[1]?.replace("refs/tags/", "") ?? "").filter((tag) => RELEASE_TAG.test(tag));
 }
 
 async function haveTag(tag: string): Promise<void> {
   if ((await $`git rev-parse -q --verify ${`refs/tags/${tag}^{commit}`}`.cwd(repo).quiet().nothrow()).exitCode === 0) return;
-  await $`git fetch --no-tags --depth=1 ${PUBLIC_REPO} ${`+refs/tags/${tag}:refs/tags/${tag}`}`.cwd(repo).quiet();
+  await $`git fetch --no-tags --depth=1 ${ORIGIN_REPO} ${`+refs/tags/${tag}:refs/tags/${tag}`}`.cwd(repo).quiet();
 }
 
 async function shellOf(tag: string, root: string): Promise<{ dir: string; done: () => Promise<void> }> {

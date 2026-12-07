@@ -94,6 +94,11 @@ describe("changelog fold", () => {
     expect(linked.get("Fixed")).toEqual([`- A.\n  Wrapped.\n  ([#9](${pull(9)}))`, `- B. ([#9](${pull(9)}) by @x)`, `- Follow-up to [#80](${pull(80)}).\n  ([#9](${pull(9)}))`]);
   });
 
+  test("a PR merged before the fork is named without a link: this repository does not carry it", () => {
+    const named = linkPr(parseFragment("### Fixed\n- A.\n- B. (#5117 by @x)\n", "x.md"), 5117, true);
+    expect(named.get("Fixed")).toEqual(["- A.\n  (#5117)", "- B. (#5117 by @x)"]);
+  });
+
   test("only regular, visible files besides the README are fragments", () => {
     const dir = mkdtempSync(join(tmpdir(), "changelog-d-"));
     try {
