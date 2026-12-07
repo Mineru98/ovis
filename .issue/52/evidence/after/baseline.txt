@@ -1,0 +1,20 @@
+Issue 52 verification
+
+The server no longer falls back to the upstream hosted app when OVIS_RELAY_APP_URL is unset. The hosted shell no longer defaults typed-code relay lookup or account-service metadata to upstream services. The remaining install.sh sets PLUGIN to mineru98.ovis, matching shared/plugin-id.ts, and maps v0.5.15 and later tags to that ID. The built _site contains install.sh and no install.ps1.
+
+On HEAD 13429bce8 with the document diff later committed as f05d9ba39 (SHA-256 92d7c2446f7db550216a3d0743e8c432d1b06cb274e4afaf59654ada98633baf), each of the following ran with a temporary HOME, a sanitized inherited environment, and an isolated check session. Each recorded verification=verified, unchanged source, and exit 0:
+- bun run check run --build bun scripts/connect-dialog-scroll-regression.ts
+- bun run check run --build bun --preload ./scripts/test-herdr.ts scripts/relay-first-link-regression.ts
+- bun run check run --build bun scripts/pc-add-guidance-regression.ts
+- bun run check run bun run build:shell
+- bun run check run bun run typecheck
+
+On the code fix later committed as 13429bce8, isolated pairing-code, account-controller, and shell-build tests had 160 pass and 0 fail; the direct-transport suite had 23 pass and 0 fail; and the relay contract suite had 89 pass and 0 fail. Each wrapper recorded verification=verified, unchanged source, and the same code diff hash. The subsequent changes were documentation only.
+
+An isolated ARM64 check fast on the code fix committed as 13429bce8 returned 0 with verification=verified, unchanged source, 27,354 pass, 0 fail, and 315 skip. Workflow syntax was skipped on ARM64 and Node 18.19.1 differed from CI Node 22. Seven focused runner-hook tests were skipped because the required PID namespace or dedicated image marker was unavailable. A fresh run including the final document changes also returned 0 with verification=verified, unchanged source, 27,354 pass, 0 fail, and 315 skip. Workflow syntax remained skipped on ARM64; Node 18.19.1 differed from CI Node 22.
+
+After that fast run, the relay/README.md correction was committed as 54b0df9ab; an isolated unit-mode scripts/conventions.test.ts run passed 59 tests with 0 failures. The user later authorized a required CLI fix and requested a new isolated fast. The CLI change removes the default upstream app guidance and refuses an unconfigured upstream offer before printing its QR code or pairing code. The latest isolated scripts/plugin-link.test.ts run passed 216 tests with 0 failures; its diff SHA-256 was e9836c91f8c72bd98b6a412cba352b4e8410340e19a8285e048209c96eb132af. The subsequent isolated fast failed with 27,359 pass / 1 fail / 315 skip: scripts/plugin.test.ts:1549 expected two relay offers but observed one. Repeating only that test with no app setting reproduced the failure; the identical isolated test passed with an explicit app setting matching the fixture offer. The fixture now uses and explicitly configures https://pair.example.test without changing its assertions. The fixed single test then passed five separate isolated runs, each with 1 pass, 0 fail and 149 filtered tests; its assertions were unchanged. The fixture-only change was committed as 2f9c85440. A new isolated fast on a snapshot identical to commit 2f9c85440 passed: 27,360 pass / 0 fail / 315 skip, verification=verified, source unchanged. Workflow syntax was skipped on ARM64 and Node 18.19.1 differed from CI Node 22. Later commit 1530ebea1 corrects additional required relay UI, server guidance, and documentation findings; related isolated checks passed and its final fast is running.
+
+An earlier interrupted host fast run inherited host herdr environment variables. No host-session access was established from its logs, but the logs cannot rule it out. Subsequent checks use sanitized or container-isolated environments; follow-up #66 tracks test-isolation hardening.
+
+No performance measurement or visual before/after comparison is claimed. Before-change browser output was not retained.

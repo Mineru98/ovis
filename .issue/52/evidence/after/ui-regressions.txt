@@ -1,0 +1,36 @@
+Isolated browser checks for 1530ebea12d901747dc7dbc1a2f30ccf8da5caa7 (2026-12-08)
+
+Environment: disposable Docker container from the prepared snapshot; non-root 10001:10001,
+cap-drop ALL, no-new-privileges, --init, default bridge network, pids-limit 4096, shm 1g,
+no host mounts, no published ports, no host HOME, herdr or Docker socket. herdr sessions are
+the isolated check sessions started by scripts/test-herdr.ts / bun run check.
+Before = detached checkout of merge-base b457aac3a. After = detached checkout of 1530ebea1.
+
+Requested regressions (after)
+  bun run check run --build -- bun scripts/connect-dialog-scroll-regression.ts            exit 0  PASS
+  bun run build:shell && bun run check run --build -- \
+    bun --preload ./scripts/test-herdr.ts scripts/relay-first-link-regression.ts        exit 0  PASS (390 and 1440)
+  bun run check run --build -- bun scripts/pc-add-guidance-regression.ts                  exit 0  8 PASS (en/ko x 390/1440 x light/dark)
+
+RelayPanel / ConnectPhoneDialog checks (after)
+  BROWSER_SCRIPTS=scripts/device-security-demo-regression.ts,scripts/relay-account-pcs-regression.ts,scripts/relay-direct-demo-regression.ts \
+    bun run check run --build -- bun scripts/ci-browser-parallel.ts                      exit 0  3/3 passed
+  checkRelayPanel(browser) from scripts/relay-panel-regression.ts (driver only; ui-regression.ts not run)
+                                                                                          exit 1  FAIL at relay-panel-regression.ts:254
+      waiting for the relay tab's "Continue with Google" button timed out.
+      Same failure at the same line on merge-base b457aac3a in the same container: not introduced by this branch.
+  scripts/machines-browser-qa.ts                                                          not run: needs the SSH test fixture
+      (SSH_TEST_KEEP=1 bun run test:ssh) and the container has no sshd.
+
+Before/after captures
+  bun scripts/verify-ui.ts --evidence <dir> --label before|after                         4/4 PASS each
+      desktop-dark, desktop-light, phone-dark, phone-light; overflow 0px in all cells.
+
+Earlier attempt in a --network none container: relay-first-link failed on both after and merge-base
+because Chromium reports navigator.onLine=false there, so src/lib/useOffline.ts asks the account
+service GET /v1/providers, which the script does not exclude from its call order. It passes with a network.
+
+Before-side runs of the changed screens at merge-base (bridge container)
+  relay-first-link-regression.ts: shell confirm screens captured at 390, then timed out on the PC page's
+      relay tab ("Phone QR code" button). pc-add-guidance-regression.ts: timed out waiting for the relay
+      tab's QR code. Those before screens of the PC page relay tab were therefore not captured.
