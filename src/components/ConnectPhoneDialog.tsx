@@ -72,7 +72,7 @@ export function sameNameRelayDevice(devices: readonly PairedDevice[], label: str
   return devices.find((device) => device.via_relay === true && !device.current && device.label === label)?.label ?? null;
 }
 
-export const relayOffered = (relay: RelayState): boolean => !relay.unsupported && relay.status !== null && !inRelayShell();
+export const relayOffered = (relay: RelayState): boolean => !relay.unsupported && relay.status !== null && relay.status.named !== false && !inRelayShell();
 
 /**
  * the relay's first state is still on its way on a page that may offer it: the tab may come, so nothing is drawn in its
@@ -668,7 +668,7 @@ function PairByCode({ shared, phone }: { shared: MutableRefObject<SharedCode>; p
 }
 
 /** where the guide says how to install Portal and run it with a token (docs/guide.md) */
-const PORTAL_HELP = "https://github.com/devswha/ovis/blob/main/docs/guide.md#behind-a-reverse-proxy";
+const PORTAL_HELP = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#behind-a-reverse-proxy";
 
 /**
  * Portal at the foot of the SSH tab, always: one row. Where it can run, its controls (PortalPanel) behind Settings; where it

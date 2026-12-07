@@ -101,7 +101,7 @@ describe.each([["Korean", KO, ["업데이트", "갱신"]], ["Japanese", JA, ["�
       "{name} needs a newer version of this app.",
       "Update it from here: the PC installs the latest release and restarts Ovis, then this app reconnects.",
       "Update now",
-      "Its Ovis does not update itself. On the PC, run the installer:",
+      "Its Ovis does not update itself. On the PC, run the installer again.",
       "Asking the PC to update…",
       "The update did not finish.",
       "{name} and this app speak different versions of the relay protocol. Update Ovis on the PC, then try again.",

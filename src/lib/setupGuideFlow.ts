@@ -69,12 +69,12 @@ export function agentRows(catalog: readonly AgentCatalogRow[] | null, ready: rea
  * install, an unreadable identity); else the other ways (phoneBoxMode). It waits for the relay's first
  * answer, so a page on the PC's loopback is not sent to Settings before the relay could lead.
  */
-export function phoneWay(relay: { unsupported: boolean; status: Pick<RelayStatus, "blocked"> | null }, shell: boolean, auth: HealthAuth | null): "wait" | "relay" | "other" {
+export function phoneWay(relay: { unsupported: boolean; status: Pick<RelayStatus, "blocked" | "named"> | null }, shell: boolean, auth: HealthAuth | null): "wait" | "relay" | "other" {
   if (shell || relay.unsupported) return "other";
   if (auth === null) return "wait";
   if (auth.role === "watch" || auth.via === "portal") return "other";
   if (relay.status === null) return "wait";
-  return relay.status.blocked === null ? "relay" : "other";
+  return relay.status.blocked === null && relay.status.named !== false ? "relay" : "other";
 }
 
 /** Device table T70: other devices reach this PC only through the relay when it is bound to its loopback and this page came in on it directly; any other or unnamed ingress may be a route of its own (SSH this setup cannot see). */
