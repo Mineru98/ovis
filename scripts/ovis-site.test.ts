@@ -202,12 +202,12 @@ describe("ovis.sh structured data", () => {
     walk(graph(), "@graph");
     fail(refs, "Each {\"@id\": …} reference names a node of the same @graph:");
     fail(unstated, "Leave out ratings, reviews, versions, dates and download links: the repo states none of them, and a stale one is worse than none. Remove:");
-    fail(oldRepo, "Use https://github.com/devswha/ovis for the repository:");
+    fail(oldRepo, "Use https://github.com/Mineru98/ovis for the repository:");
     const siteNames = [node("WebSite")?.["alternateName"] ?? []].flat() as string[];
     fail(siteNames.filter((name) => /herdr[ -]web[ -]ui/i.test(name)),
       "Google may show the WebSite node's alternateName as the site's name in results: keep the old name off it (\"ovis.sh\" is the fallback). The old name belongs only on the SoftwareApplication node. Remove:");
     const app = node("SoftwareApplication")!;
-    const license = "https://github.com/devswha/ovis/blob/main/LICENSE";
+    const license = "https://github.com/Mineru98/ovis/blob/main/LICENSE";
     fail([
       app["offers"]?.["price"] !== "0" && `offers is ${JSON.stringify(app["offers"])}`,
       app["isAccessibleForFree"] !== true && `isAccessibleForFree is ${JSON.stringify(app["isAccessibleForFree"])}`,
@@ -289,7 +289,7 @@ describe("ovis-site/llms.txt", () => {
       if (url.startsWith(`${ORIGIN}/`) || url === ORIGIN) return served(url) ? [] : [`${url}: no file in ovis-site/, no rule in ovis-site/_redirects and no route in ovis-site/_routes.json`];
       const blob = /^https:\/\/github\.com\/devswha\/ovis\/blob\/main\/(.+)$/.exec(url);
       if (blob) return existsSync(join(repo, blob[1]!.split("#")[0]!)) ? [] : [`${url}: no ${blob[1]} in the repository`];
-      return url.includes("devswha/herdr-web-ui") ? [`${url}: the repository is https://github.com/devswha/ovis now`] : [];
+      return url.includes("devswha/herdr-web-ui") ? [`${url}: the repository is https://github.com/Mineru98/ovis now`] : [];
     });
     fail(offenders, "Fix these links in ovis-site/llms.txt: an ovis.sh link names a file in ovis-site/ or a path ovis-site/_redirects hands on, a repository link names a file on main.");
   });

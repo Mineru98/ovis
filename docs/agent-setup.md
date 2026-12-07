@@ -10,7 +10,9 @@ Your account's id: **Settings → Manage account → Account ID** in the Ovis ap
 already in your account. Paste this to the agent on the new PC, with your id in place of the brackets:
 
 > Set up Ovis on this PC and add it to my Ovis account, following
-> https://github.com/devswha/ovis/blob/main/skills/ovis-setup/SKILL.md. My account id is `<id>`.
+> https://github.com/Mineru98/ovis/blob/main/skills/ovis-setup/SKILL.md. My account id is `<id>`.
+
+The repository is private, so that PC needs a GitHub login with access to it (`gh auth login`).
 
 ## What happens
 
@@ -44,9 +46,9 @@ An agent that reads skills from a folder finds it there by itself, so "set up Ov
 
 ```bash
 # Claude Code
-mkdir -p ~/.claude/skills/ovis-setup && curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o ~/.claude/skills/ovis-setup/SKILL.md
+mkdir -p ~/.claude/skills/ovis-setup && gh api -H "Accept: application/vnd.github.raw" repos/Mineru98/ovis/contents/skills/ovis-setup/SKILL.md > ~/.claude/skills/ovis-setup/SKILL.md
 # Codex, OpenCode and other agents that read ~/.agents/skills
-mkdir -p ~/.agents/skills/ovis-setup && curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o ~/.agents/skills/ovis-setup/SKILL.md
+mkdir -p ~/.agents/skills/ovis-setup && gh api -H "Accept: application/vnd.github.raw" repos/Mineru98/ovis/contents/skills/ovis-setup/SKILL.md > ~/.agents/skills/ovis-setup/SKILL.md
 ```
 
 [INSTALL.md](../INSTALL.md) covers every other way to install, step by step.
