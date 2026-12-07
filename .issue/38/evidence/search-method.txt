@@ -1,0 +1,6 @@
+Search command (both captures, from the repository root):
+  git grep -n -E 'ovis\.sh/install\.(sh|ps1)|devswha/ovis|ovis-site'
+
+Before: working tree at d83481a2bdde32daebf9140eef04456917777b1f, before tracked source changes.
+After: working tree at 0cf8579928fe41ef83dc8e9779c424a99dfceed3.
+The search covers tracked files, including historical changelog and prior evidence; it excludes untracked files. Deleted paths naturally appear only in the before output.
