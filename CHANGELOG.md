@@ -10,6 +10,37 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.15] - 2026-12-07
+
+### Changed
+- A PC that names no relay (`OVIS_RELAY_URL` unset) is offered none: the setup guide's **Connect
+  your phone** shows **Same Wi-Fi** and **Tailscale** only, with no **Get the app** step. A relay
+  switch left on there now starts nothing when the server starts, so no direct connections open
+  either; naming a relay again turns it back on.
+  ([#53](https://github.com/Mineru98/ovis/pull/53))
+- The demo shows a PC with no relay named, and its **Install it for real** link opens this fork's
+  releases.
+  ([#53](https://github.com/Mineru98/ovis/pull/53))
+- The herdr plugin id is now `mineru98.ovis`. An install under `devswha.ovis` or
+  `devswha.herdr-web-ui` moves by itself on the new plugin's next start (or by running the installer
+  again): the old server is stopped, its settings and token are copied, and the old plugin is
+  uninstalled. Windows does not move by itself.
+  ([#53](https://github.com/Mineru98/ovis/pull/53))
+
+### Removed
+- The page's link preview no longer names an image on ovis.sh.
+  ([#53](https://github.com/Mineru98/ovis/pull/53))
+- Anonymous usage counts (telemetry) are gone: this fork has no receiver for them. The app no longer
+  shows the notice or the **Settings → About → Anonymous usage counts** switch, the server counts and
+  sends nothing and no longer answers `/api/telemetry`, and `OVIS_TELEMETRY` is no longer read. A
+  `telemetry.json` left in the state folder is unused and safe to delete.
+  ([#53](https://github.com/Mineru98/ovis/pull/53))
+
+### Fixed
+- A plugin's compiled server no longer says to run `herdr plugin update`, which herdr does not have:
+  it says to run `herdr plugin install Mineru98/ovis` and restart Ovis.
+  ([#53](https://github.com/Mineru98/ovis/pull/53))
+
 ## [0.5.14] - 2026-12-07
 
 ### Added
@@ -14880,7 +14911,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.14...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.15...HEAD
+[0.5.15]: https://github.com/Mineru98/ovis/compare/v0.5.14...v0.5.15
 [0.5.14]: https://github.com/Mineru98/ovis/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/Mineru98/ovis/compare/v0.5.12...v0.5.13
 [0.5.12]: https://github.com/Mineru98/ovis/compare/v0.5.11...v0.5.12

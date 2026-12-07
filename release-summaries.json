@@ -1,4 +1,42 @@
 {
+  "0.5.15": {
+    "en": {
+      "improved": [
+        "Move existing installations to the mineru98.ovis plugin on supported platforms.",
+        "Remove anonymous usage telemetry and hide relay setup when no relay is configured."
+      ],
+      "fixed": [
+        "Report release lookup errors and correct Antigravity credential metadata."
+      ]
+    },
+    "ko": {
+      "improved": [
+        "지원되는 플랫폼에서 기존 설치를 mineru98.ovis 플러그인으로 이전합니다.",
+        "익명 사용량 수집을 제거하고 릴레이가 설정되지 않은 경우 설정 화면을 숨깁니다."
+      ],
+      "fixed": [
+        "릴리즈 조회 오류를 표시하고 Antigravity 인증 정보 메타데이터를 수정합니다."
+      ]
+    },
+    "ja": {
+      "improved": [
+        "対応プラットフォームの既存のインストールを mineru98.ovis プラグインに移行します。",
+        "匿名の使用状況収集を削除し、リレーが設定されていない場合は設定画面を非表示にします。"
+      ],
+      "fixed": [
+        "リリースの取得エラーを表示し、Antigravity の認証情報メタデータを修正します。"
+      ]
+    },
+    "zh": {
+      "improved": [
+        "在受支持的平台上将现有安装迁移到 mineru98.ovis 插件。",
+        "移除匿名用量收集，并在未配置中继时隐藏中继设置。"
+      ],
+      "fixed": [
+        "显示版本查询错误，并修正 Antigravity 凭据元数据。"
+      ]
+    }
+  },
   "0.5.14": {
     "en": {
       "new": [
