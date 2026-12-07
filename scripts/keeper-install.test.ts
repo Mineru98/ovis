@@ -4,9 +4,9 @@ import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { previousInstallers } from "./keeper-compat.test-helpers.ts";
+import { addLegacyWindows, previousInstallers } from "./keeper-compat.test-helpers.ts";
 import { installServer } from "./server-install.ts";
-import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, RELEASE_PUBLIC_KEY, releaseFile, SERVER_PLATFORMS, signManifest, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, RELEASE_PUBLIC_KEY, releaseFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, signManifest, writeManifest } from "./server-manifest.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "ovis-keeper-install-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -42,8 +42,10 @@ describe.skipIf(process.platform === "win32")("optional keeper in a signed serve
         writeFileSync(join(root, "index.html"), "<title>Ovis</title>");
         expect(Bun.spawnSync(["tar", "-czf", join(dir, DIST_ARCHIVE), "-C", root, "index.html"]).exitCode).toBe(0);
         const writer = state === "old manifest" && old ? old.manifests : { writeManifest, signManifest };
+        if (state === "old manifest" && old) writeFileSync(join(dir, releaseFile("windows-x64")), "legacy Windows server\n");
         writer.writeManifest(dir, { version, sources: { server: "a".repeat(40), shared: "b".repeat(40) } });
         writer.signManifest(dir, key.privateKeyPem);
+        if (legacy) addLegacyWindows(dir, key.privateKeyPem);
         const side = join(dir, "ovis-acp-keeper-server.json");
         if (state === "edited manifest") writeFileSync(side, `${readFileSync(side, "utf8")} `);
         if (state === "bad signature") writeFileSync(`${side}.sig`, readFileSync(join(dir, "ovis-server.json.sig")));

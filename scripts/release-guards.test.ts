@@ -39,6 +39,12 @@ describe("bundleProblems", () => {
   });
 });
 
+it("refuses to build a Windows remote bundle", () => {
+  const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "build-remote-bundle.ts"), "win32-x64"]);
+  expect(result.exitCode).not.toBe(0);
+  expect(result.stderr.toString()).toContain("Unsupported platform win32-x64");
+});
+
 describe("publishedProblems", () => {
   const github = (files: Record<string, unknown>): Get => async (url, init) => {
     if (init.method === "HEAD") return new Response(null, { status: 200 });
@@ -57,8 +63,10 @@ describe("publishedProblems", () => {
     for (const platform of BUNDLE_PLATFORMS) expect(await bundleManifestSource(platform, { directory, manifest: "" })).toBe(manifestUrl(Number(REMOTE_BUNDLE_VERSION)));
   });
 
-  it("passes a bundle whose manifest and archives are all published", async () => {
+  it("passes a bundle whose Unix manifest and archives are all published", async () => {
+    expect(BUNDLE_PLATFORMS).toEqual(["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64"]);
     expect(await publishedProblems(39, github({ [manifestUrl(39)]: manifest("39"), ...archives }))).toEqual([]);
+    expect(await publishedProblems(39, github({ [manifestUrl(39)]: manifest("39", [...BUNDLE_PLATFORMS, "win32-x64"]), ...archives }))).toEqual([]);
   });
 
   it("fails a bundle that is only tagged, while its workflow has not published the manifest", async () => {
@@ -73,8 +81,8 @@ describe("publishedProblems", () => {
     expect((await publishedProblems(39, github({ [manifestUrl(39)]: manifest("38"), ...archives })))[0]).toContain('names version "38"');
     expect((await publishedProblems(39, github({ [manifestUrl(39)]: null, ...archives })))[0]).toContain("names version null");
     expect((await publishedProblems(39, github({ [manifestUrl(39)]: manifest("39", BUNDLE_PLATFORMS.slice(1)), ...archives })))[0]).toContain("no bundle for linux-x64");
-    const { [asset("win32-x64")]: _, ...partial } = archives;
-    expect((await publishedProblems(39, github({ [manifestUrl(39)]: manifest("39"), ...partial })))[0]).toContain(`${asset("win32-x64")} answered 404`);
+    const { [asset("darwin-x64")]: _, ...partial } = archives;
+    expect((await publishedProblems(39, github({ [manifestUrl(39)]: manifest("39"), ...partial })))[0]).toContain(`${asset("darwin-x64")} answered 404`);
     expect((await publishedProblems(39, github({ [manifestUrl(39)]: manifest("39"), ...archives, [asset("linux-arm64")]: 0 })))[0]).toContain(`${asset("linux-arm64")} is empty`);
   });
 

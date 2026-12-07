@@ -56,8 +56,8 @@ describe("remote bundle sources", () => {
     } finally { release.mockRestore(); }
   });
 
-  it("installs each Mac architecture from local manifests without a published release", async () => {
-    for (const platform of ["darwin-arm64", "darwin-x64"]) {
+  it("resolves each Unix architecture from local manifests without Windows", async () => {
+    for (const platform of ["linux-x64", "linux-arm64", "darwin-arm64", "darwin-x64"]) {
       const { directory, manifest, bytes, sha256 } = fixture(platform);
       const options = { directory, manifest: "" };
       expect(await bundleManifestSource(platform, options)).toBe(manifest);

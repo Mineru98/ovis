@@ -185,7 +185,7 @@ export function verifiedInstall(home: string, version: string, platform: ServerP
   try {
     const manifest = checkManifest(readFileSync(join(current, MANIFEST)), readFileSync(join(current, SIGNATURE), "utf8"), publicKey, { version });
     const binary = join(current, binaryName(platform));
-    if (typeof manifest !== "string" && binaryMatches(home, binary, manifest.assets[platform].sha256) && existsSync(join(current, "dist", "index.html"))) return binary;
+    if (typeof manifest !== "string" && manifest.assets[platform] && binaryMatches(home, binary, manifest.assets[platform].sha256) && existsSync(join(current, "dist", "index.html"))) return binary;
   } catch {}
   return null;
 }
@@ -254,6 +254,8 @@ async function installLocked(options: InstallServerOptions, platform: ServerPlat
     }
     throw new Error(`${manifest}; nothing was changed`);
   }
+  const serverAsset = manifest.assets[platform];
+  if (!serverAsset) throw new NoBinaryRelease(`the release v${version} ships no compiled server for ${platform}`);
   if (sources && (sources.server !== manifest.sources.server || sources.shared !== manifest.sources.shared)) {
     throw new NoBinaryRelease(`this checkout's server/ and shared/ are not the ones v${version} was built from (other git trees)`);
   }
@@ -263,7 +265,7 @@ async function installLocked(options: InstallServerOptions, platform: ServerPlat
   const native: string[] = [];
   let previous: string | null = null;
   try {
-    writeFileSync(join(stage, binaryName(platform)), await checked(at, manifest.assets[platform], options.fetchFile), { mode: 0o755 });
+    writeFileSync(join(stage, binaryName(platform)), await checked(at, serverAsset, options.fetchFile), { mode: 0o755 });
     chmodSync(join(stage, binaryName(platform)), 0o755);
     writeFileSync(join(stage, DIST_ARCHIVE), await checked(at, manifest.dist, options.fetchFile));
     unpack(join(stage, DIST_ARCHIVE), join(stage, "dist"));
@@ -298,7 +300,7 @@ async function installLocked(options: InstallServerOptions, platform: ServerPlat
     renameSync(stage, join(releases, name));
     try {
       swap(home, name);
-      remember(home, join(home, "bin", binaryName(platform)), manifest.assets[platform].sha256);
+      remember(home, join(home, "bin", binaryName(platform)), serverAsset.sha256);
     } catch (error) {
       rmSync(join(releases, name), { recursive: true, force: true });
       throw error;
@@ -311,5 +313,5 @@ async function installLocked(options: InstallServerOptions, platform: ServerPlat
   for (const old of readdirSync(releases).filter((entry) => entry !== name && entry !== previous && !entry.startsWith("."))) {
     try { rmSync(join(releases, old), { recursive: true, force: true }); } catch {}
   }
-  return { installed: true, message: `installed Ovis ${version} (${releaseFile(platform)}, sha256 ${manifest.assets[platform].sha256}) in ${current}; ${native.join("; ")}`, binary };
+  return { installed: true, message: `installed Ovis ${version} (${releaseFile(platform)}, sha256 ${serverAsset.sha256}) in ${current}; ${native.join("; ")}`, binary };
 }

@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { companionManifestText, KEEPER, LAUNCHER } from "./release-assets.ts";
-import { DIST_ARCHIVE, generateKeyPair, KEY_FILE, publicKeyOf, RELEASE_PUBLIC_KEY, releaseFile, SERVER_PLATFORMS, type ServerPlatform, SIGNING_KEY_VARIABLE, signManifest, sourceTrees, verifyRelease, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, KEY_FILE, publicKeyOf, RELEASE_PUBLIC_KEY, releaseFile, RELEASE_SERVER_PLATFORMS, SERVER_PLATFORMS, type ServerPlatform, SIGNING_KEY_VARIABLE, signManifest, sourceTrees, verifyRelease, writeManifest } from "./server-manifest.ts";
 
 const root = resolve(import.meta.dir, "..");
 const USAGE = `usage: bun scripts/build-server.ts <${SERVER_PLATFORMS.join("|")}> <dir> | release <dir> | manifest <dir> | keeper-manifest <assets-dir> <ovis-server.json> <version> | launcher-manifest <assets-dir> <ovis-server.json> <version> | sign <dir> [--public-key <base64>] | verify <dir> [--public-key <base64>] [--expect-version <X.Y.Z>] | keygen <dir>`;
@@ -46,7 +46,7 @@ async function main(args: string[]): Promise<void> {
   } else if (verb === "release" && rest.length === 0) {
     const { binaryName, buildBinary } = await artifact();
     mkdirSync(out, { recursive: true });
-    for (const platform of SERVER_PLATFORMS) {
+    for (const platform of RELEASE_SERVER_PLATFORMS) {
       const staging = mkdtempSync(join(out, `.${platform}-`));
       try {
         await buildBinary(platform, join(staging, binaryName(platform)));

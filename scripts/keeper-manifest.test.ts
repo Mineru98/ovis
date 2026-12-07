@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { previousInstallers } from "./keeper-compat.test-helpers.ts";
-import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, ptyFile, releaseFile, SERVER_PLATFORMS, signManifest, SUMS, verifyRelease, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, ptyFile, releaseFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, signManifest, SUMS, verifyRelease, writeManifest } from "./server-manifest.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "ovis-keeper-manifest-"));
 afterAll(() => { for (const path of [dir, dir + "-pins"]) rmSync(path, { recursive: true, force: true }); });
@@ -21,9 +21,10 @@ it("signs every keeper and checks its size and digest, without accepting an unsi
   for (const previous of await previousInstallers(dir + "-pins")) {
     const old = join(previous.dir, "release"); mkdirSync(old);
     for (const file of [...SERVER_PLATFORMS.map(releaseFile), DIST_ARCHIVE, ...PTY_ASSETS.map(ptyFile)]) copyFileSync(join(dir,file),join(old,file));
+    writeFileSync(join(old, releaseFile("windows-x64")), "legacy Windows server\n");
     previous.manifests.writeManifest(old, { version: "1.2.3", sources });
     previous.manifests.signManifest(old, privateKeyPem);
-    expect(["ovis-server.json", "ovis-server.json.sig", SUMS].map(file => readFileSync(join(old,file))), previous.tag).toEqual(original);
+    expect(verifyRelease(old, publicKey), previous.tag).toEqual({ ok: true, problems: [] });
   }
   const name = (build: string) => `ovis-acp-keeper-${build}`;
   for (const build of PTY_ASSETS) writeFileSync(join(dir, name(build)), `keeper for ${build}`);

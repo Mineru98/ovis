@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DIST_ARCHIVE, generateKeyPair, MANIFEST, RELEASE_PUBLIC_KEY, releaseFile, PTY_ASSETS, ptyFile, SERVER_PLATFORMS, SIGNATURE, signManifest, sourceTrees, SUMS, verifyRelease, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, MANIFEST, RELEASE_PUBLIC_KEY, releaseFile, PTY_ASSETS, ptyFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, SIGNATURE, signManifest, sourceTrees, SUMS, verifyRelease, writeManifest } from "./server-manifest.ts";
 
 function signedRelease(): { dir: string; privateKeyPem: string; publicKey: string } {
   const dir = releaseDir();
@@ -95,6 +95,35 @@ describe("signing and verifying a release", () => {
     expect(verifyRelease(dir, publicKey)).toEqual({ ok: true, problems: [] });
   });
 
+  it("shows that the v0.5.14 reader rejects a signed Unix-only release", async () => {
+    const { dir, publicKey } = signedRelease();
+    const old = mkdtempSync(join(tmpdir(), "ovis-v0514-reader-"));
+    dirs.push(old);
+    const archive = Bun.spawnSync(["git", "archive", "v0.5.14", "--", "scripts/server-manifest.ts", "scripts/release-assets.ts"], { cwd: join(import.meta.dir, "..") });
+    expect(archive.exitCode).toBe(0);
+    await new Bun.Archive(archive.stdout).extract(old);
+    const reader: typeof import("./server-manifest.ts") = await import(join(old, "scripts/server-manifest.ts"));
+    const result = reader.checkManifest(readFileSync(join(dir, MANIFEST)), readFileSync(join(dir, SIGNATURE), "utf8"), publicKey);
+    expect(result).toEqual(expect.stringContaining("windows-x64"));
+    expect(verifyRelease(dir, publicKey)).toEqual({ ok: true, problems: [] });
+  });
+
+  it("accepts an older signed release that includes Windows", () => {
+    const { dir, privateKeyPem, publicKey } = signedRelease();
+    const file = releaseFile("windows-x64");
+    writeFileSync(join(dir, file), "legacy Windows binary\n");
+    resigned(dir, privateKeyPem, (text) => {
+      const parsed = JSON.parse(text);
+      parsed.assets["windows-x64"] = { file, sha256: sha256(join(dir, file)), size: statSync(join(dir, file)).size };
+      return `${JSON.stringify(parsed, null, 2)}\n`;
+    });
+    const sums = readFileSync(join(dir, SUMS), "utf8");
+    writeFileSync(join(dir, SUMS), sums.replace(/(?=^[0-9a-f]{64}  ovis-dist\.tar\.gz$)/m, `${sha256(join(dir, file))}  ${file}\n`));
+    expect(verifyRelease(dir, publicKey)).toEqual({ ok: true, problems: [] });
+    writeFileSync(join(dir, file), "changed\n");
+    rejects(dir, publicKey, "windows-x64");
+  });
+
   it("rejects the manifest after one byte of it changes", () => {
     const dir = releaseDir();
     const { privateKeyPem, publicKey } = generateKeyPair();
@@ -183,16 +212,16 @@ describe("bun scripts/build-server.ts", () => {
     expect(cli(["sign", dir, "--public-key", publicKey], { OVIS_SERVER_SIGNING_KEY: privateKeyPem }).out.trim()).toContain(publicKey);
     expect(cli(["verify", dir, "--public-key", publicKey]).code).toBe(0);
     expect(cli(["verify", dir], { OVIS_SERVER_PUBLIC_KEY: publicKey }).code).toBe(1);
-    const binary = join(dir, releaseFile("windows-x64"));
+    const binary = join(dir, releaseFile("darwin-x64"));
     writeFileSync(binary, Buffer.concat([readFileSync(binary), Buffer.from([0])]));
     const changed = cli(["verify", dir, "--public-key", publicKey]);
     expect(changed.code).toBe(1);
-    expect(changed.err).toContain("windows-x64");
+    expect(changed.err).toContain("darwin-x64");
   });
 });
 
 it("keeps each platform's file name as installers fetch it", () => {
-  expect(SERVER_PLATFORMS.map(releaseFile)).toEqual(["ovis-server-linux-x64", "ovis-server-linux-arm64", "ovis-server-darwin-arm64", "ovis-server-darwin-x64", "ovis-server-windows-x64.exe"]);
+  expect(SERVER_PLATFORMS.map(releaseFile)).toEqual(["ovis-server-linux-x64", "ovis-server-linux-arm64", "ovis-server-darwin-arm64", "ovis-server-darwin-x64"]);
 });
 
 it("pins in install.sh and install.ps1 the public key the release jobs check against", () => {
@@ -203,7 +232,7 @@ it("pins in install.sh and install.ps1 the public key the release jobs check aga
 });
 
 describe("verify accepts only the release as written, even when the key signed something else", () => {
-  it("names each platform whose binary changed, every one of the five", () => {
+  it("names each platform whose binary changed", () => {
     for (const platform of SERVER_PLATFORMS) {
       const { dir, publicKey } = signedRelease();
       const binary = join(dir, releaseFile(platform));

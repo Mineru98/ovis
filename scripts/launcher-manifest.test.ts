@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LAUNCHER_ASSETS, launcherFile } from "./release-assets.ts";
-import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, ptyFile, releaseFile, SERVER_PLATFORMS, signManifest, SUMS, verifyRelease, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, ptyFile, releaseFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, signManifest, SUMS, verifyRelease, writeManifest } from "./server-manifest.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "ovis-launcher-manifest-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

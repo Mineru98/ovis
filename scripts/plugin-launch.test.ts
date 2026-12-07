@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type CheckoutCommit, checkoutCommit, gitFailed, main, run } from "./plugin-launch.ts";
-import { generateKeyPair, MANIFEST, releaseFile, PTY_ASSETS, ptyFile, SERVER_PLATFORMS, signManifest, sourceTrees, writeManifest } from "./server-manifest.ts";
+import { generateKeyPair, MANIFEST, releaseFile, PTY_ASSETS, ptyFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, signManifest, sourceTrees, writeManifest } from "./server-manifest.ts";
 
 const version = (JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8")) as { version: string }).version;
 let scratch = "";
