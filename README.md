@@ -44,7 +44,7 @@ Windows is not supported by this fork.
 
 ## Your PCs, anywhere
 
-Sign in to your Ovis account with GitHub, Google or Apple (your first sign-in makes it), and the computers in it show up on your other devices: the desktop app on Mac, Windows or Linux, the iPhone and Android apps, and any browser at [app.ovis.sh](https://app.ovis.sh). The apps connect directly when they share a Wi-Fi or Tailscale with the computer; otherwise, and in a browser, they go through the Ovis relay, end-to-end encrypted, with nothing to set up on your network. [How accounts work →](docs/guide.md#through-an-account)
+Connect over the same Wi-Fi or Tailscale without an account. This fork provides no hosted relay or app by default. To use relay pairing, [host and configure both](docs/guide.md#running-your-own-relay).
 
 - **Add a computer.** On it, open **Settings → Devices and PCs → Add a connection → Ovis relay**, sign in and choose **Add this PC to my account** (it turns the relay on too). A new account's first computer, or one added right after a two-step sign-in, can go in with that one press. Otherwise, finish from a phone signed in to the same account: on the computer, open **Add a connection → Ovis relay**, choose **Phone QR code** and scan it.
 - **Add a phone or another device.** Sign in to the same account on it and open the computer. If the computer asks, approve the device on that computer or on a device that already uses it.
@@ -71,7 +71,7 @@ Sign in to your Ovis account with GitHub, Google or Apple (your first sign-in ma
 </p>
 </details>
 
-**Limits:** your computer has to be on and reachable (the Ovis relay, Tailscale, a VPN or an SSH tunnel). Chat is complete for Claude Code and thinner for other agents; the real terminal always works. On Windows, the one-line install starts on herdr until you switch to the Herdr app's terminals in **Settings → About → Terminals**.
+**Limits:** your computer has to be on and reachable (the Ovis relay, Tailscale, a VPN or an SSH tunnel). Chat is complete for Claude Code and thinner for other agents; the real terminal always works. Windows installation is not supported by this fork.
 
 **Privacy:** sessions stay on your computer, and no account is needed. The relay is end-to-end encrypted ([trust model](docs/relay.md#trust-model)).
 

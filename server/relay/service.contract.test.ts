@@ -41,6 +41,23 @@ import { ask, ended, linkRecord, pairingPc, sendLink, setUpFor, signedInWith, vo
 const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
+it("requires an explicit app for relay pairing", async () => {
+  const previous = process.env["OVIS_RELAY_APP_URL"];
+  delete process.env["OVIS_RELAY_APP_URL"];
+  cleanup.push(() => { if (previous === undefined) delete process.env["OVIS_RELAY_APP_URL"]; else process.env["OVIS_RELAY_APP_URL"] = previous; });
+  const f = await fixture(false, { app: undefined });
+  expect(f.service.status().app).toBe("");
+  await f.start();
+  for (const path of ["/offer", "/link"]) {
+    const response = await f.request(path, "POST");
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "relay_app_missing" } });
+  }
+  const code = await f.request("/code", "POST");
+  expect(code.status).toBe(409);
+  expect(await code.json()).toMatchObject({ error: { code: "relay_app_missing" } });
+});
+
 async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions> = {}, appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}) {
   let attempts = 0;
   const hostOptions = { port: 0, pairGuestGapMs: 0, limiters: {
@@ -58,7 +75,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
   const heard: string[] = [];
   const warmOpened: ReturnType<typeof deferred<WebSocket>>[] = [deferred<WebSocket>(), deferred<WebSocket>()];
   const relayOptions = {
-    stateDir, relay: `wss://127.0.0.1:${localRelay.port}`,
+    stateDir, relay: `wss://127.0.0.1:${localRelay.port}`, app: "https://app.example.test",
     connect: (url: string) => {
       const target = new URL(url);
       const socket = new WebSocket(`ws://127.0.0.1:${localRelay.port}${target.pathname}${target.search}`);
@@ -1042,7 +1059,7 @@ async function regionalFixture({ rtt = { global: 130, regional: 13 } as { global
   const probed: string[] = [];
   const signals: AbortSignal[] = [];
   const service = new RelayService({
-    stateDir: dir, ...(named ? { relay: named } : { relay: "wss://global.test", regionalRelays: ["wss://regional.test"] }),
+    stateDir: dir, app: "https://app.example.test", ...(named ? { relay: named } : { relay: "wss://global.test", regionalRelays: ["wss://regional.test"] }),
     probe: async (relay, signal) => {
       probed.push(relay);
       signals.push(signal);

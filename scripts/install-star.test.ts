@@ -250,19 +250,6 @@ exec '${real}' "$@"
 const pcs: string[] = [];
 afterAll(() => { for (const scratch of pcs) rmSync(scratch, { recursive: true, force: true }); });
 
-it("extracts only the URL from a PID-bearing Windows status line", () => {
-  // Exercise the installer's actual pattern, whose regex syntax is shared by .NET and JavaScript.
-  const installer = readFileSync(join(ROOT, "install.ps1"), "utf8");
-  const assignment = installer.split("\n").find((line) => line.trimStart().startsWith("$origin = "));
-  const pattern = /, '([^']+)'\)\.Groups\[1\]\.Value$/.exec(assignment ?? "")?.[1];
-  if (pattern === undefined) throw new Error("Windows installer origin pattern not found");
-
-  const origin = new RegExp(pattern).exec("running http://127.0.0.1:7317 (pid 1234)")?.[1];
-
-  expect(origin).toBe("http://127.0.0.1:7317");
-});
-
-// install.sh is the Linux and macOS installer: Windows has install.ps1 and scripts/windows-install.test.ps1
 describe.skipIf(platform() === "win32")("install.sh over an install under an old plugin id", () => {
   for (const id of ["devswha.ovis", "devswha.herdr-web-ui"]) it.concurrent(`stops ${id}, brings its token to the new id and removes it`, async () => {
     const pc = new Pc().legacy(id);

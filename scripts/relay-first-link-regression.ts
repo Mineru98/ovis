@@ -43,6 +43,7 @@ const OWN_READS: ReadonlySet<string> = new Set(["GET /v1/pcs"]);
 
 const APP = "https://app.ovis.sh";
 const ACCOUNT_SERVICE = "https://account.ovis.sh";
+process.env["OVIS_ACCOUNT_SERVICE_URL"] = ACCOUNT_SERVICE;
 const ACCOUNT = "acct_first_link";
 const WIDTHS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }] as const;
 const evidence = process.env["UI_EVIDENCE_DIR"] || null;
@@ -238,7 +239,7 @@ try {
   const dir = mkdtempSync(join(tmpdir(), "ovis-relay-first-link-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const synced = deferred<void>();
-  const relayService = new RelayService({ stateDir: dir, relay: `wss://127.0.0.1:${relay.port}`, connect: (url) => {
+  const relayService = new RelayService({ stateDir: dir, relay: `wss://127.0.0.1:${relay.port}`, app: APP, connect: (url) => {
     const target = new URL(url);
     const socket = new WebSocket(`ws://127.0.0.1:${relay.port}${target.pathname}${target.search}`);
     socket.addEventListener("message", (event) => { if (typeof event.data === "string" && JSON.parse(event.data).type === "sync") synced.resolve(); });

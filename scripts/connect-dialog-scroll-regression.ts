@@ -37,6 +37,8 @@ export async function checkConnectDialogScroll(browser: Browser): Promise<void> 
   writeFileSync(join(sshDir, "config"), [...Array.from({ length: 14 }, (_, index) => `Host box${index}\n  HostName box${index}.example.com\n  User me\n`),
     `Host ${LONG_ALIAS}\n  HostName 100.64.0.10\n  User ${LONG_USER}\n`].join(""));
   const status = tailscaleStatus();
+  const accountService = process.env["OVIS_ACCOUNT_SERVICE_URL"];
+  process.env["OVIS_ACCOUNT_SERVICE_URL"] = "https://account.example.test";
   const server = createServer({
     port: 0, hostname: "127.0.0.1", stateDir, token: "", tailscaleOwner: null, sidecar: false, usage: new UsageService(undefined, []), registerBridge: false,
     tailnetPcs: { readStatus: async () => status }, sshCandidates: { sshDir, home: stateDir, readStatus: async () => status },
@@ -45,8 +47,12 @@ export async function checkConnectDialogScroll(browser: Browser): Promise<void> 
   try {
     await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
     await context.route("**/api/access", (route) => route.fulfill({ json: SERVED }));
-    // the relay tab's sign-in asks the account service which providers it offers: a fixture, not account.ovis.sh
-    await context.route("https://account.ovis.sh/v1/providers", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { providers: ["github", "google", "apple"], device: ["github"] } }));
+    await context.route("**/api/relay", async (route) => {
+      const response = await route.fetch();
+      const status = await response.json();
+      await route.fulfill({ response, json: { ...status, named: true, relay: "wss://relay.example.test", app: "https://app.example.test" } });
+    });
+    await context.route("https://account.example.test/v1/providers", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { providers: ["github", "google", "apple"], device: ["github"] } }));
     await context.route("**/api/portal", (route) => route.request().method() === "GET" ? route.fulfill({ json: PORTAL }) : route.fulfill({ status: 403, json: { error: { code: "fixture" } } }));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
@@ -107,6 +113,7 @@ export async function checkConnectDialogScroll(browser: Browser): Promise<void> 
   } finally {
     await context.close();
     server.stop();
+    if (accountService === undefined) delete process.env["OVIS_ACCOUNT_SERVICE_URL"]; else process.env["OVIS_ACCOUNT_SERVICE_URL"] = accountService;
     rmSync(stateDir, { recursive: true, force: true });
   }
 }

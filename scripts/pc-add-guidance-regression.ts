@@ -4,9 +4,12 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { createServer } from "../server/index.ts";
 import { PcAccountState } from "../server/account/pc-binding.ts";
 import { RelayService } from "../server/relay/service.ts";
+import { loadRelayIdentity } from "../server/relay/identity.ts";
+import { importPublicKey } from "../shared/relay-e2ee.ts";
 import { startBunRelay } from "../relay/bun.ts";
 import { FakeAccountService } from "../shared/account-service-fake.ts";
 import { chromePath } from "./chrome-path.ts";
@@ -21,10 +24,14 @@ process.env["OVIS_ACCOUNT_SERVICE_URL"] = serviceUrl;
 const account = new FakeAccountService();
 account.opensAll = true;
 PcAccountState.open(dir).migrate("acct_guidance", true);
+const identity = loadRelayIdentity(dir);
+const listing = await account.fetch(new Request(`${serviceUrl}/v1/pcs/${identity.server_id}`, { method: "PUT", headers: { authorization: `Bearer ${account.issueToken("acct_guidance")}` },
+  body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.example.test" }) }));
+assert.ok(listing.ok, `account fixture rejected PC listing: ${listing.status}`);
 const relay = startBunRelay({ port: 0, limiters: {
   perAddress: { async limit() { return { success: true }; } }, global: { async limit() { return { success: true }; } },
 } });
-const service = new RelayService({ stateDir: dir, relay: `wss://127.0.0.1:${relay.port}`, connect: url => {
+const service = new RelayService({ stateDir: dir, relay: `wss://127.0.0.1:${relay.port}`, app: "https://app.example.test", connect: url => {
   const target = new URL(url);
   return new WebSocket(`ws://127.0.0.1:${relay.port}${target.pathname}${target.search}`);
 } });

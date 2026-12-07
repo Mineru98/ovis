@@ -40,6 +40,11 @@ export class NoAccountNamedError extends Error {
   }
 }
 
+export class RelayAppMissingError extends Error {
+  readonly code = "relay_app_missing";
+  constructor() { super("No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."); }
+}
+
 export class ResetRegistryUnavailableError extends Error {
   readonly code = "gate_unavailable";
   constructor() { super("Cannot reset the relay identity while this PC's paired device registry is unreadable."); }
@@ -194,7 +199,8 @@ export class RelayService {
     this.pinned = !staging && origin !== undefined && REGIONAL_RELAYS.includes(origin) ? origin : null;
     this.relay = origin === undefined || this.pinned ? GLOBAL_RELAY : origin;
     this.ovisRelays = options.ovisRelays ?? (staging ? [origin] : [GLOBAL_RELAY, ...REGIONAL_RELAYS]);
-    this.app = relayEndpoint(options.app ?? process.env["OVIS_RELAY_APP_URL"] ?? "https://app.ovis.sh", "https:");
+    const app = options.app ?? process.env["OVIS_RELAY_APP_URL"];
+    this.app = app === undefined ? "" : relayEndpoint(app, "https:");
     this.regionalRelays = this.pinned ? [this.pinned]
       : (options.regionalRelays ?? (origin === undefined ? REGIONAL_RELAYS : []))
         .map((relay) => relayEndpoint(relay, "wss:")).filter((relay) => relay !== this.relay);
@@ -641,7 +647,9 @@ export class RelayService {
     if (account !== undefined && this.services.devices.account() !== null) throw new PcInAccountError();
     if (account !== undefined && this.services.accountMailbox.serviceOff()) throw new AccountServiceOffError();
     // with no relay named no code is made: this.relay is then only a placeholder, never somewhere to connect
-    const relay = !this.named ? null : this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
+    if (!this.named) return null;
+    if (!this.app) throw new RelayAppMissingError();
+    const relay = this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
     if (relay === null) return null;
     // the typed code's host carries a pass as the links do: only one its own service's passes go to this relay
     this.pairCodes ??= new RelayPairCodes({ relay, devices: this.services.devices, offer: (code) => this.offerFor(code), identity: () => this.identity!, connect: this.options.connect,
@@ -674,6 +682,7 @@ export class RelayService {
   offer(by: string | null = null, options: { noAccountOnly?: boolean; account?: string; pairing?: string } = {}): { url: string; expires_at: string; pairing: { id: string }; account?: string | null } & Partial<AccountPairing> {
     if (!this.enabled || !this.identity || !this.services || this.blocked) throw new Error("Start the relay before pairing.");
     if (!this.named) throw new Error("No relay is set up on this PC: name one with OVIS_RELAY_URL.");
+    if (!this.app) throw new RelayAppMissingError();
     if (options.account === undefined && this.services.options.profile === "machine") throw new MachineCodeForAccountError();
     const devices = this.services.devices;
     // read once: the account that allows the relay tab's code, binds it (pairingForNoAccount) and is named in the answer
@@ -703,6 +712,7 @@ export class RelayService {
   pairingLink(options: { localOnly?: boolean } = {}): { url: string; window_id: string } {
     if (!this.enabled || !this.identity || !this.services || this.blocked) throw new Error("Start the relay before pairing.");
     if (!this.named) throw new Error("No relay is set up on this PC: name one with OVIS_RELAY_URL.");
+    if (!this.app) throw new RelayAppMissingError();
     const window_id = this.approvals.openWindow(Date.now(), options);
     return { window_id, url: encodeOffer({ v: 1, server_id: this.identity.server_id, server_public_key: this.identity.public_key, relay: this.advertised, ...offerName() }, this.app) };
   }
