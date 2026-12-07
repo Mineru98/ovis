@@ -1067,6 +1067,19 @@ describe("providers", () => {
     expect(requests).toEqual([]);
   });
 
+  it("does not start the CLI if API-key mode is selected during credential lookup", async () => {
+    const dir = join(home, ".gemini", "antigravity-cli");
+    write(join(dir, "antigravity-oauth-token"), { token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() } });
+    let lookups = 0;
+    let calls = 0;
+    const ctx: UsageContext = { ...context("win32"), async keychain() {
+      if (++lookups === 2) write(join(dir, "settings.json"), { modelProvider: "gemini" });
+      return { status: "missing" };
+    }, async run() { calls++; return null; } };
+    expect((await new UsageService(ctx, only("antigravity")).report()).providers).toEqual([]);
+    expect(calls).toBe(0);
+  });
+
   it("does not attribute CLI usage to expired credentials in a custom directory", async () => {
     const dir = join(home, "custom-agy");
     write(join(dir, "antigravity-oauth-token"), { token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() } });

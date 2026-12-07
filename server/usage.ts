@@ -809,6 +809,8 @@ async function antigravityRefusedWindows(ctx: UsageContext, signIn: SignIn): Pro
     if (await antigravityUsesApiKey(ctx)) return "api-key";
     if (signal.aborted) return "unknown";
     const { file, keychain } = await antigravityCredentials(ctx, true);
+    if (await antigravityUsesApiKey(ctx)) return "api-key";
+    if (signal.aborted) return "unknown";
     const matches = (current: SignIn) => current.token === signIn.token || (
       allowRenewal && signIn.refreshToken != null && current.refreshToken === signIn.refreshToken &&
       current.account?.id === signIn.account?.id && current.expiresAt !== null &&
