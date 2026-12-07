@@ -1067,6 +1067,33 @@ describe("providers", () => {
     expect(requests).toEqual([]);
   });
 
+  it("does not attribute CLI usage to expired credentials in a custom directory", async () => {
+    const dir = join(home, "custom-agy");
+    write(join(dir, "antigravity-oauth-token"), { token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() } });
+    let calls = 0;
+    const ctx: UsageContext = { ...context("win32"), env: { ANTIGRAVITY_APP_DATA_DIR: dir }, async run() { calls++; return null; } };
+    const [usage] = (await new UsageService(ctx, only("antigravity")).report()).providers;
+    expect(usage).toMatchObject({ problem: "expired", windows: [] });
+    expect(calls).toBe(0);
+  });
+
+  it("caches expired-token CLI results even when a reset timestamp is in the past", async () => {
+    write(join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token"), {
+      token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() },
+    });
+    let calls = 0;
+    const ctx: UsageContext = { ...context("win32"), async run() {
+      calls++;
+      return JSON.stringify({ status: "SUCCESS", command: { data: { groups: [{ buckets: [
+        { id: "gemini-weekly", remaining_fraction: 1, reset_time: "1970-01-01T00:00:00Z" },
+      ] }] } } });
+    } };
+    const service = new UsageService(ctx, only("antigravity"));
+    expect((await service.report()).providers[0]).toMatchObject({ problem: null });
+    expect((await service.report()).providers[0]).toMatchObject({ problem: null });
+    expect(calls).toBe(1);
+  });
+
   it("stops waiting for an unresponsive Antigravity CLI within the route budget", async () => {
     write(join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token"), {
       token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() },

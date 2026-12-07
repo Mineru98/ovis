@@ -798,6 +798,10 @@ async function antigravityCredentials(ctx: UsageContext, checkLocked: boolean) {
 
 async function antigravityRefusedWindows(ctx: UsageContext, signIn: SignIn): Promise<UsageWindow[] | "api-key"> {
   // Two HTTP attempts can already have taken 30 s. Keep the remaining lookup and CLI work within the route's budget.
+  // agy may ignore ANTIGRAVITY_APP_DATA_DIR. Do not attribute its default-store answer
+  // to credentials found in a different directory.
+  const configuredDir = ctx.env["ANTIGRAVITY_APP_DATA_DIR"];
+  if (configuredDir && resolve(configuredDir) !== resolve(ctx.home, ".gemini", "antigravity-cli")) return [];
   const budget = 22_000;
   const start = performance.now();
   const signal = AbortSignal.timeout(budget);
@@ -1561,7 +1565,10 @@ export class UsageService {
       if (fallback) return fromLocal(fallback);
       const reading = await provider.readExpired?.(this.ctx, signIn);
       if (reading === "api-key") return settle(null, FRESH_MS);
-      return reading ? fromLocal(reading, null) : keep("expired", signIn.plan ?? null, RETRY_MS);
+      return reading ? settle({
+        id: provider.id, ...identity(reading.account), plan: reading.plan ?? signIn.plan ?? null,
+        windows: reading.windows, ...extras(reading), problem: null, checked_at: new Date(now).toISOString(),
+      }, FRESH_MS) : keep("expired", signIn.plan ?? null, RETRY_MS);
     }
     const backoff = found.account ? `${provider.id}:${found.account.id}` : `${provider.id}#${createHash("sha256").update(signIn.token).digest("hex")}`;
     const until = this.backoffs.get(backoff);
