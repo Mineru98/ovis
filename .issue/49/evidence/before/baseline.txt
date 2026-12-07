@@ -1,0 +1,7 @@
+Baseline, before remote installation
+
+The original Ubuntu acceptance criterion has no clean saved target: Ubuntu-Home, Ubuntu-i9, and DGX-Spark were reachable and each had an executable helper bundle.
+
+The user authorized macbookpro as a Darwin arm64 alternative. A noninteractive SSH check from MacMini returned uname -s = Darwin, uname -m = arm64, and found no executable ovis-server or bin/bun in ~/.local/share/herdr-web-ui/remote-v*. A subsequent find found no remote-v* or ovis-server under ~/.local/share and ~/.config/ovis to depth 3. Existing bridge registration files and running herdr processes were observed and left untouched. GET /api/machines on the live MacMini Ovis reported macbookpro as already connected with runtime herdr. This is a macOS result, not evidence of a fresh Ubuntu install.
+
+The user explicitly allowed the helper to connect to the running herdr, prohibited sending input to or closing other panes, and prohibited deleting existing bridge registrations or helpers.
