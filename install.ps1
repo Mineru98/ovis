@@ -1201,11 +1201,11 @@ if (-not $fromSource) {
     $releases = Get-ReleasesBase
     $wanted = $Ref
     if (-not $wanted -and $releases -like 'file://*') {
-        $wanted = Get-ChildItem -LiteralPath ([Uri]$releases).LocalPath -Directory | Where-Object { $_.Name -match '^v\d+\.\d+\.\d+$' } |
+        $wanted = Get-ChildItem -LiteralPath ([Uri]$releases).LocalPath -Directory | Where-Object { $_.Name -cmatch '^v\d+\.\d+\.\d+$' } |
             Sort-Object { [version]$_.Name.Substring(1) } | Select-Object -Last 1 -ExpandProperty Name
     } elseif (-not $wanted) { $wanted = Get-LatestRef }
     if (-not $wanted) { throw "No release of Ovis was found at $releases; nothing was changed." }
-    if ($wanted -match '^v(\d+\.\d+\.\d+)$') {
+    if ($wanted -cmatch '^v(\d+\.\d+\.\d+)$') {
         $version = $Matches[1]
         $probe = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
         try {
