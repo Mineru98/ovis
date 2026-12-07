@@ -1,0 +1,2 @@
+Isolated: 20/20 passed
+Parallel: 24/24 passed with 8 workers

@@ -1,0 +1,1 @@
+bwrap: Can't create file at /usr/local/bin/bun: Read-only file system

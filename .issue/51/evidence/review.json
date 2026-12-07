@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "issue": 51,
+  "mode": "delegate",
+  "status": "skipped",
+  "skipReason": "ocr default path excludes the only changed test file",
+  "base": "main",
+  "mergeBase": "b457aac3a9dcce9634ec6a9e54969cdf61b555ed",
+  "reviewedSha": "e3dc9cb0515b72bd2e1380b7efd08116975d8f0b",
+  "findings": []
+}

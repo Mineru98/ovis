@@ -1,0 +1,37 @@
+$ python3 -I /tmp/ovis-51-reproduce.py
+mode=repeat
+bun test v1.4.3 (c6da4a4d3)
+
+scripts/install-ovis-command.test.ts:
+1066 |     });
+1067 | 
+1068 |     it.concurrent("Ctrl-C ends the add, not the install", async () => {
+1069 |       const pc = new Pc().flag("running").flag("add-waits");
+1070 |       const { out, exitCode } = await pc.atTerminal("--add", {}, { after: "waiting for an approval", text: CTRL_C });
+1071 |       expect(exitCode, out).toBe(0);
+                                   ^
+error: Ovis: source installation uses private Mineru98/ovis and requires Git credentials with access
+Ovis: already installed as a herdr plugin; Settings → Updates keeps it current
+Ovis: the Rust PTY host does not run on this PC (/tmp/ovis-install-command-rfmudm/pc-h1uzhE/plugin/bin/ovis-pty-sidecar: missing, or in a folder that cannot run programs), so herdr's terminals are mirrored: run this again later, or build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml in /tmp/ovis-install-command-rfmudm/pc-h1uzhE/plugin
+
+the phone step
+
+Ovis: on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC (]8;;https://github.com/Mineru98/ovis-releases\https://github.com/Mineru98/ovis-releases]8;;\)
+the add step
+waiting for an approval
+^CREPRO: add returned, delay starts
+^Cexit=130
+
+
+Expected: 0
+Received: 130
+
+      at <anonymous> (/tmp/ovis-51-repro-5l616fhb/scripts/install-ovis-command.test.ts:1071:29)
+(fail) install.sh --add > at a terminal > Ctrl-C ends the add, not the install [734.78ms]
+
+ 0 pass
+ 68 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [932.00ms]
+reproducer exit=1
