@@ -3,7 +3,8 @@
     "en": {
       "improved": [
         "Move existing installations to the mineru98.ovis plugin on supported platforms.",
-        "Remove anonymous usage telemetry. Without a configured relay, the saved relay switch no longer starts its direct listener at boot."
+        "Remove anonymous usage telemetry.",
+        "Without a configured relay, its direct listener no longer starts at boot."
       ],
       "fixed": [
         "Report release lookup errors and correct Antigravity credential metadata."
@@ -12,7 +13,8 @@
     "ko": {
       "improved": [
         "지원되는 플랫폼에서 기존 설치를 mineru98.ovis 플러그인으로 이전합니다.",
-        "익명 사용량 수집을 제거합니다. 릴레이가 설정되지 않으면 저장된 릴레이 스위치가 부팅 시 직접 연결 리스너를 시작하지 않습니다."
+        "익명 사용량 수집을 제거합니다.",
+        "릴레이가 설정되지 않으면 부팅 시 릴레이의 직접 연결 리스너가 자동 시작되지 않습니다."
       ],
       "fixed": [
         "릴리즈 조회 오류를 표시하고 Antigravity 인증 정보 메타데이터를 수정합니다."
@@ -21,7 +23,8 @@
     "ja": {
       "improved": [
         "対応プラットフォームの既存のインストールを mineru98.ovis プラグインに移行します。",
-        "匿名の使用状況収集を削除します。リレーが未設定の場合、保存されたリレースイッチは起動時に直接接続リスナーを開始しません。"
+        "匿名の使用状況収集を削除します。",
+        "リレーが未設定の場合、その直接接続リスナーは起動時に自動で開始されません。"
       ],
       "fixed": [
         "リリースの取得エラーを表示し、Antigravity の認証情報メタデータを修正します。"
@@ -30,7 +33,8 @@
     "zh": {
       "improved": [
         "在受支持的平台上将现有安装迁移到 mineru98.ovis 插件。",
-        "移除匿名用量收集。未配置中继时，已保存的中继开关不会在启动时开启直接连接监听器。"
+        "移除匿名用量收集。",
+        "未配置中继时，启动时不会自动开启其中继直接连接监听器。"
       ],
       "fixed": [
         "显示版本查询错误，并修正 Antigravity 凭据元数据。"
