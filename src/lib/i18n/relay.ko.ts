@@ -109,8 +109,6 @@ export const RELAY_KO: Record<string, string> = {
   "Sign in on this device, then scan the QR code again.": "이 기기에서 로그인한 뒤 QR 코드를 다시 스캔하세요.",
   "Your PCs, anywhere.": "PC를 어디서나.",
   "Sign in to your Ovis account": "Ovis 계정에 로그인",
-  "By continuing, you agree to the {privacy}.": "계속하면 {privacy}에 동의하게 됩니다",
-  "Privacy Policy": "개인정보 처리방침",
   "The QR code ran out while you signed in": "로그인하는 동안 QR 코드가 만료되었습니다",
   "Nothing was paired: check this device's connection, then try again.": "페어링되지 않았으니 이 기기의 연결을 확인한 뒤 다시 시도하세요.",
   "Your account does not list {name}": "계정 목록에 {name} PC가 없습니다",

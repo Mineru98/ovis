@@ -685,6 +685,8 @@ export interface RelayStatus {
   readonly error: string | null;
   /** why, as a fixed code, whenever `error` says something (null otherwise); absent from an older server */
   readonly error_code?: RelayErrorCode | null;
+  /** Whether this PC names a relay (`OVIS_RELAY_URL`): false where none is, so the page offers no relay there. Absent from an older server. */
+  readonly named?: boolean;
   /**
    * Whether an account was named for this PC (`POST /api/account/relay-account`: its signed-in owner added it on
    * its own page, or ran `ovis add`). The relay tab's QR code is made only once one is (`POST /api/relay/offer`

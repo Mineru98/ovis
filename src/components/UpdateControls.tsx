@@ -22,7 +22,7 @@ import { ExternalLink } from "../lib/externalLink.ts";
 const BLOCKED_REASONS: ReadonlyArray<{ is: (reason: string) => boolean; words: (t: Translate) => string }> = [
   { is: (reason) => reason === "Start with bun run start or the herdr plugin to enable updates.", words: (t) => t("Start with bun run start or the herdr plugin to enable updates.") },
   { is: (reason) => reason === "Switch the source checkout to main to update.", words: (t) => t("Switch the source checkout to main to update.") },
-  { is: (reason) => reason.startsWith("Ovis runs here as an installed release"), words: (t) => t("Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://ovis.sh/install.sh | sh, or irm https://ovis.sh/install.ps1 | iex on Windows), then restart Ovis.") },
+  { is: (reason) => reason.startsWith("Ovis runs here as an installed release"), words: (t) => t("Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh, or irm https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.ps1 | iex on Windows), then restart Ovis.") },
   { is: (reason) => reason.startsWith("Ovis runs here as the herdr plugin's compiled server"), words: (t) => t("Ovis runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.ovis), then restart Ovis.") },
   { is: (reason) => reason === CHECKOUT_CHANGED_REASON, words: (t) => t("The source checkout changed. Restart the app before updating.") },
   { is: (reason) => reason === "The source checkout has local changes. Commit or move them before updating.", words: (t) => t("The source checkout has local changes. Commit or move them before updating.") },
@@ -37,8 +37,8 @@ export function blockedReasonWords(reason: string, t: Translate): string {
 
 declare const __APP_VERSION__: string;
 
-const CHANGELOG = "https://github.com/devswha/ovis/blob/main/CHANGELOG.md";
-const RESTART_HELP = "https://github.com/devswha/ovis/blob/main/docs/guide.md#updates";
+const CHANGELOG = "https://github.com/Mineru98/ovis/blob/main/CHANGELOG.md";
+const RESTART_HELP = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#updates";
 
 function ReleaseNotes({ notes, label }: { notes: Pick<UpdateNotes, "releases" | "omitted">; label: string }) {
   const t = useT();

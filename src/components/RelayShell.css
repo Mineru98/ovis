@@ -477,19 +477,6 @@
   }
 }
 
-.relay-shell-agreement {
-  margin: var(--space-5) 0 0;
-  font-size: var(--fs-sm);
-  line-height: var(--lh-base);
-  color: var(--text-dim);
-  text-align: center;
-  text-wrap: balance;
-}
-
-.relay-shell-agreement a {
-  color: var(--accent);
-}
-
 /* the way out: one small grey link at the foot of the page */
 .relay-shell-plain .relay-shell-actions.relay-shell-quiet {
   align-items: center;

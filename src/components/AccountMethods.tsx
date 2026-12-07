@@ -9,7 +9,7 @@ import { ExternalLink } from "../lib/externalLink.ts";
 import { useLocale, useT, type Translate } from "../lib/i18n.ts";
 import { PROVIDER_NAMES, ProviderMark } from "./AccountPcs.tsx";
 
-const IN_USE_HELP = "https://github.com/devswha/ovis/blob/main/docs/guide.md#a-sign-in-method-that-belongs-to-another-account";
+const IN_USE_HELP = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#a-sign-in-method-that-belongs-to-another-account";
 const RECENT_CHANGES = 3;
 
 function changeText(t: Translate, kind: AccountIdentityChange["kind"], provider: string, how: AccountIdentityChange["how"]): string {
@@ -99,7 +99,7 @@ export function AccountMethods({ methods, current, offered, history, hint, onAdd
           <p className="settings-description">{t("{provider} was added to this account because it has the same email", { provider: PROVIDER_NAMES[provider] })}</p>
           {onNotMe !== undefined
             ? <button type="button" className="btn" data-action="not-me" onClick={() => onNotMe(provider)}>{t("Not me")}</button>
-            : <p className="settings-description">{t("Use Not me in the Ovis app or at app.ovis.sh.")}</p>}
+            : <p className="settings-description">{t("Use Not me in the Ovis app.")}</p>}
         </div>
       ))}
       {children}
@@ -152,7 +152,7 @@ export function methodRefusalText(t: Translate, { action, provider, code, until 
     case "last_identity": return t("Add another way to sign in before removing this one.");
     case "denied": return t("{provider} refused the sign-in.", { provider: name });
     // a sign-in made with a code takes back only its own way in
-    case "web_sign_in_required": return t("Use Not me in the Ovis app or at app.ovis.sh.");
+    case "web_sign_in_required": return t("Use Not me in the Ovis app.");
     default: return action === "add" ? t("The sign-in did not finish. Try again.") : t("The sign-in method could not be removed. Try again.");
   }
 }

@@ -109,8 +109,6 @@ export const RELAY_ZH: Record<string, string> = {
   "Sign in on this device, then scan the QR code again.": "请在此设备上登录，然后再次扫描二维码。",
   "Your PCs, anywhere.": "随时随地使用你的 PC。",
   "Sign in to your Ovis account": "登录你的 Ovis 账号",
-  "By continuing, you agree to the {privacy}.": "继续即表示你同意{privacy}。",
-  "Privacy Policy": "隐私政策",
   "The QR code ran out while you signed in": "登录期间二维码已过期",
   "Nothing was paired: check this device's connection, then try again.": "未进行配对，请检查此设备的网络连接，然后重试。",
   "Your account does not list {name}": "你的账号未列出 {name}",

@@ -31,7 +31,7 @@ describe("button counts and the words that disclose them", () => {
       const end = start < 0 ? -1 : text.indexOf(to, start);
       return end < 0 ? "" : text.slice(start, end + to.length);
     };
-    const settingsRow = /:\s*<SettingsRow label=\{t\("Send anonymous usage counts"\)\}[^\n]*description=\{t\("([^"]*)"\)/.exec(controls)?.[1] ?? "";
+    const settingsRow = /<SettingsRow label=\{t\("Send anonymous usage counts"\)\}[^\n]*description=\{t\("([^"]*)"\)/.exec(controls)?.[1] ?? "";
     const translation = (language: string) => read(`src/lib/i18n/settings.${language}.ts`).split("\n").find((line) => line.startsWith(`  ${JSON.stringify(settingsRow)}: "`))?.slice(settingsRow.length + 6) ?? "";
     const said = {
       notice: /:\s*t\("Button use and other anonymous usage counts are sent to improve Ovis\."\)/.test(controls),

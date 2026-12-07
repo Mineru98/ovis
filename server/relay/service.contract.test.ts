@@ -1574,7 +1574,7 @@ it("opens no connection to any relay when none is named, and says so", async () 
   const response = await fetch(`${base}/api/relay/start`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
   const status = await response.json() as RelayStatus;
   expect(response.status).toBe(500);
-  expect(status).toMatchObject({ phase: "off", blocked: null, error_code: "start_failed" });
+  expect(status).toMatchObject({ phase: "off", blocked: null, error_code: "start_failed", named: false });
   expect(status.error).toContain("OVIS_RELAY_URL");
   expect(await service.pairCode()).toBeNull();
   expect(attempts).toEqual([]);

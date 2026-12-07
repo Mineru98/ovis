@@ -109,8 +109,6 @@ export const RELAY_JA: Record<string, string> = {
   "Sign in on this device, then scan the QR code again.": "このデバイスでサインインしてから、QR コードをもう一度スキャンしてください。",
   "Your PCs, anywhere.": "PC をどこからでも。",
   "Sign in to your Ovis account": "Ovis アカウントにサインイン",
-  "By continuing, you agree to the {privacy}.": "続行すると、{privacy}に同意したことになります。",
-  "Privacy Policy": "プライバシーポリシー",
   "The QR code ran out while you signed in": "サインイン中に QR コードの有効期限が切れました",
   "Nothing was paired: check this device's connection, then try again.": "ペアリングされていないため、このデバイスの接続を確認してから、もう一度お試しください。",
   "Your account does not list {name}": "アカウントに {name} が登録されていません",
