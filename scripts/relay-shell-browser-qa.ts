@@ -1603,10 +1603,9 @@ async function legacyRelayShellQa(tree: RelayServerTree): Promise<void> {
           await state(page, "pc-outdated").waitFor();
           await page.locator(".relay-shell-command").first().waitFor();
           assert.equal(await page.getByRole("button", { name: "Update now" }).count(), 0, "no Update button for an unmanaged install");
-          assert.match(await page.locator(".relay-shell-command").first().innerText(), /curl -fsSL https:\/\/ovis\.sh\/install\.sh \| sh/);
-          assert.match(await page.locator(".relay-shell-command").nth(1).innerText(), /herdr plugin install Mineru98\/ovis/);
+          assert.match(await page.locator(".relay-shell-command").first().innerText(), /herdr plugin install Mineru98\/ovis/);
           await shot19(page, "instructions");
-          note(`pc-outdated (unmanaged): WELCOME ${below}, GET /api/updates managed=false -> installer one-liner and plugin steps, no Update button`);
+          note(`pc-outdated (unmanaged): WELCOME ${below}, GET /api/updates managed=false -> the plugin steps, no Update button`);
           const enrolled = pc.devices.list(null).map((device) => device.id);
           assert.equal(enrolled.length, 1, "the pairing enrolled one device");
           await bounded(bridge.next(), "the pairing socket");

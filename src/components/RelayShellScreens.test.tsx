@@ -5,7 +5,6 @@ import { openPage, reactProps, type Page } from "../lib/page.fixture.ts";
 
 import { SettingsProvider } from "../lib/settings.ts";
 import {
-  INSTALLER_COMMAND,
   PLUGIN_COMMANDS,
   RelayShellCardContent,
   TypedDigits,
@@ -180,19 +179,14 @@ describe("RelayShellScreens", () => {
       }),
     );
     const copyBtns = buttons("Copy");
-    expect(copyBtns).toHaveLength(2);
+    expect(copyBtns).toHaveLength(1);
     await act(async () => {
       copyBtns[0]!.click();
     });
-    expect(copiedText).toEqual([INSTALLER_COMMAND]);
+    expect(copiedText).toEqual([PLUGIN_COMMANDS]);
     expect(
       buttons("Copied"),
     ).toHaveLength(1);
-
-    await act(async () => {
-      copyBtns[1]!.click();
-    });
-    expect(copiedText).toEqual([INSTALLER_COMMAND, PLUGIN_COMMANDS]);
   });
 
   it("keeps the sign-in column mounted during signing-in with the busy provider marked, and the way past it held too", () => {

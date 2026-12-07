@@ -48,7 +48,7 @@ export const RELAY_KO: Record<string, string> = {
   "{name} needs a newer version of this app.": "{name}에 연결하려면 앱을 업데이트해야 합니다.",
   "Open the store": "스토어 열기",
   "Update now": "지금 업데이트",
-  "Its Ovis does not update itself. On the PC, run the installer:": "그 PC의 Ovis는 스스로 업데이트하지 않습니다. PC에서 설치 프로그램을 실행하세요:",
+  "Its Ovis does not update itself. On the PC, run the installer again.": "그 PC의 Ovis는 스스로 업데이트하지 않습니다. PC에서 설치 프로그램을 다시 실행하세요.",
   "Or, for the herdr plugin, reinstall it and restart Ovis:": "herdr 플러그인이라면 다시 설치한 뒤 Ovis를 다시 시작하세요:",
   "Asking the PC to update…": "PC에 업데이트를 요청하는 중…",
   "Waiting for {name} to restart…": "{name}의 재시작을 기다리는 중…",

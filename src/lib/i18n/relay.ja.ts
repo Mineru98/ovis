@@ -48,7 +48,7 @@ export const RELAY_JA: Record<string, string> = {
   "{name} needs a newer version of this app.": "{name}に接続するには、アプリを更新する必要があります。",
   "Open the store": "ストアを開く",
   "Update now": "今すぐ更新",
-  "Its Ovis does not update itself. On the PC, run the installer:": "このPCのOvisは自動では更新されません。PCでインストーラーを実行してください:",
+  "Its Ovis does not update itself. On the PC, run the installer again.": "このPCのOvisは自動では更新されません。PCでインストーラーをもう一度実行してください。",
   "Or, for the herdr plugin, reinstall it and restart Ovis:": "herdrプラグインの場合は、再インストールしてOvisを再起動してください:",
   "Asking the PC to update…": "PCに更新を依頼しています…",
   "Waiting for {name} to restart…": "{name}の再起動を待っています…",

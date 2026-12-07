@@ -1,6 +1,6 @@
 ### Changed
-- Help links in Settings, updates, themes and Add a connection open this repository's guide, and the
-  installer commands Ovis shows are the ones from `Mineru98/ovis-releases`.
+- Help links in Settings, updates, themes and Add a connection open this repository's guide, and
+  the update hints no longer name the ovis.sh installer.
 - A PC that names no relay (`OVIS_RELAY_URL`) offers none: Add a connection shows Tailscale and SSH
   only, and Settings shows no relay switch.
 

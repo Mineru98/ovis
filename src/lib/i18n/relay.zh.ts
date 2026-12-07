@@ -48,7 +48,7 @@ export const RELAY_ZH: Record<string, string> = {
   "{name} needs a newer version of this app.": "要连接 {name}，需要更新此应用。",
   "Open the store": "打开应用商店",
   "Update now": "立即更新",
-  "Its Ovis does not update itself. On the PC, run the installer:": "这台电脑上的 Ovis 不会自动更新。请在电脑上运行安装程序：",
+  "Its Ovis does not update itself. On the PC, run the installer again.": "这台电脑上的 Ovis 不会自动更新。请在电脑上再次运行安装程序。",
   "Or, for the herdr plugin, reinstall it and restart Ovis:": "如果是 herdr 插件，请重新安装并重启 Ovis：",
   "Asking the PC to update…": "正在请求电脑更新…",
   "Waiting for {name} to restart…": "正在等待 {name} 重启…",
