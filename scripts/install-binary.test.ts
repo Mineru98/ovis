@@ -537,6 +537,50 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(pick({ OVIS_RELEASES_URL: "http://mirror.example" })).toContain("OVIS_RELEASES_URL must be");
   });
 
+  it("distinguishes a missing release from HTTP and transport failures without changing the installed release", async () => {
+    const { releases, key, run, start, standIn, dropStandIn, ovis } = pc();
+    release(releases, "1.2.3", key.privateKeyPem);
+    expect(run("install_binary 1.2.3").code).toBe(0);
+    const before = snapshot(ovis);
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch(request) { return new Response(null, { status: Number(new URL(request.url).pathname.slice(1)) }); },
+    });
+    try {
+      standIn("curl", `for arg do
+  shift
+  case "$arg" in https://probe.invalid/*) set -- "$@" "$HTTP_ENDPOINT" ;; *) set -- "$@" "$arg" ;; esac
+done
+exec "${Bun.which("curl")}" "$@" --proto '=http,https,file' --retry 0`);
+      for (const status of [404, 503]) {
+        const result = await start("pick_install; echo picked", {
+          OVIS_REF: "v1.2.4", OVIS_RELEASES_URL: "https://probe.invalid", HTTP_ENDPOINT: `http://127.0.0.1:${server.port}/${status}`,
+        });
+        expect(result.code, result.out).not.toBe(0);
+        expect(result.out).toContain(status === 404 ? "has no supported server release" : "HTTP 503");
+        if (status === 503) expect(result.out).not.toContain("has no supported server release");
+        expect(result.out).not.toContain("picked");
+        expect(snapshot(ovis)).toEqual(before);
+      }
+      standIn("curl", "exit 7");
+      const transport = await start("pick_install; echo picked", { OVIS_REF: "v1.2.4", OVIS_RELEASES_URL: "https://probe.invalid" });
+      expect(transport.code).not.toBe(0);
+      expect(transport.out).toContain("curl exit 7");
+      expect(transport.out).not.toContain("has no supported server release");
+      expect(transport.out).not.toContain("picked");
+      expect(snapshot(ovis)).toEqual(before);
+      dropStandIn("curl");
+      const missing = run("pick_install; echo picked", { OVIS_REF: "v1.2.4" });
+      expect(missing.code).not.toBe(0);
+      expect(missing.out).toContain("has no supported server release");
+      expect(missing.out).not.toContain("picked");
+      expect(snapshot(ovis)).toEqual(before);
+    } finally {
+      server.stop(true);
+    }
+  });
+
   it("writes an ovis command that runs the installed binary with no Bun on the PATH", () => {
     const { releases, key, run, home, ovis } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
