@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { accountServiceUrl } from "./account/mailbox.ts";
+import { accountServiceUrl, passAccountService } from "./account/mailbox.ts";
 import { accountServiceOrigin, accountShell, appName, CONTENT_SECURITY_POLICY, contentSecurityPolicy, manifestBody, relateManifest, renameManifest, renameShell, requestOrigin, shellContentSecurityPolicy } from "./static.ts";
 
 // The sources Vite builds from: public/ is copied into dist/ as it is, and the meta survives the build.
@@ -145,7 +145,10 @@ describe("the PC's own pages and the account service", () => {
   it("collects the mailbox from the service OVIS_ACCOUNT_SERVICE_URL names, and from none when it is unset or off", () => {
     try {
       delete process.env["OVIS_ACCOUNT_SERVICE_URL"];
-      expect(() => accountServiceUrl()).toThrow("turned off");
+      expect(() => accountServiceUrl()).toThrow("not configured");
+      expect(() => accountServiceUrl("")).toThrow("not configured");
+      expect(() => accountServiceUrl("   ")).toThrow("not configured");
+      expect(passAccountService("")).toBeUndefined();
       expect(accountServiceUrl("http://127.0.0.1:8787/v1")).toBe("http://127.0.0.1:8787");
       process.env["OVIS_ACCOUNT_SERVICE_URL"] = "off";
       expect(() => accountServiceUrl()).toThrow("turned off");

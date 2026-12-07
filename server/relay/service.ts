@@ -207,11 +207,11 @@ export class RelayService {
   /**
    * What this PC tells another PC of its owner that adds it to an account over SSH (docs/account.md, "Adding a PC over
    * SSH"): its ID, public key, advertised relay and name, as a pairing link would carry them, and nothing secret. It opens
-   * no pairing window.
+   * no pairing window. Null when no identity or relay is configured.
    */
   publicFields(): { server_id: string; public_key: string; relay: string; name?: string } | null {
     const identity = this.currentIdentity();
-    return identity ? { server_id: identity.server_id, public_key: identity.public_key, relay: this.advertised, ...offerName() } : null;
+    return identity && this.named ? { server_id: identity.server_id, public_key: identity.public_key, relay: this.advertised, ...offerName() } : null;
   }
 
 
@@ -242,7 +242,7 @@ export class RelayService {
   checkConnections(timeoutMs: number): Promise<void> { return this.signedIn.check(timeoutMs); }
 
   status(): RelayStatus {
-    return { phase: this.phase, relay: this.advertised, app: this.app,
+    return { phase: this.phase, relay: this.named ? this.advertised : "", app: this.app,
       sessions: (this.link?.sessions ?? 0) + (this.regionalLink?.sessions ?? 0) + (this.directCarrier?.sessions ?? 0),
       blocked: this.blocked, error: this.error, error_code: this.exactErrorCode(), named: this.named, account_named: this.savedRelayAccount() !== null,
       ...(this.options.direct ? { direct: { on: this.directEnabled(), carriers: this.directCarrier?.advertised(true) ?? [] } } : {}),
@@ -638,7 +638,7 @@ export class RelayService {
     if (account !== undefined && this.services.devices.account() !== null) throw new PcInAccountError();
     if (account !== undefined && this.services.accountMailbox.serviceOff()) throw new AccountServiceOffError();
     // with no relay named no code is made: this.relay is then only a placeholder, never somewhere to connect
-    const relay = this.options.pairCodeRelay ?? (!this.named ? null : this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
+    const relay = !this.named ? null : this.options.pairCodeRelay ?? (this.relay === GLOBAL_RELAY || !OVIS_APPS.includes(this.app) ? this.relay : null);
     if (relay === null) return null;
     // the typed code's host carries a pass as the links do: only one its own service's passes go to this relay
     this.pairCodes ??= new RelayPairCodes({ relay, devices: this.services.devices, offer: (code) => this.offerFor(code), identity: () => this.identity!, connect: this.options.connect,
@@ -670,6 +670,7 @@ export class RelayService {
    */
   offer(by: string | null = null, options: { noAccountOnly?: boolean; account?: string; pairing?: string } = {}): { url: string; expires_at: string; pairing: { id: string }; account?: string | null } & Partial<AccountPairing> {
     if (!this.enabled || !this.identity || !this.services || this.blocked) throw new Error("Start the relay before pairing.");
+    if (!this.named) throw new Error("No relay is set up on this PC: name one with OVIS_RELAY_URL.");
     if (options.account === undefined && this.services.options.profile === "machine") throw new MachineCodeForAccountError();
     const devices = this.services.devices;
     // read once: the account that allows the relay tab's code, binds it (pairingForNoAccount) and is named in the answer
@@ -698,6 +699,7 @@ export class RelayService {
    */
   pairingLink(options: { localOnly?: boolean } = {}): { url: string; window_id: string } {
     if (!this.enabled || !this.identity || !this.services || this.blocked) throw new Error("Start the relay before pairing.");
+    if (!this.named) throw new Error("No relay is set up on this PC: name one with OVIS_RELAY_URL.");
     const window_id = this.approvals.openWindow(Date.now(), options);
     return { window_id, url: encodeOffer({ v: 1, server_id: this.identity.server_id, server_public_key: this.identity.public_key, relay: this.advertised, ...offerName() }, this.app) };
   }

@@ -99,6 +99,7 @@ export function openPcRecovery(options: {
   const accountAdd: AccountAddSeams = {
     inspect: () => {
       if (managed()) return { refused: "This is a bridge another PC started, not this PC's own Ovis", code: "managed" };
+      if (!relay.status().named) return { refused: "Set OVIS_RELAY_URL on this PC before adding it to the account.", code: "relay_not_configured" };
       // an SSH install skips the first browser visit: the add itself makes the missing identity, never a damaged one's
       try { relay.ensureIdentity(); }
       catch (error) {

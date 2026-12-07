@@ -108,7 +108,7 @@ const MAX_PAGES = 20;
 
 export class AccountServiceOff extends Error {
   constructor() {
-    super("The account service is turned off (OVIS_ACCOUNT_SERVICE_URL=off)");
+    super("The account service is not configured or is turned off (OVIS_ACCOUNT_SERVICE_URL=off)");
     this.name = "AccountServiceOff";
   }
 }
@@ -122,7 +122,7 @@ export function passAccountService(value?: string): string | Error | undefined {
 
 /** The account service OVIS_ACCOUNT_SERVICE_URL names; none is built in, so a PC that names none has the service off. */
 export function accountServiceUrl(value = process.env["OVIS_ACCOUNT_SERVICE_URL"]): string {
-  if (value === undefined || accountServiceOff(value)) throw new AccountServiceOff();
+  if (value === undefined || value.trim() === "" || accountServiceOff(value)) throw new AccountServiceOff();
   const url = new URL(value);
   const loopback = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]";
   if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) throw new Error("The account service must be https");
