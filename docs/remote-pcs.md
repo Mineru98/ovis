@@ -254,8 +254,7 @@ asks (a later change).
 ### Installing Ovis on a PC over SSH
 
 Where a PC's own Ovis cannot update itself, or a PC has none yet, Ovis is installed there from
-here over SSH with the official installer (the `install.sh` the [guide](guide.md) pipes from
-`https://ovis.sh/install.sh`), taken from this app's own release tag on GitHub and run with
+here over SSH with the official installer (the `install.sh` described in the [guide](guide.md)), taken from this app's own release tag on GitHub and run with
 `OVIS_REF=v<version>`, so the script and what it installs are that release's and both ends run one
 version. SSH uses keys only (`BatchMode`): a PC that wants a password, or whose host key is not
 known here yet, is refused with what to do (add its key with `ssh-copy-id`, or add it once with

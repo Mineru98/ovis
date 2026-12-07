@@ -1,0 +1,16 @@
+Code: 7785eed5092f7b41e61eec5496316e8a3a42e079, Bun 1.4.3, OVIS_RELAY_URL unset.
+RelayService.status(): {"phase":"off","relay":"","app":"https://app.ovis.sh","sessions":0,"blocked":null,"error":null,"error_code":null,"named":false,"account_named":false}
+RelayService.publicFields(): null (no identity initialized)
+accountServiceUrl(undefined): AccountServiceOff: The account service is not configured or is turned off (OVIS_ACCOUNT_SERVICE_URL=off)
+accountServiceUrl(""): AccountServiceOff: The account service is not configured or is turned off (OVIS_ACCOUNT_SERVICE_URL=off)
+accountServiceUrl(" "): AccountServiceOff: The account service is not configured or is turned off (OVIS_ACCOUNT_SERVICE_URL=off)
+
+Live verification: MacMini's running Ovis 0.5.14, Ubuntu-i9 existing SSH machine. The user approved updating this bridge and a temporary interruption. The user did not approve changes to Ubuntu-Home or stopping/replacing MacMini Ovis or herdr.
+POST /api/machines/:id/update-bridge returned HTTP 202; the setup job reached connected with no error. The machine roster subsequently reported connected. The live MacMini implementation calls installBundle for an update. Existing remote-v58 installation was already present before the request, so a fresh download or newly created release directory was not observed.
+The running installation's remote-v58 symlink targeted a directory with digest prefix beba78d1c11a1f03. The public Mineru98/ovis-releases remote-v58 manifest lists linux-x64 archive SHA-256 beba78d1c11a1f03d13aa49c0a961e2ba7ceecbbcce58ac9307cc6a55cb1771c.
+SHA-256 of the installed ovis-server: 24e570e6992d3200a5150250abfa29ee7fced58cdb1a128c0580b05433bd4f2e.
+SHA-256 of ovis-server streamed from the public remote-v58 linux-x64 archive: 24e570e6992d3200a5150250abfa29ee7fced58cdb1a128c0580b05433bd4f2e.
+A platform-local manifest was absent; an environment manifest override was not visible in process output, which does not independently prove that no override existed. The identical binary demonstrates file equivalence, not a fresh download or the actual network source chosen during this run.
+Telemetry wording is deferred to issue #34 by operator decision.
+
+bun run check fast: generated types, generated themes, typecheck and build passed; unit tests failed in server/account/device-journal.test.ts T57 (extra error frame) and src/lib/i18n.test.ts (app/web missing). The runner also invalidated the check because source state changed during execution. PR #28 reported the same test names; the current base was not separately tested.

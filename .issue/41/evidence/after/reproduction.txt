@@ -1,0 +1,5 @@
+Isolated pick_install invocation with OVIS_REF=v1.2.3 and a curl stand-in returning HTTP 503 and curl exit 22.
+Exit: 1
+Ovis: could not reach https://example.invalid/releases/v1.2.3 (HTTP 503). Check the connection and run this again.
+
+Verification: bun test scripts/install-binary.test.ts (40 passed); bun test scripts/install-star.test.ts (25 passed); sh -n install.sh; git diff --check.

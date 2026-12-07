@@ -79,6 +79,7 @@ describe.skipIf(process.platform === "win32")("the phone step's HTTPS port", () 
     expect(result.code).toBe(1);
     expect(result.serves).toEqual([]);
     expect(result.out).toContain('OVIS_TAILSCALE_HTTPS_PORT is "https", which is not a port');
+    expect(result.out).toContain("curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh");
   });
 
   it("still takes the first free usual port when nothing is chosen", async () => {
