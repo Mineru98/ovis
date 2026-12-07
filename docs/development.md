@@ -2,7 +2,8 @@
 
 Setup, the checks and what a change needs are in [CONTRIBUTING.md](../CONTRIBUTING.md). This file holds
 what no code or test in the repository shows: the floor the phone apps' client sets on the server's
-contract, the growth snapshot, and the rules for changing a stored format.
+contract, the growth snapshot, the rules for changing a stored format, and how this repository publishes
+the remote PC bundles and Rust binaries it downloads.
 
 ## The phone app's client
 
@@ -115,3 +116,48 @@ code wrote; old and new readers and writers side by side, each keeping the other
 corrective write; a too-new document read without being written (its bytes unchanged after a
 write is refused, and for devices the gate still closed); and a failed activation, where the
 previous release serves again and reads, or refuses, what the candidate left on disk.
+
+## Publishing remote bundles and Rust binaries
+
+This repository has no workflow that publishes release assets, and it does not take them from another
+project's releases. It is private, so its own releases cannot be downloaded without signing in: the
+assets live in the public repository [Mineru98/ovis-releases](https://github.com/Mineru98/ovis-releases),
+which holds binaries only. Two kinds of release there hold what the code downloads; neither is a `v*`
+tag, which is never pushed by hand.
+
+**`remote-v<N>`**, where N is `REMOTE_BUNDLE_VERSION` in `shared/machines.ts`, holds one
+`herdr-web-ui-<platform>.tgz` per platform (linux-x64, linux-arm64, darwin-x64, darwin-arm64,
+win32-x64) and a `manifest.json` whose `version` is N and whose asset URLs point at this release.
+Build each bundle with `bun run build` and then `bun run build:remote <platform>`, with
+`HERDR_BUNDLE_PTY_SIDECAR` set to that platform's Rust PTY host (`scripts/build-remote-bundle.ts`).
+Merge the per-platform `manifest-<platform>.json` files into one `manifest.json` with absolute URLs,
+then publish:
+
+```bash
+gh release create remote-v<N> -R Mineru98/ovis-releases --latest=false manifest.json herdr-web-ui-*.tgz
+```
+
+Check it signed out before anyone connects a PC: download `manifest.json`, then every asset it names,
+and compare each SHA-256. `remote-v57` was published by re-hosting the earlier `remote-v57` bundles byte for byte
+after that check; a new N is built from this repository.
+
+**`pty-sidecar-<pty tree>-<keeper tree>-<launcher tree>`**, a prerelease named after the git trees of
+`crates/pty-sidecar`, `crates/acp-keeper` and `crates/ovis-launcher` (`git rev-parse HEAD:<crate>`), holds
+the binaries `scripts/pty-sidecar.ts install` takes when no `v<package version>` release was built from
+these crate sources. Build each platform's set on a machine that can link it:
+
+```bash
+bun scripts/pty-sidecar.ts build linux-arm64 <dir>        # on linux-arm64
+bun scripts/pty-sidecar.ts build darwin-universal <dir>   # on macOS (lipo, codesign)
+bun scripts/pty-sidecar.ts build linux-x64 <dir>          # on linux-x64
+bun scripts/pty-sidecar.ts build windows-x64 <dir>        # the launcher alone, on Windows
+bun scripts/pty-sidecar.ts manifest <dir>                 # needs every asset above
+gh release create pty-sidecar-<trees> -R Mineru98/ovis-releases --prerelease --latest=false <dir>/*
+```
+
+From linux-arm64, linux-x64 also builds with `cargo zigbuild --release --locked --target
+x86_64-unknown-linux-musl` per crate (`cargo install cargo-zigbuild`, zig from `pip install ziglang`),
+copied to `<binary>-linux-x64`. Run each binary once on its platform before publishing: without
+arguments it prints its usage, and `ovis-pty-sidecar 1 1 /bin/sh -c :` exits 0. The prerelease for
+pty-sidecar `78ab134`, acp-keeper `f3bb22e` and ovis-launcher `5fa5c66` has no Windows launcher, so its
+manifests were written without that entry; a Windows PC keeps the plugin's Bun launcher.
