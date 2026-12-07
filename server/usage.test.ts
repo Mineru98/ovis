@@ -1312,12 +1312,40 @@ describe("providers", () => {
     else expect(report.providers).toMatchObject([{ problem: null, windows: [{ scope: "Other models", used_percent: 0 }] }]);
   });
 
-  it("does not attribute Linux CLI quota to a fallback custom credential", async () => {
+  it("does not attribute CLI quota to a custom credential on macOS", async () => {
     const dir = join(home, "custom-agy");
     write(join(dir, "antigravity-oauth-token"), { token: { access_token: "custom", expiry: new Date(NOW - HOUR).toISOString() } });
-    absent.add("secret-tool");
-    const report = await new UsageService({ ...context(), env: { ANTIGRAVITY_APP_DATA_DIR: dir } }, only("antigravity")).report();
+    const report = await new UsageService({ ...context("darwin"), env: { ANTIGRAVITY_APP_DATA_DIR: dir } }, only("antigravity")).report();
     expect(report.providers).toMatchObject([{ problem: "expired", windows: [] }]);
+    expect(commandCalls.filter(([command]) => command === "agy")).toEqual([]);
+  });
+
+  it.each([false, true])("ignores a custom Linux token and API settings without default files (API settings: %s)", async (apiKey) => {
+    const dir = join(home, "custom-agy");
+    write(join(dir, "antigravity-oauth-token"), {
+      token: { access_token: "custom-token", expiry: new Date(NOW + 2 * HOUR).toISOString() },
+      id_token_email: "custom@example.test",
+    });
+    if (apiKey) write(join(dir, "settings.json"), { modelProvider: "gemini" });
+    commands.set("secret-tool lookup service gemini username antigravity", JSON.stringify({
+      token: { access_token: "keyring-token", expiry: new Date(NOW + HOUR).toISOString() },
+      id_token_email: "keyring@example.test",
+    }));
+    replies.set("https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary", { body: { groups: [{ buckets: [{ id: "gemini-weekly", remaining_fraction: 0.75 }] }] } });
+
+    const report = await new UsageService({ ...context(), env: { ANTIGRAVITY_APP_DATA_DIR: dir } }, only("antigravity")).report();
+    expect(report.providers).toMatchObject([{ account: "keyring@example.test", problem: null, windows: [{ used_percent: 25 }] }]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.init.headers).toMatchObject({ authorization: "Bearer keyring-token" });
+    expect(commandCalls.filter(([command]) => command === "agy")).toEqual([]);
+  });
+
+  it("does not use a custom Linux token when no default sign-in exists", async () => {
+    const dir = join(home, "custom-agy");
+    write(join(dir, "antigravity-oauth-token"), { token: { access_token: "custom", expiry: new Date(NOW + HOUR).toISOString() } });
+    const report = await new UsageService({ ...context(), env: { ANTIGRAVITY_APP_DATA_DIR: dir } }, only("antigravity")).report();
+    expect(report.providers).toEqual([]);
+    expect(requests).toEqual([]);
     expect(commandCalls.filter(([command]) => command === "agy")).toEqual([]);
   });
 
@@ -1505,11 +1533,11 @@ describe("providers", () => {
     expect((requests[0]!.init.headers as Record<string, string>)["authorization"]).toBe(`Bearer ${bearer}`);
   });
 
-  it("reads the Antigravity token file from ANTIGRAVITY_APP_DATA_DIR", async () => {
+  it.each(["darwin", "win32"] as const)("reads the Antigravity token file from ANTIGRAVITY_APP_DATA_DIR on %s", async (platform) => {
     const dir = join(home, "agy-data");
     write(join(dir, "antigravity-oauth-token"), { token: { access_token: "custom", expiry: new Date(NOW + HOUR).toISOString() } });
     replies.set("https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary", { body: { response: { groups: [] } } });
-    await new UsageService({ ...context("linux"), env: { USER: "me", ANTIGRAVITY_APP_DATA_DIR: dir } }, only("antigravity")).report();
+    await new UsageService({ ...context(platform), env: { USER: "me", ANTIGRAVITY_APP_DATA_DIR: dir } }, only("antigravity")).report();
     expect((requests[0]!.init.headers as Record<string, string>)["authorization"]).toBe("Bearer custom");
   });
 

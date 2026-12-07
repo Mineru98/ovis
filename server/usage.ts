@@ -17,12 +17,12 @@
 
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { open, type FileHandle } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { AGENT_CATALOG, catalogPlatform } from "../shared/agent-catalog.ts";
-import { AgentDetector, antigravityAuthMode, captureAgentCommand, catalogLocator, defaultLoginProbe } from "./agent-catalog-detect.ts";
+import { AgentDetector, antigravityAuthMode, antigravityDataDir, captureAgentCommand, catalogLocator, defaultLoginProbe } from "./agent-catalog-detect.ts";
 import { readStatusline, STALE_MS, type StatuslinePayload } from "./statusline.ts";
 import { installStatusline, removeStatusline, StatuslineInstallError, statuslineInstallState, type StatuslineInstallState } from "./statusline-install.ts";
 import type { ProviderUsage, UsageCredits, UsageFailure, UsageProblem, UsageProviderId, UsageReport, UsageResets, UsageWindow } from "../shared/protocol.ts";
@@ -783,10 +783,7 @@ async function antigravityCliWindows(ctx: UsageContext, limit = 35_000, signal?:
 }
 
 function antigravityDir(ctx: UsageContext): string {
-  const defaultDir = join(ctx.home, ".gemini", "antigravity-cli");
-  const customDir = ctx.env["ANTIGRAVITY_APP_DATA_DIR"];
-  if (ctx.platform === "linux" && (existsSync(join(defaultDir, "antigravity-oauth-token")) || existsSync(join(defaultDir, "settings.json")))) return defaultDir;
-  return customDir || defaultDir;
+  return antigravityDataDir(ctx.home, ctx.env["ANTIGRAVITY_APP_DATA_DIR"], ctx.platform);
 }
 
 async function antigravityUsesApiKey(ctx: UsageContext): Promise<boolean> {
