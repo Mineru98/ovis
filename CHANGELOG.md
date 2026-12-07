@@ -10,6 +10,14 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.16] - 2026-12-08
+
+### Changed
+- Relay pairing requires both a configured relay and hosted app. Set `OVIS_RELAY_URL` and
+  `OVIS_RELAY_APP_URL`; this fork provides neither service by default. Same Wi-Fi and Tailscale
+  connections do not require them.
+  ([#71](https://github.com/Mineru98/ovis/pull/71))
+
 ## [0.5.15] - 2026-12-07
 
 ### Changed
@@ -14915,7 +14923,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.15...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.16...HEAD
+[0.5.16]: https://github.com/Mineru98/ovis/compare/v0.5.15...v0.5.16
 [0.5.15]: https://github.com/Mineru98/ovis/compare/v0.5.14...v0.5.15
 [0.5.14]: https://github.com/Mineru98/ovis/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/Mineru98/ovis/compare/v0.5.12...v0.5.13
