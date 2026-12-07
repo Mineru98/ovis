@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "issue": 34,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "8e36cfc0014502be26ed4ff5cbda361b5131da39",
+  "reviewedSha": "0dc789beb369c6ea355a3a89781a324d4f6d9c07",
+  "coverage": {
+    "total_files": 79,
+    "reviewed_files": 79,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "scripts/plugin.ts",
+      "start_line": 142,
+      "end_line": 158,
+      "category": "bug",
+      "severity": "low",
+      "content": "The \"finish a cut-off copy\" rule cannot tell an interrupted copy from a file the user deleted later, and the old config dirs are kept forever. After a move with both `env` and `.env`, deleting one of them (for example `.env` holding HOST or OVIS_TOKEN) while the other is unchanged makes the next plugin.ts command, `status` included, copy the deleted file back. adopt_legacy_config in install.sh (lines 148-161) does the same, and because it runs once per old id it can also pull a file from devswha.herdr-web-ui that devswha.ovis no longer had. Recording that the adoption completed (a marker file in the new config dir) would limit this to real interruptions."
+    },
+    {
+      "path": "src/components/SetupGuide.tsx",
+      "start_line": 1174,
+      "end_line": 1181,
+      "category": "bug",
+      "severity": "low",
+      "content": "Left over from the fixed relay-less case: on a PC that does name a relay, a failed first read of /api/relay now draws Same Wi-Fi and Tailscale only, and when a later poll answers, `key={String(named)}` flips and PhonePath remounts. A tab the user picked meanwhile jumps to Anywhere and an open pairing QR is dropped. It needs a failed read followed by a good one, so it is rare. Without the `key`, the picked way would stay and the relay tab would only be added."
+    }
+  ]
+}

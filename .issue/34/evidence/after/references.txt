@@ -1,0 +1,14 @@
+# revision 0dc789beb
+## git grep -nE "devswha\.ovis" -- src server
+server/pc-install.test.ts:282:    expect(launcher(["devswha.ovis", PLUGIN_ID])).toBe(PLUGIN_ID);
+## git grep -ci telemetry (files) -- server shared src scripts telemetry, recorded fixtures excluded
+scripts/install.astra-launcher.test.ts
+server/agent-tools/harnesses.test.ts
+server/devices.ts
+server/dispatch.ts
+server/push.ts
+server/request-log.ts
+shared/agents/agy.json
+shared/agents/prime-agent.json
+src/lib/connectionTrace.ts
+## git grep -nE "ovis\.sh|devswha/ovis" -- site/demo index.html
