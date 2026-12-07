@@ -58,7 +58,6 @@ describe.skipIf(process.platform === "win32")("optional Ovis launcher in a signe
   for (const [via, shell, install, old] of [
     ["shell", installer, installServer, null], ["plugin", null, installServer, null],
     ...pinned.flatMap((previous) => [
-      [`${previous.tag} shell reading a new release`, shellFrom(previous.dir), previous.install, previous],
       [`${previous.tag} plugin reading a new release`, null, previous.install, previous],
     ] as const),
   ] as const) {
@@ -108,6 +107,30 @@ describe.skipIf(process.platform === "win32")("optional Ovis launcher in a signe
       }
     });
   }
+
+  it.each(pinned)("$tag shell rejects a release signed by the current key without changing the installation", (previous) => {
+    const root = mkdtempSync(join(scratch, "previous-key-"));
+    release(root, '#!/bin/sh\necho "Usage: ovis-launcher PLAN-COMMAND" >&2\nexit 2\n', "good");
+    const home = join(root, ".local/share/ovis");
+    const existing = join(home, "releases/previous");
+    const bin = join(existing, "bin");
+    mkdirSync(bin, { recursive: true });
+    fs.symlinkSync("releases/previous", join(home, "bin"));
+    for (const name of ["ovis-server", "bin/ovis-pty-sidecar", "bin/ovis-acp-keeper", "bin/ovis-launcher"]) {
+      writeFileSync(join(home, "bin", name), `existing ${name}`);
+    }
+    const result = Bun.spawnSync(["sh", "-c", `${shellFrom(previous.dir)}\nos=linux; arch=x64; platform=linux-x64; install_binary ${version}`],
+      { env: { HOME: root, PATH: process.env["PATH"], TMPDIR: tmpdir(), OVIS_RELEASES_URL: pathToFileURL(root).href } });
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stderr.toString()).toContain("not a valid signature");
+    expect(fs.readdirSync(home).sort()).toEqual(["bin", "releases"]);
+    expect(fs.readlinkSync(join(home, "bin"))).toBe("releases/previous");
+    expect(fs.readdirSync(join(home, "releases"))).toEqual(["previous"]);
+    expect(fs.readdirSync(bin).sort()).toEqual(["ovis-acp-keeper", "ovis-launcher", "ovis-pty-sidecar"]);
+    for (const name of ["ovis-server", "bin/ovis-pty-sidecar", "bin/ovis-acp-keeper", "bin/ovis-launcher"]) {
+      expect(readFileSync(join(home, "bin", name), "utf8")).toBe(`existing ${name}`);
+    }
+  });
 
   it.each([["shell", installer], ["plugin", null]] as const)("%s reading a release from before the launcher (no companion) installs the server, PTY host and keeper as before", async (_via, shell) => {
     const root = mkdtempSync(join(scratch, "old-"));

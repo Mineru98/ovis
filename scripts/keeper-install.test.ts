@@ -24,7 +24,7 @@ describe.skipIf(process.platform === "win32")("optional keeper in a signed serve
   for (const [via, shell, install, legacy, old] of [
     ["shell", installer, installServer, false, null], ["plugin", null, installServer, false, null],
     ...pinned.flatMap(release => [
-      [release.tag + " shell", shellFrom(release.dir), release.install, true, release], [release.tag + " plugin", null, release.install, true, release],
+      [release.tag + " plugin", null, release.install, true, release],
       ["shell reading " + release.tag, installer, installServer, false, release], ["plugin reading " + release.tag, null, installServer, false, release],
     ] as const),
   ] as const) {
