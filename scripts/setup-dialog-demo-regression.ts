@@ -343,7 +343,7 @@ try {
 
   for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }] as const) {
     const at = `${size.width}x${size.height}`;
-    const open = async (query: string) => {
+    const open = async (query: string, relay = "demo_relay&") => {
       const context = await appContext(browser!, { viewport: size, colorScheme: "dark" });
       await context.addInitScript(([guide]) => {
         if (sessionStorage.getItem("seeded") !== null) return;
@@ -352,7 +352,7 @@ try {
         sessionStorage.setItem("seeded", "1");
       }, [WELCOME] as const);
       const page = await context.newPage();
-      await page.goto(`${root}?demo_devices=empty&demo_via=device${query}`);
+      await page.goto(`${root}?${relay}demo_devices=empty&demo_via=device${query}`);
       const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
       for (const heading of ["Pick an agent", "Pick a look"]) {
         await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -370,7 +370,28 @@ try {
     };
     const tab = (side: ReturnType<Page["locator"]>, name: RegExp) => side.getByRole("tab", { name }).click();
     {
+      // a PC that names no relay: no Anywhere, no store apps, and the steps count from 1
+      const { context, page, side } = await open("", "");
+      const selected = side.getByRole("tab", { selected: true });
+      await selected.waitFor();
+      assert.deepEqual(await side.getByRole("tab").allTextContents(), ["Same Wi-Fi", "Tailscale"], `${at}: a PC with no relay offers no relay way`);
+      assert.equal(await selected.textContent(), "Same Wi-Fi", `${at}: Same Wi-Fi is picked first`);
+      assert.deepEqual(await side.locator(".setup-path-head").allTextContents(), ["1Pick how to connect", "2Scan with your phone"], `${at}: the steps count from 1`);
+      assert.equal(await side.locator(".setup-store").count(), 0, `${at}: no store badges`);
+      await side.getByText("No Wi-Fi address to show here. Use Tailscale instead.", { exact: true }).waitFor();
+      await fits(page, "no relay named");
+      await selected.focus();
+      for (const [key, name] of [["ArrowRight", "Tailscale"], ["ArrowRight", "Same Wi-Fi"], ["ArrowLeft", "Tailscale"]] as const) {
+        await page.keyboard.press(key);
+        assert.equal(await selected.textContent(), name, `${at}: ${key} moves along the ways shown`);
+        assert.equal(await focusedName(page), name, `${at}: ${key} takes the keyboard along`);
+      }
+      await side.locator(".setup-qr-panel:visible").waitFor();
+      await context.close();
+    }
+    {
       const { context, page, side } = await open("");
+      await side.locator(".setup-path-head").nth(2).waitFor();
       assert.equal(await side.locator(".setup-path-head").nth(2).textContent(), "3Scan with your phone", `${at}: step 3 names what to do`);
       await fits(page, "start");
       await side.getByRole("button", { name: "Turn on" }).click();
@@ -513,7 +534,7 @@ try {
       Object.defineProperty(window, "fetch", { configurable: true, get: () => recorder, set: (next: typeof window.fetch) => { inner = next; } });
     }, [WELCOME] as const);
     const page = await context.newPage();
-    await page.goto(`${root}?demo_devices=empty&demo_via=device`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -557,7 +578,7 @@ try {
       sessionStorage.setItem("seeded", "1");
     }, [WELCOME] as const);
     const page = await context.newPage();
-    await page.goto(`${root}?demo_devices=empty&demo_via=device&demo_relay_hold=1`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device&demo_relay_hold=1`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -634,7 +655,7 @@ try {
     }, [WELCOME] as const);
     const page = await context.newPage();
     await installClock(page);
-    await page.goto(`${root}?demo_devices=empty&demo_via=device`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
@@ -681,7 +702,7 @@ try {
     }, [WELCOME] as const);
     const page = await context.newPage();
     // the fictional phone waits until it is let go (site/demo/transport.ts `demo_pairing=held`)
-    await page.goto(`${root}?demo_devices=empty&demo_via=device&demo_pairing=held`);
+    await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device&demo_pairing=held`);
     const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
     for (const heading of ["Pick an agent", "Pick a look"]) {
       await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();

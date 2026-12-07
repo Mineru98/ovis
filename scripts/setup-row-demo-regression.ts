@@ -52,7 +52,7 @@ await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newCont
       page.on("pageerror", (error) => errors.push(error.message));
       const shot = async (name: string) => { if (evidence) { await settled(page); await page.screenshot({ path: join(evidence, `${name}-${at}.png`) }); } };
       try {
-        await page.goto(root);
+        await page.goto(`${root}?demo_relay`);
         await page.locator(".conn-live").waitFor({ state: "attached" });
         if (phone || drawer) {
           await page.locator(".conn-live").waitFor({ state: "attached" });
@@ -105,7 +105,7 @@ await withDemoBrowser({ tempPrefix: "ovis-setup-row-", serve }, async ({ newCont
         await connect.waitFor();
         assert.equal(await page.getByRole("dialog", { name: DIALOG, exact: true }).count(), 0, `Connect your phone opens Add a connection, not the guide ${at}`);
         const relayTab = connect.locator('.connect-tabs [data-tab="relay"]');
-        if (await relayTab.count() > 0) assert.equal(await relayTab.getAttribute("aria-pressed"), "true", `Add a connection opens on Ovis relay ${at}`);
+        assert.equal(await relayTab.getAttribute("aria-pressed"), "true", `Add a connection opens on Ovis relay ${at}`);
         await settled(page);
         await shot("5-connect-your-phone");
         await page.keyboard.press("Escape");

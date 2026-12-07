@@ -597,7 +597,8 @@ async function accountGoogle(browser: import("playwright-core").Browser, url: st
           const page = await context.newPage();
           const errors: string[] = [];
           page.on("pageerror", (error) => errors.push(error.message));
-          await page.goto(url);
+          // this PC names a relay, so Add a connection has its relay tab
+          await page.goto(`${url}?demo_relay`);
           await page.locator(".conn-live").waitFor({ state: "attached" });
           if (signedIn) {
             await page.evaluate((service) => new Promise<void>((resolve, reject) => {

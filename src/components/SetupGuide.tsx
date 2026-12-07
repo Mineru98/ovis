@@ -1092,7 +1092,7 @@ interface MethodProps {
   opensAll: boolean;
 }
 
-function MethodPanel({ method, shown = true, ...props }: MethodProps & { method: PhoneMethod; shown?: boolean }) {
+function MethodPanel({ method, named, shown = true, ...props }: MethodProps & { method: PhoneMethod; named: boolean; shown?: boolean }) {
   const t = useT();
   const relay = useRelay();
   // each return into view after another way was shown: the PC keeps one pairing code, which that way may have
@@ -1111,7 +1111,7 @@ function MethodPanel({ method, shown = true, ...props }: MethodProps & { method:
   }
   if (method === "wifi") {
     const address = wifiAddress();
-    if (address === null) return <p className="setup-note"><Info aria-hidden="true" />{t("No Wi-Fi address to show here. Use Anywhere instead.")}</p>;
+    if (address === null) return <p className="setup-note"><Info aria-hidden="true" />{named ? t("No Wi-Fi address to show here. Use Anywhere instead.") : t("No Wi-Fi address to show here. Use Tailscale instead.")}</p>;
     return <PhoneQr given={address} large shown={shown} auth={props.auth} onOpenSettings={props.onOpenSettings} onPaired={props.onPaired} onPhonePaired={props.onPhonePaired} />;
   }
   return <TailscaleMethod shown={shown} {...props} />;
@@ -1172,10 +1172,19 @@ function useShownInView(area: React.RefObject<HTMLElement | null>, shown: unknow
 }
 
 function PhonePanel(props: MethodProps) {
+  const relay = useRelay();
+  // the ways are drawn once this PC has said whether it names a relay, so none is offered and then taken back
+  if (relay.status === null && !relay.unsupported && !relay.readFailed) return <p className="setup-muted"><LoaderCircle aria-hidden="true" className="setup-spin" /></p>;
+  const named = relay.status?.named !== false;
+  return <PhonePath key={String(named)} named={named} {...props} />;
+}
+
+/** With no relay named there is no Anywhere, nor the store apps, which reach a PC only through a relay. */
+function PhonePath({ named, ...props }: MethodProps & { named: boolean }) {
   const t = useT();
-  const [method, setMethod] = useState<PhoneMethod>("relay");
+  const facts = methodFacts(t).filter((fact) => named || fact.id !== "relay");
+  const [method, setMethod] = useState<PhoneMethod>(facts[0]!.id);
   const [store, setStore] = useState<Store | null>(null);
-  const facts = methodFacts(t);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const area = useRef<HTMLDivElement>(null);
   useShownInView(area, store ?? method);
@@ -1193,12 +1202,12 @@ function PhonePanel(props: MethodProps) {
   };
   return (
     <ol className="setup-path">
-      <li className="setup-path-row">
+      {named && <li className="setup-path-row">
         <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">1</span>{t("Get the app")}<span className="setup-muted setup-path-optional">{t("Optional")}</span></span>
         <StoreBadges shown={store} onShow={setStore} />
-      </li>
+      </li>}
       <li>
-        <span className="setup-path-head" id="setup-path-ways"><span className="setup-path-num" aria-hidden="true">2</span>{t("Pick how to connect")}</span>
+        <span className="setup-path-head" id="setup-path-ways"><span className="setup-path-num" aria-hidden="true">{named ? 2 : 1}</span>{t("Pick how to connect")}</span>
         <div className="setup-path-tabs" role="tablist" aria-labelledby="setup-path-ways">
           {facts.map((fact, index) => (
             <button key={fact.id} ref={(node) => { tabs.current[index] = node; }} type="button" role="tab" aria-disabled={relayBusy && fact.id !== method ? true : undefined} id={`setup-path-tab-${fact.id}`} aria-selected={store === null && method === fact.id} aria-controls="setup-path-panel" tabIndex={method === fact.id ? 0 : -1} className="setup-path-tab" onClick={() => pick(fact.id)} onKeyDown={(event) => onKey(event, index)}>
@@ -1209,11 +1218,11 @@ function PhonePanel(props: MethodProps) {
         {store === null && <p className="setup-muted setup-path-hint">{facts.find((fact) => fact.id === method)!.when}</p>}
       </li>
       <li>
-        <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">3</span>{t("Scan with your phone")}</span>
+        <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">{named ? 3 : 2}</span>{t("Scan with your phone")}</span>
         <div id="setup-path-panel" role="tabpanel" aria-labelledby={`setup-path-tab-${method}`} className="setup-method-area" ref={area}>
           {store !== null && <StoreQr store={store} />}
           {/* a way once opened stays mounted while hidden: going back to it asks for no new code (one only on New code) */}
-          {opened.map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} shown={way === method} {...props} /></div>)}
+          {opened.map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} named={named} shown={way === method} {...props} /></div>)}
         </div>
       </li>
     </ol>

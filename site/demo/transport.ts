@@ -1070,9 +1070,9 @@ const deviceListHeld = DEVICE_STATE === "slow" ? new Promise<void>((resolve) => 
 // `account`: no device paired here, two the PC's account let in (`through_account`): this one, and one connected through the relay
 const demoDevices: PairedDevice[] = DEVICE_STATE === "empty" ? [] : DEVICE_STATE === "account" ? [
   { id: "7b4e1f0a9c2d5836", label: "iPhone · Safari", role: "drive", created_at: ago(24 * 60), last_seen_at: `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
-    current: true, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.ovis.sh", rtt_ms: 31, since: ago(2) } },
+    current: true, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.example.test", rtt_ms: 31, since: ago(2) } },
   { id: "5e2d8c1a7f3b9046", label: "Galaxy S25", role: "drive", created_at: ago(2 * 24 * 60), last_seen_at: `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
-    current: false, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.ovis.sh", rtt_ms: 48, since: ago(6) } },
+    current: false, via_relay: true, through_account: true, connection: { route: "relay", relay: "wss://relay.example.test", rtt_ms: 48, since: ago(6) } },
 ] : [
   { id: "6f1c2a9d4b7e8503", label: "Pixel 9", role: "drive", created_at: ago(41 * 24 * 60), last_seen_at: ago(3), current: DEVICE_STATE === "watch" },
   { id: "0b8e7d6c5a493f21", label: "iPad", role: "drive", created_at: ago(12 * 24 * 60), last_seen_at: ago(26 * 60), current: false },
@@ -1113,11 +1113,13 @@ const NO_PORTAL: PortalStatus = { supported: false, version: null, min_version: 
 
 
 /** Nothing here opens a socket or holds a credential. */
-const DEMO_RELAY = "wss://relay.ovis.sh";
-const DEMO_RELAY_APP = "https://app.ovis.sh";
+const DEMO_RELAY = "wss://relay.example.test";
+const DEMO_RELAY_APP = "https://app.example.test";
 const DEMO_RELAY_PUBLIC_KEY = btoa(String.fromCharCode(...Array.from({ length: 32 }, (_, index) => (index * 37 + 11) & 0xff)));
 const DEMO_RELAY_PARAM = new URLSearchParams(location.search).get("demo_relay");
 const DEMO_RELAY_PASS = new URLSearchParams(location.search).get("demo_relay_pass");
+/** This fork's default is a PC that names no relay: `?demo_relay` (`on`: already online) or `?demo_relay_pass` names one. */
+const DEMO_RELAY_NAMED = DEMO_RELAY_PARAM !== null || DEMO_RELAY_PASS !== null;
 let demoRelayOnline = DEMO_RELAY_PARAM === "on" || DEMO_RELAY_PASS !== null;
 let demoRelayStartError: string | null = null;
 let demoRelayIdentities = 1;
@@ -1138,7 +1140,7 @@ const demoRelayStatus = (): RelayStatus => {
   const refused = pass?.refused === true;
   return {
     phase: !demoRelayOnline ? "off" : refused ? "error" : "online",
-    relay: DEMO_RELAY, app: DEMO_RELAY_APP, sessions: 0, blocked: null,
+    relay: DEMO_RELAY, app: DEMO_RELAY_APP, sessions: 0, blocked: null, named: DEMO_RELAY_NAMED,
     error: refused ? "The Ovis relay needs an Ovis account." : demoRelayStartError,
     direct: { on: demoRelayDirect, carriers: demoRelayDirect && demoRelayOnline ? ["ws://192.168.0.10:7319"] : [] },
     ...(pass ? { pass } : {}),
@@ -1289,7 +1291,7 @@ async function route(url: URL, method: string, init: RequestInit | undefined, in
     if (path === "/api/relay/start" && new URLSearchParams(location.search).get("demo_relay_hold") === "1") {
       await new Promise<void>((done) => { (globalThis as { releaseDemoRelayStart?: () => void }).releaseDemoRelayStart = done; });
     }
-    if (path === "/api/relay/start") { if (new URLSearchParams(location.search).get("demo_relay_fail") === "1") demoRelayStartError = "Could not reach relay.ovis.sh."; else demoRelayOnline = true; }
+    if (path === "/api/relay/start") { if (new URLSearchParams(location.search).get("demo_relay_fail") === "1") demoRelayStartError = "Could not reach relay.example.test."; else demoRelayOnline = true; }
     else if (path === "/api/relay/stop") demoRelayOnline = false;
     else demoRelayIdentities += 1;
     return json(demoRelayStatus(), 200, { "cache-control": "no-store" });

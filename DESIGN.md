@@ -6447,7 +6447,9 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   does not reach (Settings → Alerts' test goes through the push service). Alerts the browser refuses say so in
   `--status-blocked` with how to allow them; a page with no notifications says it needs HTTPS. The right
   column is the phone: the Connect your phone box that Done had (the relay, its QR code, Paired), open from
-  the start on a first run on the PC as before.
+  the start on a first run on the PC as before. On a PC that names no relay the column has no **Get the
+  app** step and no **Anywhere** way (store apps reach a PC only through a relay): **Same Wi-Fi** is
+  picked first, then **Tailscale**, and the steps are numbered from 1.
 - Done: "Ovis is ready", what Start will open, and the choices made as rows (the agent; the theme: the mode
   and the theme drawn now; the phone: the name of a device paired here other than this browser (one paired before, or from the step's box; this browser pairing itself first is not one), or Later with Connect now, which goes back to its step; the
   alerts chosen, or Alerts off), one column (`.setup-list`, a
