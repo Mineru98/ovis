@@ -1,0 +1,17 @@
+Commands, from the repository root. Tests used isolated temporary HOME and state. The container had no external network or live herdr socket.
+
+Focused test, including the final post-commit run:
+
+    bun test scripts/install-ovis-command.test.ts -t 'Ctrl-C ends the add, not the install'
+
+Repeated tests: 20 sequential invocations of the focused command, then 24 invocations with eight workers via `xargs -P 8`. Ten additional focused invocations ran sequentially in the corrected container. `repeated-tests.txt` records the first two totals; `focused.txt` is the final post-commit output.
+
+Installer file:
+
+    bun test scripts/install-ovis-command.test.ts
+
+Fast checks:
+
+    bun run check fast
+
+`installer-test-output.txt` and `fast-check-output.txt` reproduce the terminal summaries verbatim. Full raw logs remain local because they contain private paths and secret-shaped test strings. The fast check ran before the test-only commit on the same source contents; its report verified that source remained unchanged throughout the run.

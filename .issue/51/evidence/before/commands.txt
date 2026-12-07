@@ -1,0 +1,9 @@
+The focused baseline was captured in a clean issue worktree before any source change.
+
+Command, from the repository root:
+
+    bun test scripts/install-ovis-command.test.ts -t 'Ctrl-C ends the add, not the install'
+
+The corresponding raw output is `focused.txt`.
+
+The synthetic signal-race run is recorded separately in `signal-race.txt`. Its temporary copy adds a one-second delay after `add_pc`; it is not a measurement of the original intermittent failure's frequency.
