@@ -13,7 +13,7 @@ let suspicious: boolean;
 let reloads: number;
 
 const waiting = (change: Partial<MemoryItem>): MemoryItem => ({
-  id: "01KA81B6YH3D0V7KQ2MZT4NP11", scope: "project", project: "git:github.com/devswha/ovis", kind: "fact", key: "release.day", title: "Release branches are cut on Fridays.",
+  id: "01KA81B6YH3D0V7KQ2MZT4NP11", scope: "project", project: "git:github.com/mineru98/ovis", kind: "fact", key: "release.day", title: "Release branches are cut on Fridays.",
   body: "", withheld: null, state: "unconfirmed", digest: "a".repeat(64), expires: null, rev: 1, updated_at: "2026-11-23T05:04:00.000Z", verified_at: null, verified_by: null, source_ref: null,
   origin: { by: "agent", harness: "Codex", run: "r_release", turn: 11, exposure: "web", at: "2026-11-23T05:04:00.000Z" }, flags: ["web"], ...change,
 });

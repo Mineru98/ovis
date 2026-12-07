@@ -53,7 +53,7 @@ case "${1:?setup|register|supervise|stop}" in
     name=${2:?name} labels=${3:?labels}; dockerd_up
     # the token is the first line of stdin; it reaches config.sh and nothing else
     sudo -n docker run --rm -i --network "$NET" -v "$VOL:/cred" -e NAME="$name" -e LABELS="$labels" --entrypoint bash "$IMAGE" -c '
-      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/devswha/ovis --token "$T" \
+      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/Mineru98/ovis --token "$T" \
         --name "$NAME" --labels "$LABELS" --work /w --replace >/tmp/config.log 2>&1 || { tail -3 /tmp/config.log; exit 1; }
       unset T; cp .runner .credentials .credentials_rsaparams /cred/ && chmod 600 /cred/.runner /cred/.credentials /cred/.credentials_rsaparams && echo "registered $NAME ($LABELS)"' ;;
   supervise)

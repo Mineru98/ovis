@@ -1,0 +1,9 @@
+unit: 1359 test files
+unit: 27641 pass, 2 fail, 300 skip in 1359 files, 8 at a time, 202.6s
+FAILED server/account/device-journal.test.ts
+FAILED src/lib/i18n.test.ts
+ok     generated types are fresh (0.0s)
+ok     generated themes are fresh (0.2s)
+ok     typecheck (4.8s)
+ok     build (5.0s)
+FAILED unit tests (203.7s)

@@ -1,0 +1,211 @@
+CONTRIBUTING.md:4:ideas go in an [issue](https://github.com/devswha/ovis/issues/new/choose); security problems never
+CONTRIBUTING.md:8:**Features.** Open a [feature request](https://github.com/devswha/ovis/issues/new?template=feature_request.yml)
+CONTRIBUTING.md:34:git clone https://github.com/devswha/ovis.git
+DESIGN.md:1207:  stroke as agreed in [#2705](https://github.com/devswha/ovis/issues/2705), retaining its existing
+INSTALL.md:230:herdr plugin install devswha/ovis --yes
+INSTALL.md:310:git clone https://github.com/devswha/ovis.git
+INSTALL.md:431:- Plugin alternative: `herdr plugin install devswha/ovis --yes` again. It replaces the
+README.ja.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest rel
+README.ja.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+README.ko.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest rel
+README.ko.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+README.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest releas
+README.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+README.zh-CN.md:15:  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest 
+README.zh-CN.md:16:  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
+SECURITY.md:9:[GitHub's private vulnerability reporting](https://github.com/devswha/ovis/security/advisories/new).
+crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch:20:+// Modified by Ovis (https://github.com/devswha/ovis): run_embedded.
+crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch:47:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0001-feat-embed-add-run_embedded-for-programs-that-embed-.patch:58:+// Modified by Ovis (https://github.com/devswha/ovis): the embed module.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:30:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:46:+// Modified by Ovis (https://github.com/devswha/ovis): the embedder's settings.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:64:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:122:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:144:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:191:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:209:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0002-feat-embed-refuse-input-typed-while-a-wire-recovers-.patch:251:+// Modified by Ovis (https://github.com/devswha/ovis): the recovery policy's tests.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:25: // Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:89:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's settings.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:107:-// Modified by Ovis (https://github.com/devswha/ovis): the embedder's settings.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:108:+// Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:136:+// Modified by Ovis (https://github.com/devswha/ovis): the solo-pane tests.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:154:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0003-feat-embed-show-the-focused-terminal-alone-on-a-narr.patch:218:+// Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+crates/ovis-tui/patches/0005-feat-embed-let-an-embedding-program-forbid-starting-.patch:44:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder may forbid the start.
+crates/ovis-tui/patches/0006-feat-embed-let-an-embedding-program-hide-the-version.patch:19:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder may hide the version badge.
+crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:59:+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:99: // Modified by Ovis (https://github.com/devswha/ovis): the solo-pane tests.
+crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:143:+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
+crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:215:+// Modified by Ovis (https://github.com/devswha/ovis): input typed while a terminal recovered.
+crates/ovis-tui/patches/0007-fix-embed-refuse-input-typed-during-a-recovery-that-.patch:217: // Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+docs/agent-setup.md:13:> https://github.com/devswha/ovis/blob/main/skills/ovis-setup/SKILL.md. My account id is `<id>`.
+docs/agent-setup.md:47:mkdir -p ~/.claude/skills/ovis-setup && curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o ~/.claude/skills/ovis-setup/SKILL.md
+docs/agent-setup.md:49:mkdir -p ~/.agents/skills/ovis-setup && curl -fsSL https://raw.githubusercontent.com/devswha/ovis/main/skills/ovis-setup/SKILL.md -o ~/.agents/skills/ovis-setup/SKILL.md
+docs/brand/README.md:19:[repository settings](https://github.com/devswha/ovis/settings),
+docs/guide.md:89:herdr plugin install devswha/ovis
+docs/guide.md:95:git clone https://github.com/devswha/ovis.git
+docs/guide.md:438:Known limits ([#2314](https://github.com/devswha/ovis/issues/2314)): nothing herdr or Letta
+docs/guide.md:955:Cloudflare Access can put its sign-in in front of that hostname, but it cannot hand the app the token as Caddy or nginx can: Access adds no `Authorization` header to the requests it 
+docs/guide.md:1467:Samsung Internet has a forced dark mode that repaints every page, including one that brings its own light and dark themes, as this app does. A light theme comes out dark, and a dark
+docs/ios-home-screen-testing.md:3:[PR #199](https://github.com/devswha/ovis/pull/199) addresses
+docs/ios-home-screen-testing.md:4:[#164](https://github.com/devswha/ovis/issues/164) by removing
+docs/ios-home-screen-testing.md:15:- The original [iPhone report](https://github.com/devswha/ovis/issues/164#issuecomment-5905630127)
+docs/ios-home-screen-testing.md:19:- A second [physical-iPhone report](https://github.com/devswha/ovis/issues/164#issuecomment-5909282333)
+docs/relay.md:800:the usage line without it: reinstall the plugin (`herdr plugin install devswha/ovis`), which
+docs/remote-pcs.md:479:The default manifest is `https://github.com/devswha/ovis/releases/download/remote-v<REMOTE_BUNDLE_VERSION>/manifest.json`, with the version from `shared/machines.ts`. Version an
+install.ps1:52:OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/devswha/ovis/blob/main/INSTALL.md
+install.ps1:277:    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/devswha/ovis.git', 'v*') |
+install.ps1:378:    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/devswha/ovis/releases/download' }
+install.ps1:1326:        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/devswha/ovis/$Ref/herdr-plugin.toml").Content
+install.ps1:1387:    try { Run-Tool herdr @('plugin', 'install', 'devswha/ovis', '--ref', $Ref, '--yes') }
+install.ps1:1463:                $listed = & git ls-remote 'https://github.com/devswha/ovis.git' -- $Ref "$Ref^{}"
+install.ps1:1471:                    throw "The installed plugin is at commit $($installedCommit.Substring(0, 12)), $at. This installer does not move an installed plugin to another branch or commit, o
+install.ps1:1907:$tokenLine = "Ovis: on a PC other people sign in to, set OVIS_TOKEN first, where Ovis reads it at every start: without it any local user counts as this PC (https://github.com/devswha/
+install.ps1:2005:        $starred = Invoke-GhApi 'user/starred/devswha/ovis'
+install.ps1:2008:            Write-Host 'Ovis: if it helps you, a GitHub star helps other herdr users find it: https://github.com/devswha/ovis'
+install.ps1:2013:                    $given = Invoke-GhApi '--method PUT user/starred/devswha/ovis'
+install.sh:74:REPO="devswha/ovis"
+ovis-site/404.html:36:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://github.com/
+ovis-site/_redirects:8:/Ovis.dmg https://github.com/devswha/ovis/releases/latest/download/Ovis.dmg 302
+ovis-site/_redirects:10:/Ovis.exe https://github.com/devswha/ovis/releases/latest/download/Ovis.exe 302
+ovis-site/_redirects:13:/Ovis-mac-arm64.dmg https://github.com/devswha/ovis/releases/latest/download/Ovis-mac-arm64.dmg 302
+ovis-site/_redirects:14:/Ovis-win-x64.exe https://github.com/devswha/ovis/releases/latest/download/Ovis-win-x64.exe 302
+ovis-site/_redirects:15:/Ovis-mac-x64.dmg https://github.com/devswha/ovis/releases/latest/download/Ovis-mac-x64.dmg 302
+ovis-site/_redirects:16:/Ovis-linux-x64.deb https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-x64.deb 302
+ovis-site/_redirects:17:/Ovis-linux-arm64.deb https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-arm64.deb 302
+ovis-site/_redirects:18:/Ovis-linux-x64.AppImage https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-x64.AppImage 302
+ovis-site/_redirects:19:/Ovis-linux-arm64.AppImage https://github.com/devswha/ovis/releases/latest/download/Ovis-linux-arm64.AppImage 302
+ovis-site/_redirects:21:/docs https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+ovis-site/_redirects:22:/docs/* https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+ovis-site/_redirects:23:/guide https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+ovis-site/_redirects:24:/guide/* https://github.com/devswha/ovis/blob/main/docs/guide.md 302
+ovis-site/_redirects:25:/install https://github.com/devswha/ovis/blob/main/README.md#install 302
+ovis-site/_redirects:26:/changelog https://github.com/devswha/ovis/blob/main/CHANGELOG.md 302
+ovis-site/assets/platform.js:72:   * @param {{ tag_name?: unknown, published_at?: unknown, assets?: unknown } | null} release the answer of GET /repos/devswha/ovis/releases/latest
+ovis-site/assets/platform.js:84:    return { text: `${tag} · ${published.slice(0, 10)}`, href: `https://github.com/devswha/ovis/releases/tag/${tag}` };
+ovis-site/assets/platform.js:116:    fetch("https://api.github.com/repos/devswha/ovis/releases/latest").then((r) => (r.ok ? r.json() : null)).then((release) => {
+ovis-site/beta/index.html:59:<p class="note">Found a bug? <a href="https://github.com/devswha/ovis/issues">Open an issue on GitHub</a>.</p>
+ovis-site/beta/index.html:64:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://gith
+ovis-site/index.html:1878:  {"@type": "SoftwareApplication", "@id": "https://ovis.sh/#app", "name": "Ovis", "alternateName": "herdr web UI", "url": "https://ovis.sh/", "description": "Ovis is a free, 
+ovis-site/index.html:1911:        <a class="gh-pill" href="https://github.com/devswha/ovis" aria-label="Ovis on GitHub"><svg class="gh-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentC
+ovis-site/index.html:2176:              Install <a href="https://github.com/devswha/ovis#install">the Ovis server</a> on your computer with one command. On Linux and macOS: <code>curl -fsSL https://ov
+ovis-site/index.html:2205:              Yes, anonymous usage counts, on by default. They include a random install ID, the version, your OS and CPU, how Ovis was installed, which kinds of coding agents
+ovis-site/index.html:2293:        <li><a href="https://github.com/devswha/ovis">GitHub</a></li>
+ovis-site/index.html:2295:        <li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md">Guide</a></li>
+ovis-site/index.html:2444:fetch('https://api.github.com/repos/devswha/ovis').then((r) => r.ok ? r.json() : null).then((d) => {
+ovis-site/index.html:2462:<script type="application/json" id="i18n-data">{"What's new":{"zh":"新功能","ja":"新機能","ko":"새로운 기능"},"Download for Windows":{"zh":"下载 Windows 版","ja
+ovis-site/ja/beta/index.html:59:<p class="note">バグを見つけたら <a href="https://github.com/devswha/ovis/issues">GitHub の Issue</a> で教えてください。日本語で大丈夫です。
+ovis-site/ja/beta/index.html:64:<footer><div class="wrap"><span>Ovis は devswha が作っています。</span><a href="/privacy/">プライバシー</a><a href="/support/">サポート</a><a href="/
+ovis-site/ko/beta/index.html:59:<p class="note">버그를 찾았다면 <a href="https://github.com/devswha/ovis/issues">GitHub 이슈</a>로 알려 주세요. 한국어로 써도 됩니다.</p>
+ovis-site/ko/beta/index.html:64:<footer><div class="wrap"><span>Ovis는 devswha가 만듭니다.</span><a href="/ko/privacy/">개인정보처리방침</a><a href="/ko/support/">지원</a><a href="/ko/
+ovis-site/ko/privacy/index.html:44:<p>Ovis는 devswha가 만들고, <a href="https://github.com/devswha/ovis">소스를 GitHub에</a> 공개합니다. 이 페이지의 "저희"는 devswha를 말합니
+ovis-site/ko/privacy/index.html:65:<p>이 연결은 Cloudflare(<code>relay-ap.ovis.sh</code>는 그 호스팅 업체)가 저희 대신 처리하므로, 서비스 앞단의 여느 네트워크처럼 �
+ovis-site/ko/privacy/index.html:88:<p>앱에서 알림을 켜면 휴대폰은 Apple(iOS) 또는 Google Firebase Cloud Messaging(Android)에서 푸시 토큰을 받고, 앱은 이 토큰을 PC의 알�
+ovis-site/ko/privacy/index.html:92:<li>Ovis 서버는 설치될 때, 업데이트될 때, 그리고 열린 날마다 하루 한 번 익명 사용 집계를 관리자에게 보냅니다. 여기에는 P
+ovis-site/ko/privacy/index.html:105:<p>개인정보 관련 문의는 <a href="https://github.com/devswha/ovis/issues/new">GitHub에 이슈를 남겨</a> 주세요.</p>
+ovis-site/ko/privacy/index.html:108:<footer><div class="wrap"><span>Ovis는 devswha가 만듭니다.</span><a href="/ko/privacy/">개인정보처리방침</a><a href="/ko/support/">지원</a><a href="
+ovis-site/ko/support/index.html:42:<div class="box"><p><strong>도움이 필요하거나 버그를 찾으셨나요?</strong> <a href="https://github.com/devswha/ovis/issues/new">GitHub에 이슈를 �
+ovis-site/ko/support/index.html:58:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#on-your-phone">휴대폰 설정</a></li>
+ovis-site/ko/support/index.html:59:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#access-and-safety">접근과 보안</a></li>
+ovis-site/ko/support/index.html:60:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md">Ovis 전체 안내</a></li>
+ovis-site/ko/support/index.html:64:<footer><div class="wrap"><span>Ovis는 devswha가 만듭니다.</span><a href="/ko/privacy/">개인정보처리방침</a><a href="/ko/support/">지원</a><a href="/
+ovis-site/llms.txt:13:Ovis is free and open source under the MIT license, made by devswha (https://github.com/devswha). The source is at https://github.com/devswha/ovis.
+ovis-site/llms.txt:19:- [README](https://github.com/devswha/ovis/blob/main/README.md): features, install and FAQ
+ovis-site/llms.txt:20:- [User guide](https://github.com/devswha/ovis/blob/main/docs/guide.md): quick start, supported agents, phone setup, remote PCs, access and safety, configuration, anonymous usage
+ovis-site/llms.txt:21:- [Install guide](https://github.com/devswha/ovis/blob/main/INSTALL.md): the install step by step for a coding agent, and what to do when a step fails
+ovis-site/llms.txt:22:- [Remote PCs](https://github.com/devswha/ovis/blob/main/docs/remote-pcs.md): other computers over SSH, and Windows PCs
+ovis-site/llms.txt:32:- [Changelog](https://github.com/devswha/ovis/blob/main/CHANGELOG.md)
+ovis-site/llms.txt:33:- [Security policy](https://github.com/devswha/ovis/blob/main/SECURITY.md): reporting a security problem privately
+ovis-site/llms.txt:34:- [License](https://github.com/devswha/ovis/blob/main/LICENSE): MIT
+ovis-site/privacy/index.html:44:<p>Ovis is made by devswha, who publishes its <a href="https://github.com/devswha/ovis">source on GitHub</a>. "We" on this page means devswha.</p>
+ovis-site/privacy/index.html:65:<p>Cloudflare carries these connections for us (the hosting provider, for <code>relay-ap.ovis.sh</code>), so like any network in front of a service it could record what
+ovis-site/privacy/index.html:88:<p>When you turn alerts on in the app, your phone gets a push token from Apple (iOS) or Google's Firebase Cloud Messaging (Android), and the app registers it with our p
+ovis-site/privacy/index.html:92:<li>The Ovis server sends anonymous usage counts to its maintainer: when it is installed, when it is updated, and once a day it is opened. They hold a random ID made on
+ovis-site/privacy/index.html:105:<p>Questions about privacy: <a href="https://github.com/devswha/ovis/issues/new">open an issue on GitHub</a>.</p>
+ovis-site/privacy/index.html:108:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://
+ovis-site/support/index.html:42:<div class="box"><p><strong>Need help or found a bug?</strong> <a href="https://github.com/devswha/ovis/issues/new">Open an issue on GitHub</a>. Please include your pho
+ovis-site/support/index.html:58:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#on-your-phone">Phone setup</a></li>
+ovis-site/support/index.html:59:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md#access-and-safety">Access and safety</a></li>
+ovis-site/support/index.html:60:<li><a href="https://github.com/devswha/ovis/blob/main/docs/guide.md">The full Ovis guide</a></li>
+ovis-site/support/index.html:64:<footer><div class="wrap"><span>Ovis is made by devswha.</span><a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/beta/">Beta</a><a href="https://g
+ovis-site/zh/beta/index.html:59:<p class="note">发现问题？<a href="https://github.com/devswha/ovis/issues">在 GitHub 上提交 issue</a>，用中文写就行。</p>
+ovis-site/zh/beta/index.html:64:<footer><div class="wrap"><span>Ovis 由 devswha 制作。</span><a href="/privacy/">隐私</a><a href="/support/">支持</a><a href="/zh/beta/">测试版</a><a href="h
+push-relay/test-push.ts:37:  vapidDetails: { subject: "https://github.com/devswha/ovis", publicKey: pc.publicKey, privateKey: pc.privateKey },
+push-relay/worker.test.ts:89:    vapidDetails: { subject: "https://github.com/devswha/ovis", publicKey: key.publicKey, privateKey: key.privateKey },
+relay/shell-mirror.ts:16:export const REPOSITORY = "devswha/ovis";
+scripts/build-server.ts:108:    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a rep
+scripts/changelog-fold.test.ts:9:const pull = (n: number) => `https://github.com/devswha/ovis/pull/${n}`;
+scripts/changelog-fold.test.ts:13:  "[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.2...HEAD",
+scripts/changelog-fold.test.ts:14:  "[1.2.2]: https://github.com/devswha/ovis/compare/v1.2.1...v1.2.2", "",
+scripts/changelog-fold.test.ts:30:      "[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.3...HEAD",
+scripts/changelog-fold.test.ts:31:      "[1.2.3]: https://github.com/devswha/ovis/compare/v1.2.2...v1.2.3",
+scripts/changelog-fold.test.ts:32:      "[1.2.2]: https://github.com/devswha/ovis/compare/v1.2.1...v1.2.2", "",
+scripts/changelog-fold.test.ts:65:      [changelog.replace("[Unreleased]: https://github.com/devswha/ovis/compare/v1.2.2...HEAD\n", ""), "end its links"],
+scripts/changelog-fold.ts:10:const REPO = "https://github.com/devswha/ovis";
+scripts/growth-snapshot.ts:42:const repo = argument(args, "--repo") ?? "devswha/ovis";
+scripts/install-herdr-core.test.ts:135:    const plugin = `[ "$1 $2" = "plugin list" ] && echo "- devswha.ovis (Ovis) enabled [github:devswha/ovis@v0.4.22]"; exit 0`;
+scripts/install-ovis-command.test.ts:814:    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen)`);
+scripts/install-star.test.ts:62:  *" https://raw.githubusercontent.com/devswha/ovis/$OVIS_REF/herdr-plugin.toml")
+scripts/install-star.test.ts:66:  *" https://github.com/devswha/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+scripts/install-star.test.ts:284:  const manifest = "https://raw.githubusercontent.com/devswha/ovis/v0.4.13/herdr-plugin.toml";
+scripts/install-star.test.ts:364:    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/devswha/ovis"]);
+scripts/ovis-site-platform.test.ts:94:      href: "https://github.com/devswha/ovis/releases/tag/v0.5.9",
+scripts/ovis-site.test.ts:205:    fail(oldRepo, "Use https://github.com/devswha/ovis for the repository:");
+scripts/ovis-site.test.ts:210:    const license = "https://github.com/devswha/ovis/blob/main/LICENSE";
+scripts/ovis-site.test.ts:292:      return url.includes("devswha/herdr-web-ui") ? [`${url}: the repository is https://github.com/devswha/ovis now`] : [];
+scripts/plugin-cli.ts:134:export const GUIDE = "https://github.com/devswha/ovis/blob/main/docs/guide.md";
+scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+scripts/release-ci-reuse.test.ts:11:const REPO = "devswha/ovis";
+scripts/release-ci-reuse.test.ts:632:describe("runs of devswha/ovis", () => {
+scripts/rust-heartbeat.test.ts:9:const repo = "devswha/ovis";
+scripts/self-hosted-runner.test.ts:38:      env: { PATH: process.env.PATH ?? "", GITHUB_EVENT_NAME: eventName, GITHUB_REPOSITORY: "devswha/ovis", GITHUB_EVENT_PATH: eventPath },
+scripts/self-hosted-runner.test.ts:142:        ...(event.repository === "unset" ? {} : { GITHUB_REPOSITORY: "devswha/ovis" }),
+scripts/self-hosted-runner.test.ts:1818:      ["pull_request", { pull_request: { head: { repo: { full_name: "devswha/ovis" } } } }],
+scripts/self-hosted-runner.test.ts:1819:      ["pull_request_review", { pull_request: { head: { repo: { full_name: "devswha/ovis" } } } }],
+scripts/self-hosted-runner.test.ts:1820:      ["workflow_run", { workflow_run: { head_repository: { full_name: "devswha/ovis" } } }],
+scripts/self-hosted-runner.test.ts:1875:      ["pull_request", named("Devswha/Ovis")],
+scripts/self-hosted-runner.test.ts:1876:      ["pull_request", named("devswha/ovis ")],
+scripts/self-hosted-runner.test.ts:1878:      ["pull_request", named("devswha/ovis\u200b")],
+scripts/self-hosted-runner.test.ts:1879:      ["pull_request", named("devswha/ovis\n")],
+scripts/self-hosted-runner.test.ts:1881:      ["pull_request", named({ name: "devswha/ovis" })],
+scripts/self-hosted-runner.test.ts:1897:      { raw: '"devswha/ovis"' },
+scripts/self-hosted-runner/README.md:349:(`run.sh --repo devswha/ovis --count 4 --labels self-hosted-ovis` from a copy of this directory in
+scripts/self-hosted-runner/README.md:370:run.sh --repo devswha/ovis --count 6 --reserved 2 --labels self-hosted-ovis,self-hosted-ovis-p620 ...
+scripts/self-hosted-runner/README.md:574:gh api -X POST repos/devswha/ovis/actions/runners/registration-token --jq .token \
+scripts/self-hosted-runner/README.md:583:  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/devswha/ovis/actions/runners/ID`)
+scripts/self-hosted-runner/README.md:804:  job's "Set up runner" step, which shows `Runner guard: <event> from devswha/ovis`. Do not run
+scripts/self-hosted-runner/README.md:888:Description=winvm's ephemeral runner for Native Windows install (devswha/ovis)
+scripts/self-hosted-runner/rust-heartbeat.sh:11:repo="${REPO:-devswha/ovis}"
+scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+scripts/self-hosted-runner/vm-runner.sh:56:      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/devswha/ovis --token "$T" \
+scripts/self-hosted-runner/winvm-runner.ps1:8:    [string]$Repository = 'devswha/ovis',
+scripts/self-hosted-runner/winvm-runner.sh:27:REPO=${OVIS_WINVM_REPO:-devswha/ovis}
+scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores
+server/memory/entry.test.ts:9:  project: "git:github.com/devswha/ovis",
+server/memory/project-key.test.ts:10:    ["git@github.com:devswha/ovis.git", "git:github.com/devswha/ovis"],
+server/memory/project-key.test.ts:11:    ["https://github.com/devswha/ovis", "git:github.com/devswha/ovis"],
+server/memory/project-key.test.ts:12:    ["ssh://git@github.com/devswha/ovis.git", "git:github.com/devswha/ovis"],
+server/memory/project-key.test.ts:13:    ["https://GitHub.com/Devswha/Ovis.git/", "git:github.com/devswha/ovis"],
+server/memory/project-key.test.ts:14:    ["ssh://git@github.com:22/devswha/ovis.git", "git:github.com/devswha/ovis"],
+server/memory/project-key.test.ts:22:    const key = remoteKey("https://x-access-token:ghs_abcdef0123456789@github.com/devswha/ovis.git");
+server/memory/project-key.test.ts:23:    expect(key).toBe("git:github.com/devswha/ovis");
+server/memory/project-key.test.ts:50:    await git(repo, "remote", "add", "origin", "git@github.com:devswha/ovis.git");
+server/memory/project-key.test.ts:51:    expect(await projectKeyOf(join(repo, "src", "deep"))).toBe("git:github.com/devswha/ovis");
+server/memory/store.test.ts:12:const PROJECT = "git:github.com/devswha/ovis";
+server/memory/store.test.ts:60:    expect(view.here).toEqual({ key: PROJECT, label: "devswha/ovis" });
+shared/memory.ts:122:/** `git:github.com/devswha/ovis` reads as `devswha/ovis`. */
+site/demo/index.html:33:        <a href="https://github.com/devswha/ovis">GitHub</a>
+site/demo/memory.ts:4:const PROJECT = "git:github.com/devswha/ovis";
+src/components/MemorySettings.test.tsx:16:  id: "01KA81B6YH3D0V7KQ2MZT4NP11", scope: "project", project: "git:github.com/devswha/ovis", kind: "fact", key: "release.day", title: "Release branches are c
+src/lib/markdown.test.ts:392:    expect(parseInline("https://github.com/devswha/ovis/pull/36 이런거")).toEqual([
+src/lib/markdown.test.ts:393:      link("https://github.com/devswha/ovis/pull/36"),
+src/lib/markdownHtml.test.ts:25:      "  <a href=\"https://github.com/devswha/ovis/releases/latest\"><img src=\"https://img.shields.io/github/v/release/devswha/ovis\" alt=\"Latest release\"></a>",
+src/lib/textPreview.test.ts:78:      `  ([#${no}](https://github.com/devswha/ovis/pull/${no}))`, "", "### Fixed",
+src/lib/textPreview.test.ts:80:      `  ([#${no + 1}](https://github.com/devswha/ovis/pull/${no + 1}))`, "", "",
+src/lib/webPanel.test.ts:22:    expect(panelUrl("https://github.com/devswha/ovis", lan)).toBeNull();

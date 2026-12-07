@@ -6,7 +6,7 @@ const ENTRY: MemoryEntry = {
   v: 1,
   id: "01KA81B6YH3D0V7KQ2MZT4NPRS",
   scope: "project",
-  project: "git:github.com/devswha/ovis",
+  project: "git:github.com/mineru98/ovis",
   kind: "decision",
   key: "launch.no-config-edit",
   title: "에이전트의 설정 파일은 고치지 않는다. 훅과 도구는 띄울 때의 인자로만 넣는다.",

@@ -8,7 +8,7 @@
 # route goes hosted.
 set -euo pipefail
 
-repo="${REPO:-devswha/ovis}"
+repo="${REPO:-Mineru98/ovis}"
 label="${RUST_RUNNER_LABEL:-self-hosted-ovis-rust}"
 
 online=$(gh api --paginate "repos/$repo/actions/runners?per_page=100" |

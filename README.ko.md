@@ -12,8 +12,6 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-666666?labelColor=333333" alt="MIT license"></a>
-  <a href="https://github.com/devswha/ovis/releases/latest"><img src="https://img.shields.io/github/v/release/devswha/ovis?label=release&labelColor=333333&color=666666" alt="Latest release"></a>
-  <a href="https://github.com/devswha/ovis/stargazers"><img src="https://img.shields.io/github/stars/devswha/ovis?labelColor=333333&color=666666&logo=github" alt="GitHub stars"></a>
   <a href="https://github.com/herdrdev/herdr"><img src="https://img.shields.io/badge/herdr-0.9.0%2B-666666?labelColor=333333" alt="herdr 0.9.0+"></a>
 </p>
 
@@ -23,8 +21,7 @@
   <a href="https://ovis.sh/">웹사이트</a> ·
   <a href="#install">설치</a> ·
   <a href="https://ovis.sh/demo/">데모</a> ·
-  <a href="docs/guide.md">문서</a> ·
-  <a href="https://ovis.sh/discord">디스코드</a>
+  <a href="docs/guide.md">문서</a>
 </p>
 
 <p align="center">
