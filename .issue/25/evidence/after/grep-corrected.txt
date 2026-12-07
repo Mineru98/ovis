@@ -1,0 +1,33 @@
+install.ps1:52:OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/devswha/ovis/blob/main/INSTALL.md
+install.ps1:277:    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/devswha/ovis.git', 'v*') |
+install.ps1:378:    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/devswha/ovis/releases/download' }
+install.ps1:1326:        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/devswha/ovis/$Ref/herdr-plugin.toml").Content
+install.ps1:1387:    try { Run-Tool herdr @('plugin', 'install', 'devswha/ovis', '--ref', $Ref, '--yes') }
+install.ps1:1463:                $listed = & git ls-remote 'https://github.com/devswha/ovis.git' -- $Ref "$Ref^{}"
+install.ps1:1471:                    throw "The installed plugin is at commit $($installedCommit.Substring(0, 12)), $at. This installer does not move an installed plugin to another branch or commit, or to where its branch has moved since, so $unchanged. To install $Ref, stop Ovis (herdr plugin action invoke $pluginId.stop-windows), run `$env:OVIS_FROM_SOURCE = '1'; herdr plugin install devswha/ovis --ref $Ref --yes (INSTALL.md, Update: it replaces the checkout), then run this again."
+install.ps1:1907:$tokenLine = "Ovis: on a PC other people sign in to, set OVIS_TOKEN first, where Ovis reads it at every start: without it any local user counts as this PC (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen); $tokenWhere"
+install.ps1:2005:        $starred = Invoke-GhApi 'user/starred/devswha/ovis'
+install.ps1:2008:            Write-Host 'Ovis: if it helps you, a GitHub star helps other herdr users find it: https://github.com/devswha/ovis'
+install.ps1:2013:                    $given = Invoke-GhApi '--method PUT user/starred/devswha/ovis'
+install.sh:74:REPO="devswha/ovis"
+ovis-site/assets/platform.js:70:   * @param {{ tag_name?: unknown, published_at?: unknown, assets?: unknown } | null} release the answer of GET /repos/devswha/ovis/releases/latest
+ovis-site/assets/platform.js:82:    return { text: `${tag} · ${published.slice(0, 10)}`, href: `https://github.com/devswha/ovis/releases/tag/${tag}` };
+ovis-site/assets/platform.js:114:    fetch("https://api.github.com/repos/devswha/ovis/releases/latest").then((r) => (r.ok ? r.json() : null)).then((release) => {
+ovis-site/index.html:2443:fetch('https://api.github.com/repos/devswha/ovis').then((r) => r.ok ? r.json() : null).then((d) => {
+relay/shell-mirror.ts:16:export const REPOSITORY = "devswha/ovis";
+scripts/build-server.ts:108:    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a repository secret: gh secret set ${SIGNING_KEY_VARIABLE} --env release-signing --repo devswha/ovis < <that file>. Keep a copy offline, then delete this file.`);
+scripts/install-herdr-core.test.ts:135:    const plugin = `[ "$1 $2" = "plugin list" ] && echo "- devswha.ovis (Ovis) enabled [github:devswha/ovis@v0.4.22]"; exit 0`;
+scripts/install-ovis-command.test.ts:814:    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen)`);
+scripts/install-star.test.ts:62:  *" https://raw.githubusercontent.com/devswha/ovis/$OVIS_REF/herdr-plugin.toml")
+scripts/install-star.test.ts:66:  *" https://github.com/devswha/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+scripts/install-star.test.ts:284:  const manifest = "https://raw.githubusercontent.com/devswha/ovis/v0.4.13/herdr-plugin.toml";
+scripts/install-star.test.ts:364:    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/devswha/ovis"]);
+scripts/ovis-site-platform.test.ts:94:      href: "https://github.com/devswha/ovis/releases/tag/v0.5.9",
+scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores the newest page of messages in IndexedDB so the chat shows up instantly on a cold start.</p>
