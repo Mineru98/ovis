@@ -1,0 +1,139 @@
+# commit: bba5be067c4d5d86c434ef70eebb399b86571d0b  (main, before any change)
+# git grep -nE "devswha/ovis|devswha\.ovis|ovis\.sh|devswha\.workers\.dev" -- server shared scripts package.json ':!*.test.ts' ':!*.test.tsx'
+package.json:10:    "url": "git+https://github.com/devswha/ovis.git"
+scripts/acceptance/first-run.ts:42:const APP = "https://app.ovis.sh";
+scripts/add-pc-more-relay-regression.ts:43:/** a phone's round trip to app.ovis.sh: the More sheet's step lands well within it */
+scripts/build-server.ts:108:    console.error(`private key: ${join(out, KEY_FILE)} (readable by you alone). Put it in the secret ${SIGNING_KEY_VARIABLE} of the environment release-signing, never a repository secret: gh secret set ${SIGNING_
+scripts/changelog-fold.ts:10:const REPO = "https://github.com/devswha/ovis";
+scripts/connect-dialog-scroll-regression.ts:48:    // the relay tab's sign-in asks the account service which providers it offers: a fixture, not account.ovis.sh
+scripts/connect-dialog-scroll-regression.ts:49:    await context.route("https://account.ovis.sh/v1/providers", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { providers: ["github", "google", "apple"], dev
+scripts/design-gate-qa.ts:169:const ACCOUNT = { service: "https://account.ovis.sh", providers: { providers: ["github", "google", "apple"], device: ["github", "google"], device_page: [] } };
+scripts/film/stage.ts:117:<div id="end"><img src="/_film/brand/mark-paper.png"><div class="word">Ovis</div><div class="cmd"></div><div class="tag">Your agents, in plain conversation.</div><div class="url">ovis.sh · MIT · a plugin for herd
+scripts/film/stage.ts:321:const CMD = "curl -fsSL https://ovis.sh/install.sh | sh";
+scripts/fresh-install-docker.ts:19:const pluginRoot = `$(herdr plugin list --json | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.result.plugins.find((p) => p.plugin_id === "devswha.ovis")?.plugin_root ?? "")')`;
+scripts/fresh-install-docker.ts:89:  await asUser("herdr plugin uninstall devswha.ovis >/dev/null 2>&1; curl -sf http://127.0.0.1:7317/api/health >/dev/null && pkill -f server/managed.ts; true");
+scripts/fresh-install-docker.ts:115:    await asUser("herdr plugin action invoke devswha.ovis.start >/dev/null");
+scripts/fresh-install-docker.ts:121:    await asUser("herdr plugin action invoke devswha.ovis.stop >/dev/null 2>&1; sleep 1; herdr server stop >/dev/null 2>&1; sleep 2; setsid nohup herdr server > ~/herdr-server2.log 2>&1 < /dev/null &");
+scripts/growth-snapshot.ts:42:const repo = argument(args, "--repo") ?? "devswha/ovis";
+scripts/plugin-cli.ts:134:export const GUIDE = "https://github.com/devswha/ovis/blob/main/docs/guide.md";
+scripts/plugin-link.ts:813:  if (options.preview !== true) return "app.ovis.sh";
+scripts/plugin-link.ts:2220:      `On a device already signed in to this account (the Ovis app or ${appHost(options, options.app ?? "https://app.ovis.sh")}), choose Add on ${name}.`,
+scripts/plugin-settings.ts:14:export const PLUGIN_ID = "devswha.ovis";
+scripts/plugin.ts:131:  ? "irm https://ovis.sh/install.ps1 | iex"
+scripts/plugin.ts:132:  : "curl -fsSL https://ovis.sh/install.sh | sh";
+scripts/pty-sidecar.ts:28:const RELEASES = "https://github.com/devswha/ovis/releases/download";
+scripts/relay-account-pcs-regression.ts:3: * account status is pinned, so neither account.ovis.sh nor the PC running this changes the outcome.
+scripts/relay-client-skew-regression.ts:60:const PUBLIC_REPO = "https://github.com/devswha/ovis.git";
+scripts/relay-dashboard-fixtures.ts:11:export const GLOBAL_RELAY = "wss://relay.ovis.sh";
+scripts/relay-dashboard-fixtures.ts:12:export const AP_RELAY = "wss://relay-ap.ovis.sh";
+scripts/relay-first-link-regression.ts:3: * is the in-memory fake (shared/account-service-fake.ts), routed in for https://account.ovis.sh; nothing leaves this
+scripts/relay-first-link-regression.ts:6: * - The hosted shell (dist-shell/, served as Cloudflare Pages serves it, routed in for https://app.ovis.sh), signed in,
+scripts/relay-first-link-regression.ts:44:const APP = "https://app.ovis.sh";
+scripts/relay-first-link-regression.ts:45:const ACCOUNT_SERVICE = "https://account.ovis.sh";
+scripts/relay-join-browser-qa.ts:17:const APP = "https://app.ovis.sh";
+scripts/relay-new-pc-press-regression.ts:4: * serves it and routed in for https://app.ovis.sh; the PC is a real one (createServer) behind a local Bun relay, which
+scripts/relay-new-pc-press-regression.ts:6: * routed in for https://account.ovis.sh. Nothing leaves this machine.
+scripts/relay-new-pc-press-regression.ts:36:const APP = "https://app.ovis.sh";
+scripts/relay-new-pc-press-regression.ts:37:const ACCOUNT_SERVICE = "https://account.ovis.sh";
+scripts/relay-new-pc-press-regression.ts:142:    // the provider's way back to the app is a new navigation, which the app.ovis.sh route serves
+scripts/relay-offline-reasons-regression.ts:17: * serves it on https://app.ovis.sh (routed here); the account service is the in-memory fake with the directory answered
+scripts/relay-offline-reasons-regression.ts:44:const APP = "https://app.ovis.sh";
+scripts/relay-open-bench.ts:5: * (wss://relay.ovis.sh) unless --relay names another.
+scripts/relay-open-bench.ts:188:  const result = { at: new Date().toISOString(), relay: EMULATE ? `local Bun relay, emulated RTT ${EMULATE} ms per leg` : RELAY || "wss://relay.ovis.sh", arms: ARMS, rounds: ROUNDS, files: FILES, load: loadav
+scripts/relay-panel-regression.ts:11: * neither what Tailscale does on the PC running this nor account.ovis.sh changes the outcome.
+scripts/relay-panel-regression.ts:85:const ACCOUNT_SERVICE = "https://account.ovis.sh";
+scripts/relay-panel-regression.ts:623:      connection: { route: "relay", relay: "wss://relay-ap.ovis.sh", rtt_ms: 148, since: new Date().toISOString() } };
+scripts/relay-qa-teardown-regression.ts:35:  const navigation = page.goto("https://app.ovis.sh/").then(() => null, (error: unknown) => error);
+scripts/relay-second-device-join-regression.ts:5: * sheet). Escape leaves the sheet for the front page. The shell is the real build on https://app.ovis.sh (routed
+scripts/relay-second-device-join-regression.ts:26:const APP = "https://app.ovis.sh";
+scripts/relay-second-device-join-regression.ts:36:  server_id: pc.server_id, label: pc.label, public_key: pc.public_key, relay: "wss://relay.ovis.sh",
+scripts/relay-shell-browser-qa.ts:12: * The sign-in screen and the signed-in Add a PC need the account service, which the shell offers on app.ovis.sh alone
+scripts/relay-shell-browser-qa.ts:13: * (lib/account/service.ts shellAccountServiceOf): that part routes https://app.ovis.sh to the same built shell and
+scripts/relay-shell-browser-qa.ts:14: * https://account.ovis.sh to the in-memory account service (shared/account-service-fake.ts), which its PCs use too.
+scripts/relay-shell-browser-qa.ts:430:    const APP = "https://app.ovis.sh";
+scripts/relay-shell-browser-qa.ts:431:    const ACCOUNT_SERVICE = "https://account.ovis.sh";
+scripts/relay-shell-browser-qa.ts:558:        // a redirect fulfilled here is followed on the network, past these routes (to the real app.ovis.sh): the sign-in's
+scripts/relay-shell-browser-qa.ts:559:        // way back is a new navigation instead, which the app.ovis.sh route serves
+scripts/release-guards.ts:55:export const manifestUrl = (version: number): string => `https://github.com/devswha/ovis/releases/download/remote-v${version}/manifest.json`;
+scripts/self-hosted-runner/README.md:349:(`run.sh --repo devswha/ovis --count 4 --labels self-hosted-ovis` from a copy of this directory in
+scripts/self-hosted-runner/README.md:370:run.sh --repo devswha/ovis --count 6 --reserved 2 --labels self-hosted-ovis,self-hosted-ovis-p620 ...
+scripts/self-hosted-runner/README.md:574:gh api -X POST repos/devswha/ovis/actions/runners/registration-token --jq .token \
+scripts/self-hosted-runner/README.md:583:  holding a fresh registration per job. Remove the runner (`gh api -X DELETE repos/devswha/ovis/actions/runners/ID`)
+scripts/self-hosted-runner/README.md:804:  job's "Set up runner" step, which shows `Runner guard: <event> from devswha/ovis`. Do not run
+scripts/self-hosted-runner/README.md:888:Description=winvm's ephemeral runner for Native Windows install (devswha/ovis)
+scripts/self-hosted-runner/rust-heartbeat.sh:11:repo="${REPO:-devswha/ovis}"
+scripts/self-hosted-runner/vm-runner.sh:46:    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+scripts/self-hosted-runner/vm-runner.sh:56:      IFS= read -r T; ./config.sh --unattended --disableupdate --url https://github.com/devswha/ovis --token "$T" \
+scripts/self-hosted-runner/winvm-runner.ps1:8:    [string]$Repository = 'devswha/ovis',
+scripts/self-hosted-runner/winvm-runner.sh:27:REPO=${OVIS_WINVM_REPO:-devswha/ovis}
+scripts/server-install.ts:22:export const DEFAULT_RELEASES = "https://github.com/devswha/ovis/releases/download";
+scripts/settings-rows-demo-regression.ts:457: * context: nothing reaches GitHub or account.ovis.sh.
+scripts/settings-rows-demo-regression.ts:460:  const service = "https://account.ovis.sh";
+scripts/settings-rows-demo-regression.ts:513:      // no row claims to open its PC: this page cannot tell whether the browser is paired with it at app.ovis.sh.
+scripts/settings-rows-demo-regression.ts:569: * with. The account service is a route of this context: nothing reaches Google, GitHub or account.ovis.sh.
+scripts/settings-rows-demo-regression.ts:572:  const service = "https://account.ovis.sh";
+scripts/shell-build.ts:2: * The hosted shell: the same client, built for a static host (Cloudflare Pages, app.ovis.sh)
+scripts/shell-build.ts:28: * The account metas the shell is built with: `ovis-account-service`, account.ovis.sh unless
+scripts/shell-build.ts:83: * The certificates an Android app that may open `https://app.ovis.sh/s/` links is signed with:
+scripts/shell-build.ts:98: * The files that let the phone apps open a PC's page on app.ovis.sh (a pairing link tapped in a
+scripts/shell-build.ts:119: * the shell's then refused render.html's inline script, and no page drew on app.ovis.sh.
+scripts/shell-build.ts:221:    // as Pages answers it: the first script on app.ovis.sh compares this copy's build with its own
+scripts/unconfirmed-pc-notice-regression.ts:63:    body: JSON.stringify({ label, public_key: bytesToHex(key), relay: "wss://relay.ovis.sh" }) });
+scripts/windows-install-e2e.ps1:21:$pluginId = 'devswha.ovis'
+scripts/windows-install-e2e.ps1:110:    $tags = @(git ls-remote --tags --refs 'https://github.com/devswha/ovis.git' 'v*' |
+scripts/windows-install.test.ps1:14:$state = @{ installed = $false; installs = 0; uninstalls = 0; ref = ''; running = $true; started = $false; failInstall = $false; bunVersion = '1.4.2'; failBun = $false; windowsRelease = $true; refId = 'de
+scripts/windows-install.test.ps1:138:            $readDir = if ($env:HERDR_PLUGIN_STATE_DIR) { $env:HERDR_PLUGIN_STATE_DIR } elseif (Test-Path -LiteralPath (Join-Path $handDir 'server.pid')) { $handDir } else { Join-Path $env:XDG_STATE_HOME
+scripts/windows-install.test.ps1:140:            if ((Split-Path -Leaf $readDir) -eq 'devswha.ovis' -and -not (& $live $readDir) -and (& $live $legacyDir)) { $readDir = $legacyDir }
+scripts/windows-install.test.ps1:172:            if ($state.linkedRoot) { $plugins = @(@{ plugin_id = 'devswha.ovis'; plugin_root = $state.linkedRoot }) }
+scripts/windows-install.test.ps1:177:        'plugin action invoke devswha.ovis.start-windows' { $state.started = $true; '{}' }
+scripts/windows-install.test.ps1:179:        'plugin uninstall devswha.ovis' { $state.installed = $false; $state.linkedRoot = ''; $state.uninstalls++; 'Uninstalled' }
+scripts/windows-install.test.ps1:181:        'plugin config-dir devswha.ovis' { Join-Path $ghStandIn 'config\devswha.ovis' }
+scripts/windows-install.test.ps1:258:    if ("$($args[-1])" -like 'https://raw.githubusercontent.com/devswha/ovis/*/herdr-plugin.toml') {
+scripts/windows-install.test.ps1:369:    $state.serverRecord = Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.ovis\server.pid'
+scripts/windows-install.test.ps1:414:    Assert ($message.Contains('OVIS_REF=feat/windows-install') -and $message.Contains('herdr plugin action invoke devswha.ovis.start-windows')) "A failed build must hand over the rerun and the start of t
+scripts/windows-install.test.ps1:625:                $steps.Count -eq 3 -and $steps[0] -eq 'herdr plugin action invoke devswha.ovis.stop-windows' -and (& $readBuild $steps[1]) -eq "env:OVIS_FROM_SOURCE=1|bun|$(Join-Path $pluginRoot 'scripts
+scripts/windows-install.test.ps1:626:                $steps[2] -eq 'herdr plugin action invoke devswha.ovis.start-windows') "$($case.name): the build must stay unfinished and be said not to run, with both versions, then the stop, the build 
+scripts/windows-install.test.ps1:668:            Assert ($calls -eq 'stop,install 1' -and $message -match 'bun failed' -and $message -match 'Ovis is stopped' -and -not (Test-Path -LiteralPath $state.serverRecord) -and $message.Contains('dev
+scripts/windows-install.test.ps1:697:    foreach ($folder in 'C:/Users/John Doe/AppData/Local/herdr/plugins/devswha.ovis', "C:/Users/John O'Brien/plugin", "C:/it's/a ''quoted'' one") {
+scripts/windows-install.test.ps1:706:    foreach ($script in 'C:\Users\John Doe\AppData\Local\herdr\plugins\devswha.ovis\scripts\plugin-launch.ts', "C:\Users\John O'Brien\plugin\scripts\plugin-launch.ts", "C:\it's\a ''quoted'' one\scripts\p
+scripts/windows-install.test.ps1:743:    $state.installed = $false; $state.started = $false; $state.refId = 'devswha.ovis'; $state.manifestBlocked = $false
+scripts/windows-install.test.ps1:759:            Assert (-not $state.legacyInstalled -and $state.installedId -eq 'devswha.ovis' -and $state.started) 'An install under the old id must move to the new id and start'
+scripts/windows-install.test.ps1:1077:    Assert (-not $out.Message -and $out.Said.StartsWith('usage: & ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) [-Add | -JoinFile <path>]') -and ($out.Said -replace '\s+', ' ').Contains('sh
+scripts/windows-install.test.ps1:1099:    $listed = '{"result":{"plugins":[{"plugin_id":"devswha.ovis"}]}}'
+scripts/windows-install.test.ps1:1129:    Assert ($recipe.Contains('irm https://ovis.sh/install.ps1 | iex') -and -not $recipe.Contains('"')) "control: INSTALL.md's recipe must run the installer, in one argument with no double quote: $recipe
+scripts/windows-install.test.ps1:1133:        $child = Microsoft.PowerShell.Management\Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList $recipe.Replace('irm https://ov
+scripts/windows-install.test.ps1:1211:    $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+scripts/windows-install.test.ps1:1284:                $answer = Invoke-GhApi 'user/starred/devswha/ovis'
+scripts/windows-install.test.ps1:1542:    $pluginConfig = Join-Path $ghStandIn 'config\devswha.ovis'
+scripts/windows-install.test.ps1:1549:    Assert (-not $state.linkedRoot -and ($state.coreStops -join '|') -eq (Join-Path $env:XDG_STATE_HOME 'herdr\plugins\devswha.ovis')) "The plugin's server must be stopped with herdr's state dir, and th
+server/account/listed-pc.test-helpers.ts:14:    body: JSON.stringify({ label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" }) }));
+server/account/listed-pc.test-helpers.ts:30:  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" });
+server/account/pairing.test-helpers.ts:181:  const listed = await call(`/v1/pcs/${identity.server_id}`, "PUT", { label: "PC", public_key: bytesToHex(importPublicKey(identity.public_key)), relay: "wss://relay.ovis.sh" });
+server/fixtures/omp-form-19.1.1-cut-46.txt:5:│ origin = devswha/ovis). It stores the    │ │
+server/fixtures/omp-form-19.1.1-cut.html:2:  <p>I'm adding an offline chat cache to your Ovis fork (<code>tung-dnt/ovis</code>, remote <code>fork</code>; <code>origin</code> = devswha/ovis). It stores the newest page of messages in IndexedD
+server/pc-install.ts:19:export const INSTALLER = "https://ovis.sh/install.sh";
+server/pc-install.ts:21:export const installerAt = (release: string): string => `https://raw.githubusercontent.com/devswha/ovis/${release}/install.sh`;
+server/pc-install.ts:178:  `plugins=$(herdr plugin list 2>/dev/null </dev/null); if printf '%s\\n' "$plugins" | grep -q 'devswha.ovis '; then echo launcher=plugin; elif printf '%s\\n' "$plugins" | grep -q 'devswha.herdr-web-ui '; then echo 
+server/pc-install.ts:190:  const plugin = launcher === "plugin" ? "devswha.ovis" : "devswha.herdr-web-ui";
+server/push.ts:99:const DEFAULT_SUBJECT = "https://github.com/devswha/ovis";
+server/relay/direct.ts:5: * (DIRECT_CARRIER), opens instead of relay.ovis.sh. It speaks what the relay speaks to a client
+server/relay/service.ts:76:   * app.ovis.sh looks for them, when this PC is on it; a relay of its own when this PC also names an
+server/relay/service.ts:97:export const STAGING_ACCOUNT_SERVICE = "https://account-staging.devswha.workers.dev";
+server/relay/service.ts:194:    this.app = relayEndpoint(options.app ?? process.env["OVIS_RELAY_APP_URL"] ?? "https://app.ovis.sh", "https:");
+server/remote-bundle.ts:22:  return `https://github.com/devswha/ovis/releases/download/remote-v${REMOTE_BUNDLE_VERSION}/manifest.json`;
+server/telemetry.ts:26:export const TELEMETRY_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/events";
+server/telemetry.ts:27:export const ACTIVE_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/active";
+server/telemetry.ts:28:export const COUNTS_URL = "https://herdr-web-ui-telemetry.devswha.workers.dev/v1/counts";
+server/updater.ts:45:export const PLUGIN_BINARY_REASON = "Ovis runs here as the herdr plugin's compiled server: update it with herdr (herdr plugin update devswha.ovis), then restart Ovis.";
+server/updater.ts:51:export const INSTALLED_BINARY_REASON = "Ovis runs here as an installed release: update it by running the installer again (curl -fsSL https://ovis.sh/install.sh | sh, or irm https://ovis.sh/install.ps1 | iex on Windows),
+shared/account-service-fake.ts:61:export const WEB_REDIRECT = "https://app.ovis.sh/";
+shared/memory.ts:122:/** `git:github.com/devswha/ovis` reads as `devswha/ovis`. */
+shared/relay-regions.ts:1:export const GLOBAL_RELAY = "wss://relay.ovis.sh";
+shared/relay-regions.ts:3:export const SEOUL_RELAY = "wss://relay-ap.ovis.sh";
+shared/relay-regions.ts:11:export const GLOBAL_APP = "https://app.ovis.sh";
+shared/relay-regions.ts:12:export const REGIONAL_APPS: Readonly<Record<string, string>> = { "wss://relay-ap.ovis.sh": "https://app-ap.ovis.sh" };
+shared/relay-regions.ts:17: * the other; the native apps, which allow `app.ovis.sh` only, stay.
+shared/web-policy.ts:1:export const DEFAULT_ACCOUNT_SERVICE = "https://account.ovis.sh";
+shared/web-policy.ts:76: * What the hosted shell (dist-shell/, app.ovis.sh) changes in the policy above, and nothing else:
+shared/web-policy.ts:78: * any wss: address (relay.ovis.sh, or a self-hosted relay from OVIS_RELAY_URL), and a video or a
+shared/web-policy.ts:106: * https, account.ovis.sh when it is unset, and none when it is `off` or not https.

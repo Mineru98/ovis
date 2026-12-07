@@ -1,0 +1,11 @@
+# before: main @ bba5be067, server run 100 s, relay/state.json enabled=true, OVIS_STATE_DIR isolated, herdr test session ovis-qa-23
+# /api/health -> 200 (curl at +12 s)
+## external connect() targets (loopback, AF_UNIX, resolver 127.0.0.53 excluded)
+      4 sin_port=htons(443)	inet_addr("172.67.193.190")
+      4 sin_port=htons(443)	inet_addr("104.21.12.72")
+      4 sin6_port=htons(443)	inet_pton(AF_INET6, "2606:4700:3034::ac43:c1be"
+      4 sin6_port=htons(443)	inet_pton(AF_INET6, "2606:4700:3030::6815:c48"
+      3 sin_port=htons(443)	inet_addr("64.176.234.215")
+## hostnames seen in DNS queries (names matching the cut list)
+      3 relay-ap.ovis.sh
+      3 relay.ovis.sh
