@@ -37,6 +37,10 @@ not carry.
   ([#53](https://github.com/Mineru98/ovis/pull/53))
 
 ### Fixed
+- The installer reports HTTP errors when looking up a release instead of treating them as a missing release.
+  ([#46](https://github.com/Mineru98/ovis/pull/46))
+- Antigravity usage and agent detection read the correct credential metadata and Linux data directory.
+  ([#48](https://github.com/Mineru98/ovis/pull/48))
 - A plugin's compiled server no longer says to run `herdr plugin update`, which herdr does not have:
   it says to run `herdr plugin install Mineru98/ovis` and restart Ovis.
   ([#53](https://github.com/Mineru98/ovis/pull/53))
