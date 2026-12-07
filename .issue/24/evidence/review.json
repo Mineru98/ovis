@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "issue": 24,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "ae0185fa9bf1b20227337d1b9b743c0d8fb6343f",
+  "reviewedSha": "fbf0b0e23f2e1defa9d4c734dd253548b822da9a",
+  "coverage": {
+    "total_files": 27,
+    "reviewed_files": 27,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/ConnectPhoneDialog.tsx",
+      "start_line": 75,
+      "end_line": 75,
+      "category": "bug",
+      "severity": "medium",
+      "content": "relayOffered() is now false whenever status.named is false, and SettingsDevicesPage.tsx:251 uses it to hide the whole RelayControls group (the status line and Reset relay identity). But a PC that names no relay can still have the relay switch saved as on (relay/state.json {enabled:true}, e.g. it used the hosted relay before #28): RelayService.resume() (server/relay/service.ts:524-530) then calls start(), which closes the device gate, sets enabled, and at lines 556-561 calls startDirect(), so devices paired through the relay can still connect directly on the LAN or Tailscale when direct connections were turned on. After this change Settings shows nothing about that state: no line saying 'No relay is set up on this PC: name one with OVIS_RELAY_URL', and no Reset relay identity, which was the one control that revoked every relay-paired device at once (service.ts:720). RelayDirectRow was already hidden there by phase 'off', so the direct listener has no switch at all. Suggest keeping the group (or at least Reset and the direct switch) while named is false but the saved switch is on or relay-paired devices exist, or having the server stop and clear the saved switch when no relay is named."
+    },
+    {
+      "path": "src/components/RelayShellScreens.tsx",
+      "start_line": 353,
+      "end_line": 353,
+      "category": "other",
+      "severity": "low",
+      "content": "A user-visible entry point to upstream remains that the acceptance grep (devswha/ovis|devswha\\.ovis|ovis\\.sh) cannot match: 'Open the store' links to STORE_PAGES (src/lib/appShell.ts:19-22: apps.apple.com/app/id6824664162 and play.google.com ...id=sh.ovis.app), which are upstream's store apps; SetupGuide.tsx:1016-1017 shows the same two links as store badges. The issue's goal is to remove links that lead to upstream, so either remove these or record them as a tracked follow-up."
+    }
+  ]
+}
