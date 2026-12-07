@@ -125,8 +125,8 @@ which holds binaries only. Two kinds of release there hold what the code downloa
 tag, which is never pushed by hand.
 
 **`remote-v<N>`**, where N is `REMOTE_BUNDLE_VERSION` in `shared/machines.ts`, holds one
-`herdr-web-ui-<platform>.tgz` per platform (linux-x64, linux-arm64, darwin-x64, darwin-arm64,
-win32-x64) and a `manifest.json` whose `version` is N and whose asset URLs point at this release.
+`herdr-web-ui-<platform>.tgz` per release platform (linux-x64, linux-arm64, darwin-x64, darwin-arm64)
+and a `manifest.json` whose `version` is N and whose asset URLs point at this release.
 Build each bundle with `bun run build` and then `bun run build:remote <platform>`, with
 `HERDR_BUNDLE_PTY_SIDECAR` set to that platform's Rust PTY host (`scripts/build-remote-bundle.ts`).
 Merge the per-platform `manifest-<platform>.json` files into one `manifest.json` with absolute URLs,
