@@ -388,11 +388,15 @@ test.skipIf(process.platform === "win32").each(["journal", "put", "admit", "admi
     const child = Bun.spawn([process.execPath, "-e", `
       import { createServer } from ${JSON.stringify(join(import.meta.dir, "../index.ts"))};
       import { privateStateFs } from ${JSON.stringify(join(import.meta.dir, "../private-state.ts"))};
+      import { RelayService } from ${JSON.stringify(join(import.meta.dir, "../relay/service.ts"))};
+      import { idleSocket } from ${JSON.stringify(join(import.meta.dir, "pairing.test-helpers.ts"))};
       import { readFileSync } from "node:fs";
       import { join } from "node:path";
       const c = ${JSON.stringify({ boundary, dir: f.pc.stateDir, fake: fake.url.origin, path: f.path, token: f.token, entry: f.entry, into: INTO })};
       const killed = at => { if (at === c.boundary) process.kill(process.pid, "SIGKILL"); };
+      const relay = new RelayService({ stateDir: c.dir, relay: c.entry.relay, connect: idleSocket });
       const app = createServer({ stateDir: c.dir, port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, sidecar: false,
+        relay,
         accountOpensAll: true, accountService: { url: "https://account.test", fetch: async request => {
           const path = new URL(request.url).pathname;
           const body = await request.clone().json();
