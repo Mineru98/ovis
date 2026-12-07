@@ -58,9 +58,6 @@ esac`,
   node: `case "$1" in -p) case "$(uname -m)" in aarch64 | arm64) echo "22 arm64" ;; *) echo "22 x64" ;; esac ;; *) echo v22.0.0 ;; esac`,
   curl: `echo "$*" >> "$SCRATCH/curl.calls"
 case "$*" in
-  *" https://raw.githubusercontent.com/Mineru98/ovis/$OVIS_REF/herdr-plugin.toml")
-    [ ! -e "$SCRATCH/manifest-blocked" ] || { echo "curl: (7) Failed to connect to raw.githubusercontent.com port 443" >&2; exit 7; }
-    printf 'id = "%s"\\nname = "Ovis"\\n' "$(cat "$SCRATCH/ref-id" 2>/dev/null || echo devswha.ovis)" ;;
   # a release from before the compiled server: no ovis-server.json
   *" https://github.com/Mineru98/ovis-releases/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
   *) echo "unexpected curl $*" >&2; exit 1 ;;
@@ -156,7 +153,6 @@ exec '${real}' "$@"
     }
   }
   refNames(id: string): this { writeFileSync(join(this.scratch, "ref-id"), id); return this; }
-  manifestBlocked(): this { writeFileSync(join(this.scratch, "manifest-blocked"), ""); return this; }
   installed(): this { writeFileSync(join(this.scratch, "installed"), ""); return this; }
   ghCalls(): string[] {
     const log = join(this.scratch, "gh.calls");
@@ -280,35 +276,28 @@ describe.skipIf(platform() === "win32")("install.sh over an install under the ol
 describe.skipIf(platform() === "win32")("install.sh with a release from before the rename", () => {
   const LEGACY = "devswha.herdr-web-ui";
   const OLD_RELEASE = { OVIS_REF: "v0.4.13" };
-  const manifest = "https://raw.githubusercontent.com/Mineru98/ovis/v0.4.13/herdr-plugin.toml";
+  it.concurrent("installs under the old id on a fresh PC when the tag predates the rename", async () => {
+    const pc = new Pc().refNames(LEGACY);
+    const { out, exitCode } = await pc.unattended(OLD_RELEASE);
+    expect(exitCode, out).toBe(0);
+    expect(out).toContain("Installed devswha.herdr-web-ui");
+    expect(existsSync(join(pc.scratch, "curl.calls"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "installed"))).toBe(false);
+  });
 
-  for (const blocked of [false, true]) {
-    const how = blocked ? "by its version when its manifest cannot be read" : "by its manifest";
-    it.concurrent(`installs it under the old id on a fresh PC, told ${how}`, async () => {
-      const pc = new Pc().refNames(LEGACY);
-      if (blocked) pc.manifestBlocked();
-      const { out, exitCode } = await pc.unattended(OLD_RELEASE);
-      expect(exitCode, out).toBe(0);
-      expect(out).toContain("Installed devswha.herdr-web-ui");
-      expect(readFileSync(join(pc.scratch, "curl.calls"), "utf8")).toContain(manifest);
-      expect(existsSync(join(pc.scratch, "installed"))).toBe(false);
-    });
-
-    it.concurrent(`leaves an install under the old id running, told ${how}`, async () => {
-      const pc = new Pc().legacy().refNames(LEGACY);
-      if (blocked) pc.manifestBlocked();
-      const { out, exitCode } = await pc.unattended(OLD_RELEASE);
-      expect(exitCode, out).toBe(0);
-      expect(out).toContain("already installed as a herdr plugin");
-      expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
-      expect(existsSync(join(pc.scratch, "herdr-config", "devswha.ovis", "env"))).toBe(false);
-      expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
-      expect(existsSync(join(pc.scratch, "legacy"))).toBe(true);
-    });
-  }
+  it.concurrent("leaves an install under the old id running when the tag predates the rename", async () => {
+    const pc = new Pc().legacy().refNames(LEGACY);
+    const { out, exitCode } = await pc.unattended(OLD_RELEASE);
+    expect(exitCode, out).toBe(0);
+    expect(out).toContain("already installed as a herdr plugin");
+    expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "herdr-config", "devswha.ovis", "env"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "legacy"))).toBe(true);
+  });
 
   it.concurrent("moves an install under the old id to a release after the rename, told by its version", async () => {
-    const pc = new Pc().legacy().manifestBlocked();
+    const pc = new Pc().legacy();
     const { out, exitCode } = await pc.unattended({ OVIS_REF: "v0.4.14" });
     expect(exitCode, out).toBe(0);
     expect(out).toContain("Installed devswha.ovis");
@@ -316,13 +305,15 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
     expect(readFileSync(join(pc.scratch, "herdr.calls"), "utf8")).toBe("plugin uninstall devswha.herdr-web-ui\n");
   });
 
-  it.concurrent("stops nothing for a branch whose manifest cannot be read", async () => {
-    const pc = new Pc().legacy().manifestBlocked();
+  it.concurrent("explains why a private branch cannot replace an installed legacy plugin", async () => {
+    const pc = new Pc().legacy();
     const { out, exitCode } = await pc.unattended({ OVIS_REF: "main" });
-    expect(exitCode, out).toBe(0);
-    expect(out).toContain("could not read the plugin id at main");
+    expect(exitCode, out).not.toBe(0);
+    expect(out).toContain("Use a version tag to migrate the existing plugin");
     expect(existsSync(join(pc.scratch, "legacy-stopped"))).toBe(false);
     expect(existsSync(join(pc.scratch, "herdr.calls"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "installed"))).toBe(false);
+    expect(existsSync(join(pc.scratch, "curl.calls"))).toBe(false);
   });
 
   it.concurrent("has herdr build a branch from its own sources, and a release without a compiled server as it is", async () => {
@@ -341,8 +332,8 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
     expect(existsSync(join(release.scratch, "plugin-source"))).toBe(false);
   });
 
-  it.concurrent("finds the install of a branch whose manifest cannot be read under the old id it named", async () => {
-    const pc = new Pc().refNames(LEGACY).manifestBlocked();
+  it.concurrent("finds a fresh branch install under the old id herdr reports", async () => {
+    const pc = new Pc().refNames(LEGACY);
     const { out, exitCode } = await pc.unattended({ OVIS_REF: "old-branch" });
     expect(exitCode, out).toBe(0);
     expect(out).toContain("Installed devswha.herdr-web-ui");

@@ -587,11 +587,16 @@ function Install-OvisBinaryLocked([string]$Version) {
     Get-ChildItem -LiteralPath $releases -Directory -Force -Filter '.launcher-*' | Remove-Item -Recurse -Force
     $exe = Join-Path $bin 'ovis-server.exe'
     try {
-        $running = Get-Content -Raw -LiteralPath (Join-Path $bin 'ovis-server.json') | ConvertFrom-Json
-        if ($running.version -eq $Version -and (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant() -eq $running.assets.'windows-x64'.sha256 -and (Test-Path -LiteralPath (Join-Path $bin 'dist\index.html'))) {
-            Install-OvisLauncher $at $bin $Version
-            Write-Host "Ovis: Ovis $Version is installed already in $ovisHome; nothing to do"
-            return $false
+        $installedManifest = Join-Path $bin 'ovis-server.json'
+        $running = Get-Content -Raw -LiteralPath $installedManifest | ConvertFrom-Json
+        if ($running.version -ceq $Version) {
+            $installedSignature = [IO.File]::ReadAllText("$installedManifest.sig")
+            $verified = $installedSignature -cmatch '^[A-Za-z0-9+/]{86}==\n$' -and (Test-Ed25519 ([Convert]::FromBase64String($releasePublicKey)) ([IO.File]::ReadAllBytes($installedManifest)) ([Convert]::FromBase64String($installedSignature.TrimEnd("`n"))))
+            if ($verified -and (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant() -eq $running.assets.'windows-x64'.sha256 -and (Test-Path -LiteralPath (Join-Path $bin 'dist\index.html'))) {
+                Install-OvisLauncher $at $bin $Version
+                Write-Host "Ovis: Ovis $Version is installed already in $ovisHome; nothing to do"
+                return $false
+            }
         }
     } catch { }
     $stage = Join-Path $releases ('.stage-' + [IO.Path]::GetRandomFileName().Replace('.', ''))
@@ -1321,19 +1326,16 @@ if ([version]($bunVersion -replace '-.*$', '') -lt [version]'1.4.0') { throw "Ne
 $move = $true
 if (-not (Find-Plugin)) {
     if (-not $Ref) { $Ref = Get-LatestRef 'Mineru98/ovis' }
-    $refId = try {
-        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/Mineru98/ovis/$Ref/herdr-plugin.toml").Content
-        if ($manifest -match '(?m)^id\s*=\s*"([^"]+)"') { $Matches[1] }
-    } catch { $null }
-    # raw.githubusercontent.com can be blocked where github.com is not: a release tag's version tells it too
-    if (-not $refId -and $Ref -match '^v(\d+\.\d+\.\d+)$') {
-        $refId = if ([version]$Matches[1] -ge [version]'0.4.14') { $pluginId } else { $legacyId }
+    # Stable tags before 0.4.14 used the old plugin id. Branch manifests live in the private repository.
+    if ($Ref -cmatch '^v(\d+\.\d+\.\d+)$') {
+        if ([version]$Matches[1] -lt [version]'0.4.14') { $pluginId = $legacyId }
+    } else {
+        $move = $false
     }
-    if ($refId -eq $legacyId) { $pluginId = $legacyId } elseif (-not $refId) { $move = $false }
 }
 $legacy = if ($pluginId -ne $legacyId -and $move) { Find-Plugin $legacyId } else { $null }
 if (-not $move -and (Find-Plugin $legacyId)) {
-    Write-Host "Ovis: could not read the plugin id at $Ref, so the install under $legacyId is left as it is; run this again to move it"
+    throw "Cannot determine the plugin ID for private ref $Ref. Use a version tag to migrate the existing plugin $legacyId."
 }
 # git's command that trusts a folder, as one PowerShell literal (git prints its own for a POSIX shell, with '\'' for a
 # quote, which PowerShell reads otherwise)

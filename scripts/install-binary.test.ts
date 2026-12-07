@@ -119,6 +119,30 @@ describe.skipIf(process.platform === "win32")("install.sh installs the release's
     expect(snapshot(ovis)).toEqual(before);
   });
 
+  it("accepts the same version from a new signer only after installing its verified binary", () => {
+    const { releases, key, run, binary, ovis } = pc();
+    const version = "1.2.3";
+    const dir = release(releases, version, key.privateKeyPem);
+    expect(run(`install_binary ${version}`).code).toBe(0);
+    const before = snapshot(ovis);
+
+    const nextKey = generateKeyPair();
+    const installWithNewKey = () => run(`RELEASE_PUBLIC_KEY="${nextKey.publicKey}"; install_binary ${version}`);
+    const rejected = installWithNewKey();
+    expect(rejected.out).toContain("is not a valid signature");
+    expect(rejected.code).not.toBe(0);
+    expect(snapshot(ovis)).toEqual(before);
+
+    const nextBinary = join(dir, releaseFile(PLATFORM));
+    writeFileSync(nextBinary, "#!/bin/sh\necho new publisher\n");
+    writeManifest(dir, { version, sources });
+    signManifest(dir, nextKey.privateKeyPem);
+    const renewed = installWithNewKey();
+    expect(renewed.out).toContain(`installed Ovis ${version}`);
+    expect(renewed.code).toBe(0);
+    expect(sha256(binary)).toBe(sha256(nextBinary));
+  });
+
   const spoilers: [string, (dir: string, privateKeyPem: string) => void, string][] = [
     ["a corrupt binary", (dir) => writeFileSync(join(dir, releaseFile(PLATFORM)), readFileSync(join(dir, releaseFile(PLATFORM))).map((byte, index) => (index === 12 ? byte ^ 1 : byte))), "does not match its SHA-256"],
     ["a truncated binary", (dir) => writeFileSync(join(dir, releaseFile(PLATFORM)), "#!/bin"), "bytes, not the"],

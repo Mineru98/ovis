@@ -133,16 +133,10 @@ latest_release() {
     sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' |
     sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1
 }
-# The plugin id a ref installs under, or nothing when it cannot be told. Releases before the rename
-# (0.4.13 and older) name the old id. Its manifest says so; raw.githubusercontent.com can be blocked
-# where github.com is not, and then a release tag's version tells it.
+# Stable tags before 0.4.14 used the old plugin id. Branch manifests live in the private repository.
 ref_plugin_id() {
-  ref_id=$(curl -fsSL --max-time 10 "https://raw.githubusercontent.com/$REPO/$1/herdr-plugin.toml" 2>/dev/null </dev/null |
-    sed -n '/^id *=/{s/^id *= *"\([^"]*\)".*/\1/p;q;}') || ref_id=""
-  if [ -z "$ref_id" ] && printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-    if at_least 0.4.14 "${1#v}"; then ref_id=$PLUGIN; else ref_id=$LEGACY_PLUGIN; fi
-  fi
-  printf '%s' "$ref_id"
+  printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || return 0
+  if at_least 0.4.14 "${1#v}"; then printf '%s' "$PLUGIN"; else printf '%s' "$LEGACY_PLUGIN"; fi
 }
 at_least() {
   awk -v want="$1" -v have="$2" 'BEGIN { split(want, w, "."); split(have, h, ".");
@@ -1185,14 +1179,20 @@ install_lock_drop() {
   mv "$lock" "$lock.gone-$$" && { rm -rf "$lock.gone-$$" 2>/dev/null || true; }
 }
 
-# Whether the release of $version runs in OVIS_HOME already: its manifest there names it, and the binary
-# has the SHA-256 that manifest gives it
-binary_current() {
-  [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$OVIS_HOME/bin/ovis-server.json" 2>/dev/null)" = "$version" ] || return 1
-  manifest_entry "$OVIS_HOME/bin/ovis-server.json" "$platform"
+# Reuse a release only if the current signing key verifies its manifest and the binary matches it.
+binary_current() (
+  installed_manifest="$OVIS_HOME/bin/ovis-server.json"
+  installed_signature="$installed_manifest.sig"
+  [ -f "$installed_manifest" ] && [ -f "$installed_signature" ] || return 1
+  [ "$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$installed_manifest")" = "$version" ] || return 1
+  [ "$(wc -l <"$installed_signature" | tr -d ' ')" = 1 ] && grep -Eqx '[A-Za-z0-9+/]{86}==' "$installed_signature" || return 1
+  verify_dir=$(mktemp -d) || return 1
+  trap 'rm -rf "$verify_dir"' 0
+  pick_checker && "$checker" "$RELEASE_PUBLIC_KEY" "$installed_manifest" "$installed_signature" || return 1
+  manifest_entry "$installed_manifest" "$platform"
   [ -n "$entry_sha" ] && [ -f "$OVIS_HOME/bin/ovis-server" ] && [ "$(sha256 "$OVIS_HOME/bin/ovis-server")" = "$entry_sha" ] &&
     [ -f "$OVIS_HOME/bin/dist/index.html" ]
-}
+)
 
 # In order, and nothing in OVIS_HOME changes before the last step: the manifest and its signature, checked
 # against RELEASE_PUBLIC_KEY and for this very version (a valid signature alone would let an older release
@@ -1744,7 +1744,7 @@ install_plugin() {
 
   legacy_root=""
   if [ "$move" = 0 ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
-    say "could not read the plugin id at $ref, so the install under $LEGACY_PLUGIN is left as it is; run this again to move it"
+    fail "cannot determine the plugin id for private ref $ref. Use a version tag to migrate the existing plugin $LEGACY_PLUGIN"
   elif [ "$PLUGIN" != "$LEGACY_PLUGIN" ] && herdr plugin list 2>/dev/null | grep -q "$LEGACY_PLUGIN "; then
     legacy_root=$(plugin_root "$LEGACY_PLUGIN")
     say "moving the installed plugin to its Ovis id; its settings and token come along"
