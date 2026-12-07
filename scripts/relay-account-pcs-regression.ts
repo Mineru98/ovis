@@ -64,7 +64,7 @@ function relayService(dir: string) {
     }
     return socket;
   };
-  const relayService = new RelayService({ stateDir: dir, relay: `wss://127.0.0.1:${relay.port}`, connect: local });
+  const relayService = new RelayService({ stateDir: dir, relay: `wss://127.0.0.1:${relay.port}`, app: "https://app.fixture.test", connect: local });
   cleanup.push(() => relayService.shutdown());
   return { relayService, local, synced: synced.promise };
 }
@@ -137,9 +137,13 @@ function remotePrompt(): Promise<RemotePairingRequest> {
   return bounded(found.promise, 30_000).finally(stop);
 }
 
-async function accountWindow(browser: Browser, pageErrors: string[], relation: "mine" | "elsewhere" | "other" | "signed-out" = "mine"): Promise<{ context: BrowserContext; page: Page }> {
+async function accountWindow(browser: Browser, pageErrors: string[], relation: "mine" | "elsewhere" | "other" | "signed-out" = "mine", noApp = false): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   cleanup.push(() => context.close());
+  if (noApp) await context.route("**/api/relay", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), app: "" } });
+  });
   await context.addInitScript(() => localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" })));
   await context.route("**/api/access", (route) => route.fulfill({ json: { port: 0, tailscale: { state: "missing", dns_name: null, serving_url: null, serve_command: null, serve_url: null } } }));
   // a signed-out window signs in on the link page, whose code this script approves at the fake service
@@ -220,6 +224,28 @@ cleanup.push(() => browser.close());
 let code = 0;
 try {
   const pageErrors: string[] = [];
+
+  for (const relation of ["mine", "elsewhere"] as const) {
+    const { context, page } = await accountWindow(browser, pageErrors, relation, true);
+    const made: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === "POST" && ["/api/relay/offer", "/api/relay/code", "/api/devices/pair/start"].includes(path)) made.push(path);
+    });
+    const tab = await openRelayTab(page);
+    await tab.getByText("This PC is in your account.", { exact: true }).waitFor();
+    assert.equal(await tab.getByRole("img", { name: "QR code that opens this PC in the Ovis app", exact: true }).count(), 0, "no app URL means no account QR code");
+    assert.equal(await tab.getByTestId("connect-pc-address").count(), 0, "no app URL means no account address");
+    assert.deepEqual(made, [], "opening the tab makes no pairing code");
+    if (relation === "mine") {
+      const pairing = tab.getByTestId("pair-with-code");
+      await pairing.getByRole("button", { name: "Get a pairing code", exact: true }).click();
+      await pairing.locator(".compact-pair-code").filter({ hasText: /^\d{3} \d{3}$/ }).waitFor();
+      assert.deepEqual(made, ["/api/devices/pair/start"], "the direct pairing code is made only on a press");
+    }
+    assert.deepEqual(pageErrors, [], "an online account PC without an app URL does not crash");
+    await context.close();
+  }
 
   const adding = await accountWindow(browser, pageErrors);
   // signed in, with nothing opened: the sidebar lists the account's PCs that are not in this app yet

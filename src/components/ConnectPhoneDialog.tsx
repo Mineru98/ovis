@@ -255,7 +255,7 @@ export function ConnectPhoneDialog({ asked = null, plan: givenPlan, tailscale: g
   // relay tab's top offers it beside the account QR code (AccountQr `pairHere`: online, this PC's relay ID known, and
   // not on a touch screen, which is shown no QR code), that is its one place
   const codeTab: ConnectTab = tabs.includes("relay") ? "relay" : "ssh";
-  const codeOnTop = !touch && addsOverSsh && tabs.includes("tailscale") && relay.status?.phase === "online" && relay.status.blocked === null
+  const codeOnTop = !touch && addsOverSsh && tabs.includes("tailscale") && relay.status?.phase === "online" && relay.status.blocked === null && relay.status.app !== ""
     && machines.some((machine) => machine.kind === "local" && machine.server_id !== undefined);
   const pairByCode = local.code && <PairByCode shared={sharedCode} phone={phone} />;
   useTailscaleWatch(!waiting && ((tab === "tailscale" && tailnetStep !== null) || (tab === null && local.tailscaleStep !== null)), setFresh);
@@ -1548,8 +1548,9 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
   // standing in another account than this page's, nothing is said: the tab above is its sign-in buttons (owner #25)
   const standingLabel = standing && signedIn && here !== "other";
   // what a phone scans to open this PC's page: none on a touch screen, which cannot scan itself
-  const phoneLink = !touch && standing && online && serverId !== null && relay.status !== null ? signInLink(relay.status.app, serverId, here === "mine" ? provider : null) : null;
-  const address = standing && here === "mine" && online && serverId !== null && relay.status !== null ? <PcAddress url={signInLink(relay.status.app, serverId, null)} /> : null;
+  const app = relay.status?.app;
+  const phoneLink = !touch && standing && online && serverId !== null && app ? signInLink(app, serverId, here === "mine" ? provider : null) : null;
+  const address = standing && here === "mine" && online && serverId !== null && app ? <PcAddress url={signInLink(app, serverId, null)} /> : null;
   const labelled = standing ? standingLabel : told || shown;
   return (
     <section className="connect-account-qr" aria-labelledby={labelled ? id : undefined} data-testid="connect-account-qr" data-account={here ?? undefined} data-first={first || undefined}>
