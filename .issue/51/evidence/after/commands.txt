@@ -10,8 +10,9 @@ Installer file:
 
     bun test scripts/install-ovis-command.test.ts
 
-Fast checks:
+Fast checks and a second run of the full parallel unit suite:
 
     bun run check fast
+    bun run test:unit
 
-`installer-test-output.txt` and `fast-check-output.txt` reproduce the terminal summaries verbatim. Full raw logs remain local because they contain private paths and secret-shaped test strings. The fast check ran before the test-only commit on the same source contents; its report verified that source remained unchanged throughout the run.
+`installer-test-output.txt`, `fast-check-output.txt` and `unit-repeat-output.txt` reproduce the terminal summaries verbatim. Full raw logs remain local because they contain private paths and secret-shaped test strings. The fast check ran before the test-only commit on the same source contents; its report verified that source remained unchanged throughout the run.
