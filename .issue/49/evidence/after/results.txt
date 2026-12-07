@@ -1,0 +1,15 @@
+Fresh helper installation on Darwin arm64
+
+The original issue specifies Ubuntu. The user authorized the MacBook Darwin arm64 test as an alternative; this does not demonstrate a fresh Ubuntu installation.
+
+MacMini's live Ovis used remote bundle version 59. Before installation, the Darwin arm64 SHA-256 was absent from the four existing bundle-cache entries; no platform-specific local manifest or manifest environment override was detected. The public manifest at https://github.com/Mineru98/ovis-releases/releases/download/remote-v59/manifest.json named this asset:
+https://github.com/Mineru98/ovis-releases/releases/download/remote-v59/herdr-web-ui-darwin-arm64.tgz
+Expected SHA-256: 8213ecd13f7969388e30e1e0f48007dd2e8abbfe20e8f5877fca3f6edc5d0ca2
+
+After the MacBook's independent Ovis was stopped with user approval, a new setup job presented an approval for a private web bridge bundle and starting the loopback bridge. After approval, it reported install_bundle for darwin-arm64, then start_bridge, then connected. The remote bridge registration reported managed_remote=true, and its process command identified remote-v59/ovis-server remote. The cached archive's independently computed SHA-256 was 8213ecd13f7969388e30e1e0f48007dd2e8abbfe20e8f5877fca3f6edc5d0ca2, matching the manifest.
+
+The live API did not expose the actual HTTP URL or a checksum-success log. The asset source is inferred from the live server's default source selection, the absence of an override or local manifest, the matching manifest, and the newly present verified cache archive. The code checks the archive against the manifest before publishing the cache file and checks the uploaded archive on the remote side before extraction. The connected result is consistent with those checks succeeding, but the API did not log either comparison directly. No direct HTTP capture was made.
+
+Restoration: the test helper was terminated with user approval. The original MacBook Ovis launchd service was bootstrapped and reported running, its health endpoint returned HTTP 200, its bridge registration reported managed_remote=false, and herdr processes remained present. The existing MacMini PC registration reconnected. The test-only MacMini PC registration was deleted with user approval. No pane input or pane-close request was sent.
+
+Backups: the MacBook Ovis state and launchd plist were copied before shutdown; all four MacMini cache archives were copied and checksum-verified before Ovis could evict a cached archive. The MacBook copy was taken while Ovis was running and is not a quiesced snapshot.
