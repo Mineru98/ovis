@@ -1,0 +1,2 @@
+OVIS_SERVER_SIGNING_KEY is not set, so ovis-server.json cannot be signed and the release must not be published. The owner adds the secret OVIS_SERVER_SIGNING_KEY to the environment release-signing (docs/development.md, "The server binary's signing key").
+exit status: 1

@@ -1,0 +1,2 @@
+OVIS_SERVER_SIGNING_KEY is not set, so ovis-server.json cannot be signed and the release must not be published. Set OVIS_SERVER_SIGNING_KEY to the PKCS#8 PEM private key matching the expected public key (the pinned key by default). Keep the private key securely outside the repository. Never upload it.
+exit=1
