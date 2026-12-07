@@ -1,4 +1,26 @@
 {
+  "0.5.16": {
+    "en": {
+      "improved": [
+        "Configure your own relay and hosted app for relay pairing."
+      ]
+    },
+    "ko": {
+      "improved": [
+        "릴레이 페어링에 사용할 자체 릴레이와 호스팅 앱을 설정합니다."
+      ]
+    },
+    "ja": {
+      "improved": [
+        "リレーでのペアリングには、自分のリレーとホスト型アプリを設定します。"
+      ]
+    },
+    "zh": {
+      "improved": [
+        "通过中继配对时，请配置自己的中继和托管应用。"
+      ]
+    }
+  },
   "0.5.15": {
     "en": {
       "improved": [
