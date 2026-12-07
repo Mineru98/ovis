@@ -173,7 +173,7 @@ exec '${real}' "$@"
     return existsSync(file) ? Number(readFileSync(file, "utf8").trim()) : null;
   }
   private environment(extra: Record<string, string> = {}): Record<string, string> {
-    return { PATH: join(this.scratch, "bin"), HOME: this.scratch, TMPDIR: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_REF: "v0.0.0", OVIS_FROM_SOURCE: "1", ...extra };
+    return { PATH: join(this.scratch, "bin"), HOME: this.scratch, TMPDIR: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_REF: "v0.4.14", OVIS_FROM_SOURCE: "1", ...extra };
   }
 
   async unattended(extra?: Record<string, string>): Promise<{ out: string; exitCode: number }> {
