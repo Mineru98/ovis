@@ -162,6 +162,7 @@ export const DEVICES_ZH: Record<string, string> = {
   "Code to type": "要输入的代码",
   "Type the code in {app}.": "请在 {app} 中输入代码。",
   "On the other device, open {app}, choose Pair with a code and type it. Expires in {time}. It works once.": "在另一台设备上打开 {app}，选择“用代码配对”并输入。{time} 后过期，只能使用一次。",
+  "The app address is unavailable. Update Ovis on this PC, then show a new code. Expires in {time}. It works once.": "无法获取应用地址。请在此电脑上更新 Ovis，然后显示新代码。{time} 后过期，只能使用一次。",
   "That device then shows an ID: pair only if it matches this PC's ID below, every group.": "随后该设备会显示一个 ID：只有与下方本电脑的 ID 每一组都一致时才配对。",
   "A new device joined at {time}: {name}, approved on {approver}. If that was not you, revoke it.": "{time} 新设备 {name} 经 {approver} 批准加入。如果不是你，请撤销。",
   "{name} was removed from this PC at {time}.": "{time} {name} 与此 PC 的连接已断开。",

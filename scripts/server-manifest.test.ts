@@ -233,11 +233,10 @@ it("keeps each platform's file name as installers fetch it", () => {
   expect(SERVER_PLATFORMS.map(releaseFile)).toEqual(["ovis-server-linux-x64", "ovis-server-linux-arm64", "ovis-server-darwin-arm64", "ovis-server-darwin-x64"]);
 });
 
-it("pins in install.sh and install.ps1 the public key the release jobs check against", () => {
+it("pins in install.sh the public key the release jobs check against", () => {
   expect(RELEASE_PUBLIC_KEY).toMatch(/^[A-Za-z0-9+/]{43}=$/);
   const root = join(import.meta.dir, "..");
   expect(readFileSync(join(root, "install.sh"), "utf8")).toContain(`\nRELEASE_PUBLIC_KEY="${RELEASE_PUBLIC_KEY}"\n`);
-  expect(readFileSync(join(root, "install.ps1"), "utf8")).toContain(`\n$releasePublicKey = '${RELEASE_PUBLIC_KEY}'\n`);
 });
 
 describe("verify accepts only the release as written, even when the key signed something else", () => {

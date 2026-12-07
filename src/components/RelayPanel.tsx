@@ -10,7 +10,7 @@ import { callNative, hasNativePlugin } from "../lib/nativeApp.ts";
 import { announcePairingCode, PAIRING_CODE_EVENT, QR_CODE_ENDED_CHANNEL, tellOtherWindowsQrCodeEnded, type AnnouncedCode, type RelayState } from "../lib/useRelay.ts";
 import type { RelayStatus } from "../../shared/protocol.ts";
 import { GLOBAL_APP, REGIONAL_APPS } from "../../shared/relay-regions.ts";
-import { decodeOffer } from "../../shared/relay-offer.ts";
+import { decodeOffer, relayEndpoint } from "../../shared/relay-offer.ts";
 import { QrReveal, ShareLink } from "./PhonePanel.tsx";
 import { KeyId } from "./KeyId.tsx";
 import { QrCode } from "./QrCode.tsx";
@@ -409,8 +409,8 @@ export function CompactRelay({ qr, qrExpires, failure, reset, onMinted }: { qr: 
     setBusy(false);
   }, [reset]);
   const deadline = code !== null ? code.expires_at : qrExpires;
-  // a code on this PC's own relay is found only through the app beside it, so that app is named; Ovis's is the default
-  const ownApp = code?.app !== undefined && code.app !== GLOBAL_APP && !Object.values(REGIONAL_APPS).includes(code.app) ? code.app : null;
+  const app = relayApp(code?.app);
+  const ownApp = app !== null && app !== GLOBAL_APP && !Object.values(REGIONAL_APPS).includes(app) ? app : null;
   useEffect(() => {
     if (deadline === null) return;
     const ms = Date.parse(deadline) - Date.now();
@@ -433,6 +433,10 @@ export function CompactRelay({ qr, qrExpires, failure, reset, onMinted }: { qr: 
       {(error ?? failure) !== null && <p className="settings-hint relay-error" role="alert">{error ?? failure}</p>}
     </div>
   );
+}
+
+function relayApp(app: unknown): string | null {
+  try { return typeof app === "string" ? relayEndpoint(app, "https:") : null; } catch { return null; }
 }
 
 function ThisPcId({ id }: { id: string }) {
@@ -496,6 +500,7 @@ function TypedCode({ reset, onMinted }: { reset: number; onMinted: (code: RelayC
       if (mine === request.current) setFailure(failureText(reason));
     } finally { setBusy(false); }
   };
+  const app = relayApp(code?.app);
   return (
     <>
       <div className="phone-actions">
@@ -505,7 +510,7 @@ function TypedCode({ reset, onMinted }: { reset: number; onMinted: (code: RelayC
       {code !== null && (
         <div className="relay-typed-code" role="status">
           <p className="relay-typed-code-value" aria-label={t("Code to type")}>{code.code}</p>
-          <p className="settings-hint">{t("On the other device, open {app}, choose Pair with a code and type it. Expires in {time}. It works once.", { app: new URL(code.app ?? GLOBAL_APP).host, time: left })}</p>
+          <p className="settings-hint">{app !== null ? t("On the other device, open {app}, choose Pair with a code and type it. Expires in {time}. It works once.", { app: new URL(app).host, time: left }) : t("The app address is unavailable. Update Ovis on this PC, then show a new code. Expires in {time}. It works once.", { time: left })}</p>
           <p className="settings-hint">{t("That device then shows an ID: pair only if it matches this PC's ID below, every group.")}</p>
         </div>
       )}

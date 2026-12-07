@@ -1511,6 +1511,7 @@ describe("add and login", () => {
   });
 
   it("take the code back when the output went away: a write that fails stops the run as its signal would", async () => {
+    const appUrl = "https://pair.example.test";
     const key = generateKeyPair();
     const calls: string[] = [];
     let codes = 0;
@@ -1523,11 +1524,11 @@ describe("add and login", () => {
       if (path === "/api/relay") return Response.json({ phase: "online", blocked: null });
       const soon = new Date(Date.now() + 1_000).toISOString();
       if (path === "/api/relay/code") return Response.json({ code: `ABCD-EFGH-J${++codes}`, expires_at: soon, server_id: "0123456789abcdef0123456789abcdef" });
-      if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: "0123456789abcdef0123456789abcdef", server_public_key: exportPublicKey(key.publicKey), relay: "wss://relay.ovis.sh", code: "123456" }, "https://app.ovis.sh"), expires_at: soon });
+      if (path === "/api/relay/offer") return Response.json({ url: encodeOffer({ v: 1, server_id: "0123456789abcdef0123456789abcdef", server_public_key: exportPublicKey(key.publicKey), relay: "wss://relay.ovis.sh", code: "123456" }, appUrl), expires_at: soon });
       if (path === "/api/devices/pair/cancel") { cancelled?.(); return Response.json({ ok: true, cancelled: true }); }
       return new Response(null, { status: 404 });
     } });
-    writeFileSync(join(configDir, ".env"), `PORT=${server.port}\n`);
+    writeFileSync(join(configDir, ".env"), `PORT=${server.port}\nOVIS_RELAY_APP_URL=${appUrl}\n`);
     const child = Bun.spawn(["sh", "-c", "bun scripts/plugin.ts link --code | head -n 2"], {
       cwd: ROOT, stdout: "pipe", stderr: "pipe",
       env: launchEnv({ HOST: "127.0.0.1", HERDR_PLUGIN_ROOT: ROOT, HERDR_PLUGIN_CONFIG_DIR: configDir, OVIS_STATE_DIR: join(scratch, "app-state"), OVIS_TOKEN: "" }),

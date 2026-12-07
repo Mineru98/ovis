@@ -1,13 +1,14 @@
 # Ovis relay
 
-The meeting point for a PC running Ovis and a phone or browser that cannot reach it directly, at
-`relay.ovis.sh`. Both sides dial out to the relay, which pairs their WebSockets by the PC's
-`server_id` and passes frames between them as they came. The frames are end-to-end encrypted
-between the device and the PC, so the relay carries ciphertext it has no key for.
+This fork does not provide a hosted relay. A PC running Ovis and a phone or browser that cannot
+reach it directly can use a relay you host and configure. Both sides dial out to that relay, which
+pairs their WebSockets by the PC's `server_id` and passes frames between them as they came. The
+frames are end-to-end encrypted between the device and the PC, so the relay carries ciphertext it
+has no key for.
 
 One routing core (`core.ts`) runs in two places: a Cloudflare Worker with one Durable Object per
-`server_id` (`worker.ts`, deployed as `relay.ovis.sh`), and a plain Bun server (`bun.ts`) for the
-tests and for anyone running their own.
+`server_id` (`worker.ts`), and a plain Bun server (`bun.ts`) for tests and self-hosting. The upstream
+service at `relay.ovis.sh` is not provided or configured by this fork.
 
 ## What it answers
 
@@ -299,13 +300,13 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/an
 
 ## Deploy
 
-`relay.ovis.sh` is deployed by hand with wrangler from the maintainer's PC, from main, never from CI. Run
-`bun test ./relay`, then `bunx wrangler@4.156.0 deploy` in `relay/`, signed in with `bunx wrangler login` or with
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set, then check that `https://relay.ovis.sh/health` answers
-with a 2xx.
-A deploy drops every socket; the PC and clients reconnect. It needs the `ovis.sh` zone on the deploying
-account: the route in `wrangler.toml` makes `relay.ovis.sh` a custom domain of the Worker, and
-`workers_dev = false` leaves no second address. The deploy creates the Durable Object class
+The upstream maintainer deploys `relay.ovis.sh` by hand with wrangler from main, never from CI.
+For your own deployment, run `bun test ./relay`, then `bunx wrangler@4.156.0 deploy` in `relay/`, signed in with
+`bunx wrangler login` or with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set. Check that `/health` on
+your own deployed relay address answers with a 2xx, for example `https://<your-relay-domain>/health`.
+A deploy drops every socket; the PC and clients reconnect. Configure `wrangler.toml` with your own
+Worker name and custom-domain route before deploying. The deploying account must own that domain's
+zone; `workers_dev = false` leaves no second address. The deploy creates the Durable Object class
 (`[[migrations]]`) and the rate limiters (`[[ratelimits]]`, whose `namespace_id` only has to
 be unique among the account's limiters). The Worker itself has no secrets.
 
@@ -313,8 +314,7 @@ One-time setup by the owner:
 
 1. Put the account on the Workers Paid plan (Durable Objects need it) and set a billing alert at
    $20 a month.
-2. Add the `ovis.sh` zone to that account; the first deploy attaches `relay.ovis.sh` to it as the
-   Worker's custom domain.
+2. Add your domain's zone to that account and configure its relay hostname as the Worker's custom domain.
 3. Create an API token that can edit Workers (Workers Scripts: Edit, plus the zone's Workers
    Routes and DNS for the custom domain) and note the account ID.
 4. On the PC that deploys, run `bunx wrangler login`, or set `CLOUDFLARE_API_TOKEN` and
@@ -342,13 +342,11 @@ bunx wrangler@4.156.0 deploy --env staging
 ```
 
 Put the staging account service's public key in `RELAY_PASS_KEYS` under `[env.staging.vars]` first:
-without one the Worker logs `relay.pass.settings_invalid` and lets every PC in. A test PC reaches it
-with `OVIS_RELAY_URL=wss://ovis-relay-staging.<workers.dev subdomain>.workers.dev`,
-`OVIS_ACCOUNT_SERVICE_URL=https://account-staging.devswha.workers.dev` (Ovis's staging account
-service) and `OVIS_RELAY_STAGING=1`: the PC then uses that relay alone (no regional one beside it),
-asks the staging service for its pass and sends it there and nowhere else. With any other account
-service the setting does nothing but log `relay.staging.ignored`, and a pass only ever goes to the
-relays of the service that signed it (the production one's to Ovis's production relays).
+without one the Worker logs `relay.pass.settings_invalid` and lets every PC in. The PC currently sends
+passes only from the upstream production account service to its production relays, or from the upstream
+staging account service to the explicitly configured staging relay. A fork's own account service is not
+supported for pass delivery. `OVIS_RELAY_STAGING=1` takes effect only when the relay is explicitly
+configured and the upstream staging account service is selected; it does not select either address.
 
 ## Running your own
 

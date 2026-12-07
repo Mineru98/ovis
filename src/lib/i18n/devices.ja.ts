@@ -162,6 +162,7 @@ export const DEVICES_JA: Record<string, string> = {
   "Code to type": "入力するコード",
   "Type the code in {app}.": "コードは {app} で入力してください。",
   "On the other device, open {app}, choose Pair with a code and type it. Expires in {time}. It works once.": "もう一方のデバイスで {app} を開き、「コードでペアリング」を選んで入力してください。{time} で期限切れになり、使えるのは一度だけです。",
+  "The app address is unavailable. Update Ovis on this PC, then show a new code. Expires in {time}. It works once.": "アプリのアドレスを確認できません。このPCのOvisを更新してから新しいコードを表示してください。{time} で期限切れになり、使えるのは一度だけです。",
   "That device then shows an ID: pair only if it matches this PC's ID below, every group.": "するとそのデバイスに ID が表示されます。下のこの PC の ID とすべてのまとまりが一致する場合だけペアリングしてください。",
   "A new device joined at {time}: {name}, approved on {approver}. If that was not you, revoke it.": "{time} に新しいデバイス {name} が {approver} の承認で参加しました。心当たりがなければ取り消してください。",
   "{name} was removed from this PC at {time}.": "{time} にこの PC で {name} の接続が切れました。",

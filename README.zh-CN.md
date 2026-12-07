@@ -42,15 +42,14 @@ curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install
 
 此分支不支持 Windows。
 
-**在手机上：** iPhone 应用已在 [App Store](https://apps.apple.com/app/id6824664162) 上架，Android 应用已在 [Google Play](https://play.google.com/store/apps/details?id=sh.ovis.app) 上架。打开应用就是登录页。[手机设置 →](docs/guide.md#on-your-phone)
+**在手机上：** 使用登录了同一 Tailscale 账户的手机扫描安装程序的二维码。在浏览器中打开地址后，可以将其添加到主屏幕。[手机设置 →](docs/guide.md#on-your-phone)
 
 ## 随时随地访问你的电脑
 
-用 GitHub、Google 或 Apple 登录你的 Ovis 账户（第一次登录即创建账户），账户里的电脑就会出现在你的其他设备上：Mac、Windows、Linux 上的桌面应用，iPhone 和 Android 应用，以及任意打开 [app.ovis.sh](https://app.ovis.sh) 的浏览器。应用与电脑在同一 Wi-Fi 或 Tailscale 上时直接连接；否则以及在浏览器中，通过端到端加密的 Ovis 中继连接，网络上无需任何设置。[账户如何工作 →](docs/guide.md#through-an-account)
+无需账户即可通过同一 Wi-Fi 或 Tailscale 连接。此分支默认不提供中继或托管应用。要使用中继配对，请[自行托管并配置两者](docs/guide.md#running-your-own-relay)。
 
-- **添加电脑。** 在这台电脑上打开 **设置 → 设备和电脑 → 账户**，登录并添加此电脑。新账户的第一台电脑，或刚完成两步登录后添加的电脑，可以一键加入。否则，用登录了同一账户的手机完成：在电脑上打开 **添加连接 → 手机和设备**，开启中继，点击 **显示这个二维码** 并扫描。
-- **添加手机或其他设备。** 在该设备上登录同一账户并打开电脑。如果电脑要求批准，就在这台电脑上，或在已经在用它的设备上批准。
-- **不用账户。** 也可以用 Tailscale、同一 Wi-Fi 或 SSH：在手机上选 **不登录直接开始**，在桌面上选 **添加连接 → Tailscale** 或 **直接连接**。Android 应用可以自己通过 SSH 连接电脑，还能在那里安装 Ovis。[远程电脑 →](docs/remote-pcs.md)
+- **Tailscale 或 Wi-Fi。** 在手机浏览器中打开电脑的地址。[手机设置 →](docs/guide.md#on-your-phone)
+- **自行托管的中继。** 配置中继和托管应用后，使用电脑上的中继二维码进行无账户配对。自行托管的浏览器 shell 不支持账户登录。[中继设置 →](docs/guide.md#running-your-own-relay)
 
 ## 功能
 
@@ -73,7 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install
 </p>
 </details>
 
-**限制：** 你的电脑需要开着并且能被访问（Ovis 中继、Tailscale、VPN 或 SSH 隧道）。聊天功能在 Claude Code 上是完整的，在其他智能体上要少一些；真正的终端始终可用。在 Windows 上，一行安装命令会先使用 herdr，可以在 **设置 → 关于 → 终端** 中切换到 Herdr 应用的终端。
+**限制：** 你的电脑需要开着并且能被访问（Ovis 中继、Tailscale、VPN 或 SSH 隧道）。聊天功能在 Claude Code 上是完整的，在其他智能体上要少一些；真正的终端始终可用。
 
 **隐私：** 会话留在你的电脑上，不需要账户。中继采用端到端加密（[信任模型](docs/relay.md#trust-model)）。
 

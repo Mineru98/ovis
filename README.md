@@ -40,15 +40,14 @@ curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install
 
 Windows is not supported by this fork.
 
-**On your phone:** the iPhone app is on the [App Store](https://apps.apple.com/app/id6824664162) and the Android app is on [Google Play](https://play.google.com/store/apps/details?id=sh.ovis.app). It opens on the sign-in. [Phone setup →](docs/guide.md#on-your-phone)
+**On your phone:** scan the installer's QR code on a phone signed in to the same Tailscale account. Open the address in your browser and add it to your home screen. [Phone setup →](docs/guide.md#on-your-phone)
 
 ## Your PCs, anywhere
 
-Sign in to your Ovis account with GitHub, Google or Apple (your first sign-in makes it), and the computers in it show up on your other devices: the desktop app on Mac, Windows or Linux, the iPhone and Android apps, and any browser at [app.ovis.sh](https://app.ovis.sh). The apps connect directly when they share a Wi-Fi or Tailscale with the computer; otherwise, and in a browser, they go through the Ovis relay, end-to-end encrypted, with nothing to set up on your network. [How accounts work →](docs/guide.md#through-an-account)
+Connect over the same Wi-Fi or Tailscale without an account. This fork provides no hosted relay or app by default. To use relay pairing, [host and configure both](docs/guide.md#running-your-own-relay).
 
-- **Add a computer.** On it, open **Settings → Devices and PCs → Add a connection → Ovis relay**, sign in and choose **Add this PC to my account** (it turns the relay on too). A new account's first computer, or one added right after a two-step sign-in, can go in with that one press. Otherwise, finish from a phone signed in to the same account: on the computer, open **Add a connection → Ovis relay**, choose **Phone QR code** and scan it.
-- **Add a phone or another device.** Sign in to the same account on it and open the computer. If the computer asks, approve the device on that computer or on a device that already uses it.
-- **Without an account.** Tailscale, your Wi-Fi or SSH work too: **Start without signing in** on the phone, or **Add a connection → Tailscale** or **Direct** on the desktop. The Android app reaches a computer over SSH by itself, and can install Ovis there. [Remote PCs →](docs/remote-pcs.md)
+- **Tailscale or Wi-Fi.** Open the PC's address in your phone's browser. [Phone setup →](docs/guide.md#on-your-phone)
+- **Your own relay.** After configuring a relay and hosted app, pair without an account using the PC's relay QR code. A self-hosted browser shell does not support account sign-in. [Relay setup →](docs/guide.md#running-your-own-relay)
 
 ## Features
 
@@ -71,7 +70,7 @@ Sign in to your Ovis account with GitHub, Google or Apple (your first sign-in ma
 </p>
 </details>
 
-**Limits:** your computer has to be on and reachable (the Ovis relay, Tailscale, a VPN or an SSH tunnel). Chat is complete for Claude Code and thinner for other agents; the real terminal always works. On Windows, the one-line install starts on herdr until you switch to the Herdr app's terminals in **Settings → About → Terminals**.
+**Limits:** your computer has to be on and reachable (the Ovis relay, Tailscale, a VPN or an SSH tunnel). Chat is complete for Claude Code and thinner for other agents; the real terminal always works. Windows installation is not supported by this fork.
 
 **Privacy:** sessions stay on your computer, and no account is needed. The relay is end-to-end encrypted ([trust model](docs/relay.md#trust-model)).
 

@@ -6,7 +6,7 @@ import { RELAY_CONTROLS } from "../dispatch-routes.ts";
 import { accountLabel } from "../../shared/account-asker.ts";
 import { updateRequestAllowed } from "../update-api.ts";
 import { joinVerdict } from "./join-verdict.ts";
-import { ACCOUNT_ID, AccountServiceOffError, NoAccountNamedError, ResetRegistryUnavailableError } from "./service.ts";
+import { ACCOUNT_ID, AccountServiceOffError, NoAccountNamedError, RelayAppMissingError, ResetRegistryUnavailableError } from "./service.ts";
 
 /**
  * Drive authority and the outer origin gate are shared with Portal in dispatch.ts. `caller`: the paired device
@@ -132,7 +132,7 @@ export async function handleRelayRequest(request: Request, pathname: string, con
         if (service.status().phase === "error") return fail("relay_offline", "The relay is not reachable; wait until it is online before pairing.", 409);
         if (account !== null && !ACCOUNT_ID.test(account)) return invalidAccount();
         const code = await service.pairCode(caller, account ?? undefined);
-        if (code === null) return fail("code_unavailable", "Pairing with a typed code needs Ovis's relay, or an app of your own (OVIS_RELAY_APP_URL) beside your own relay; scan the QR code instead.", 409);
+        if (code === null) return fail("code_unavailable", "The selected app cannot look up typed codes on this relay. Configure your own app with OVIS_RELAY_APP_URL, or scan the QR code instead.", 409);
         return reply(code);
       }
       case RELAY_CONTROLS.cancelCode:
@@ -218,6 +218,7 @@ export async function handleRelayRequest(request: Request, pathname: string, con
     // no account was named for this PC: its page asks for the sign-in first, and for this code only once one is named
     if (error instanceof NoAccountNamedError) return fail(error.code, error.message, 409);
     if (error instanceof ResetRegistryUnavailableError) return fail(error.code, error.message, 503);
+    if (error instanceof RelayAppMissingError) return fail(error.code, error.message, 409);
     // such a code lets a device in only on its account's word, which a PC with no account service cannot ask for
     if (error instanceof AccountServiceOffError) return fail(error.code, error.message, 409);
     // a machine makes a code for an account only: its command line says how a device is added there

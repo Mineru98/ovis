@@ -1,5 +1,7 @@
 # Linking devices with an account
 
+This fork does not provide an account service, relay or hosted app. Configure your own services before using account-based relay pairing. Upstream service addresses and sign-in restrictions in this protocol reference describe upstream deployments, not this fork's defaults. See [running your own relay and app](guide.md#running-your-own-relay).
+
 Signing in to an account opens every PC of that account on the device, and one tap removes a lost
 device from all of them. With Step 2 on, the default ([Turning Step 2 off](#turning-step-2-off)), a PC
 in an account lets in the devices the account service lists for that account (its snapshot), and
@@ -10,7 +12,7 @@ messages: who gets into a PC is decided by that PC's own device list (`devices.j
 [`shared/account-records.ts`](../shared/account-records.ts); tests use the in-memory service in
 [`shared/account-service-fake.ts`](../shared/account-service-fake.ts).
 
-In the apps: the iPhone and Android apps open on the account's sign-in, and a first sign-in makes the
+In the upstream native apps, which this fork does not provide, a first sign-in makes the
 account, or joins the account that already has its verified email
 ([Sign-in methods](#sign-in-methods)). A PC with Step 2 on joins the account with one press of **Add this PC to my
 account** on its own page ([In one press](#adding-a-pc)), and the account's devices then open it.
@@ -372,8 +374,8 @@ was made for.
 The answers carry today's fields and two more:
 
 ```json
-POST /api/relay/code  -> { "code": "ABCDE-FGHJK", "expires_at": "…", "server_id": "…", "app": "https://app.ovis.sh", "relay": "wss://relay.ovis.sh", "expect_account": "acct_1", "pairing": { "id": "<32 hex>" } }
-POST /api/relay/offer -> { "url": "https://app.ovis.sh/s/<server_id>/#offer=…", "expires_at": "…", "expect_account": "acct_1", "pairing": { "id": "<32 hex>" } }
+POST /api/relay/code  -> { "code": "ABCDE-FGHJK", "expires_at": "…", "server_id": "…", "app": "https://app.example.com", "relay": "wss://relay.example.com", "expect_account": "acct_1", "pairing": { "id": "<32 hex>" } }
+POST /api/relay/offer -> { "url": "https://app.example.com/s/<server_id>/#offer=…", "expires_at": "…", "expect_account": "acct_1", "pairing": { "id": "<32 hex>" } }
 ```
 
 `expect_account` repeats the account the call named; a PC from before this answers with neither
@@ -769,7 +771,7 @@ typed and nothing is approved on the PC. Because the code admits whoever holds i
 - The QR code is for a PC in no account. On a PC that is in one the tab has no button, and asks the
   PC for no code: it says which account the PC is in (the one this browser is signed in to,
   another one, or one it cannot tell while signed out), and while the relay is online shows a QR
-  code of another kind, the PC's own page in the hosted app (`https://app.ovis.sh/s/<server_id>/`,
+  code of another kind, the PC's own page in your configured hosted app (`https://app.example.com/s/<server_id>/`,
   with `#sign-in=<provider>` when the account is this browser's own, naming how it signed in). It
   carries no code, key or token, so it admits nobody by itself: the Ovis app (Android opens it as
   an app link) or the phone's browser signs in to that account, comes back to the PC's page and
@@ -805,7 +807,7 @@ typed and nothing is approved on the PC. Because the code admits whoever holds i
   that pairs at the PC's own address meanwhile came by another code and is not asked about.
 - The QR code is shown alone. No code to type is made for it (`POST /api/relay/code` is not sent):
   a typed code would have the same power, putting the PC in the account of whoever types it at
-  app.ovis.sh, and is far easier to read off a screen, a recording or a clipboard than a QR code
+  the configured hosted app, and is far easier to read off a screen, a recording or a clipboard than a QR code
   is to scan. Its six-digit code is its own, never one Pair with a code showed as digits, and
   **New code** ends it and asks for the offer again (no `POST /api/devices/pair/start`). A device
   without a camera pairs with the code under the relay tab's Pair with a code, or the PC is added by signing in on it (below).
@@ -1401,7 +1403,7 @@ is what authenticates the PC.
   will not parse is not an empty one: adds are refused and the mailbox pulls nothing until it is
   restored.
 - The PC collects its mailbox from `OVIS_ACCOUNT_SERVICE_URL` (https, or http on loopback only;
-  `https://account.ovis.sh` when unset, none when `off`), only while it has members and a relay identity (one on disk counts, the relay on or off; none is ever made for it). An address
+  none when unset or `off`), only while it has members and a relay identity (one on disk counts, the relay on or off; none is ever made for it). An address
   it cannot use shows as the mailbox's error in `/api/account/status`.
 - `/api/account/*` is refused to Portal visitors and open LAN windows (`owner_only`), and a `link`
   must start from the key its own session signed in with.
@@ -1718,12 +1720,12 @@ The client makes `state` (at least 128 bits) and `code_verifier` (32 random byte
 for each sign-in, keeps them with that sign-in only, and drops a callback whose `state` is missing or
 not the one it sent.
 
-`redirect_uri` is compared exactly against three forms: `https://app.ovis.sh/`,
+In the upstream account service, `redirect_uri` is compared exactly against three forms: `https://app.ovis.sh/`,
 `ovis://account/callback`, and `http://127.0.0.1:<port>/callback` on any port (a loopback redirect
 for the desktop app, RFC 8252). Anything else answers 400 `invalid_redirect_uri` before any
-sign-in. The hosted shell is built with `https://account.ovis.sh` unless `OVIS_ACCOUNT_SERVICE_URL` names another https service (none when it is `off`), and its Content-Security-Policy lets it reach `https://account.ovis.sh` (`connect-src`), and no other account service yet. In a browser it offers sign-in only on `https://app.ovis.sh`, the one page the service sends a browser back to: the regional copy beside a relay, a preview or a local run offers none, and the phone app signs in through its own scheme anywhere. The PC's own pages may reach `https://account.ovis.sh` when `OVIS_ACCOUNT_SERVICE_URL` is unset, exactly the origin it names when it is https with a host name or IPv4 address, and no account service when it is `off` or not https.
+sign-in. The upstream hosted shell is built with `https://account.ovis.sh` unless `OVIS_ACCOUNT_SERVICE_URL` names another https service (none when it is `off`), and its Content-Security-Policy lets it reach `https://account.ovis.sh` (`connect-src`), and no other account service yet. In a browser it offers sign-in only on `https://app.ovis.sh`, the one page the service sends a browser back to: the regional copy beside a relay, a preview or a local run offers none, and the phone app signs in through its own scheme anywhere. The PC's own pages may reach the origin named by `OVIS_ACCOUNT_SERVICE_URL` when it is HTTPS with a host name or IPv4 address. They reach no account service when it is unset, `off` or not HTTPS.
 
-The desktop app offers sign-in in **Settings → PCs & devices** with `https://account.ovis.sh`
+The upstream desktop app offers sign-in in **Settings → PCs & devices** with `https://account.ovis.sh`
 unless `OVIS_ACCOUNT_SERVICE_URL` names another https service. `OVIS_ACCOUNT_SERVICE_URL=off`
 turns the account off for the app and its server alike: no sign-in, no account origin in the
 pages' policy, no mailbox. A browser on the PC's own address cannot take a redirect (the service

@@ -39,7 +39,7 @@ async function pcFixture(extraCarriers: readonly string[] = []) {
     return new WebSocket(`ws://127.0.0.1:${relay.port}${target.pathname}${target.search}`);
   };
   const service = new RelayService({
-    stateDir, relay: "wss://relay.test",
+    stateDir, relay: "wss://relay.test", app: "https://app.fixture.test",
     connect: (url) => {
       const socket = toRelay(url);
       socket.addEventListener("message", (event) => { if (typeof event.data === "string" && JSON.parse(event.data).type === "sync") synced.resolve(); });

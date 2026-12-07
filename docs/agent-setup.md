@@ -16,8 +16,7 @@ The repository is private, so that PC needs a GitHub login with access to it (`g
 
 ## What happens
 
-The agent runs the one-line installer in the background with your id (on Linux and macOS `install.sh
---add --account <id>`, on Windows `install.ps1 -Add -Account <id>`). The installer leaves Ovis running and
+On Linux or macOS, the agent runs `install.sh --add --account <id>` in the background. Windows installation is not supported. The installer leaves Ovis running and
 adds the PC with a sign-in: the agent gives you an address and a code, you open the address on any device,
 check the code and sign in with GitHub or Google, then press **Add** for the PC in Ovis on a phone or
 computer signed in to that account. Then the agent checks the PC with `ovis status --json` (the account it
@@ -35,8 +34,7 @@ The agent never takes a PC out of an account without asking you, never answers a
 The Ovis apps no longer make invites. If you already have an invite line (one line that starts with
 `ovis-join:1:`, which works once, for 15 minutes), add `The invite is <the line>.` to the message above: the
 PC then joins with no sign-in. The agent puts the line in a file only your user can read, runs the installer
-with it (`install.sh --join-file <file> --account <id>`, on Windows `install.ps1 -JoinFile <file> -Account
-<id>`), never shows the line again, and deletes the file when it is done. An invite that asks for **Add**
+with it (`install.sh --join-file <file> --account <id>`), never shows the line again, and deletes the file when it is done. An invite that asks for **Add**
 shows a card on your devices: the agent tells you to press it. An invite that no longer works is not asked
 for again: the agent adds the PC with a sign-in as above.
 

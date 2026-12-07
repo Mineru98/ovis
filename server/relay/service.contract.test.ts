@@ -41,6 +41,23 @@ import { ask, ended, linkRecord, pairingPc, sendLink, setUpFor, signedInWith, vo
 const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 
+it("requires an explicit app for relay pairing", async () => {
+  const previous = process.env["OVIS_RELAY_APP_URL"];
+  delete process.env["OVIS_RELAY_APP_URL"];
+  cleanup.push(() => { if (previous === undefined) delete process.env["OVIS_RELAY_APP_URL"]; else process.env["OVIS_RELAY_APP_URL"] = previous; });
+  const f = await fixture(false, { app: undefined });
+  expect(f.service.status().app).toBe("");
+  await f.start();
+  for (const path of ["/offer", "/link"]) {
+    const response = await f.request(path, "POST");
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "relay_app_missing" } });
+  }
+  const code = await f.request("/code", "POST");
+  expect(code.status).toBe(409);
+  expect(await code.json()).toMatchObject({ error: { code: "relay_app_missing" } });
+});
+
 async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions> = {}, appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}) {
   let attempts = 0;
   const hostOptions = { port: 0, pairGuestGapMs: 0, limiters: {
@@ -58,7 +75,7 @@ async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions
   const heard: string[] = [];
   const warmOpened: ReturnType<typeof deferred<WebSocket>>[] = [deferred<WebSocket>(), deferred<WebSocket>()];
   const relayOptions = {
-    stateDir, relay: `wss://127.0.0.1:${localRelay.port}`,
+    stateDir, relay: `wss://127.0.0.1:${localRelay.port}`, app: "https://app.example.test",
     connect: (url: string) => {
       const target = new URL(url);
       const socket = new WebSocket(`ws://127.0.0.1:${localRelay.port}${target.pathname}${target.search}`);
@@ -1042,7 +1059,7 @@ async function regionalFixture({ rtt = { global: 130, regional: 13 } as { global
   const probed: string[] = [];
   const signals: AbortSignal[] = [];
   const service = new RelayService({
-    stateDir: dir, ...(named ? { relay: named } : { relay: "wss://global.test", regionalRelays: ["wss://regional.test"] }),
+    stateDir: dir, app: "https://app.example.test", ...(named ? { relay: named } : { relay: "wss://global.test", regionalRelays: ["wss://regional.test"] }),
     probe: async (relay, signal) => {
       probed.push(relay);
       signals.push(signal);
@@ -1263,8 +1280,7 @@ it("a relay that is not Ovis's own has no codes to type while the app is Ovis's,
     await f.start();
     const response = await f.request("/code", "POST");
     expect(response.status).toBe(409);
-    // the refusal names the setting a self-hosted relay is missing
-    expect(await response.json()).toMatchObject({ error: { code: "code_unavailable", message: expect.stringContaining("OVIS_RELAY_APP_URL") } });
+    expect(await response.json()).toMatchObject({ error: { code: "code_unavailable", message: "The selected app cannot look up typed codes on this relay. Configure your own app with OVIS_RELAY_APP_URL, or scan the QR code instead." } });
   }
 });
 
@@ -1280,7 +1296,7 @@ it("a relay of its own beside an app of its own: the code meets on that relay, t
   expect((await paired.http("/api/health")).status).toBe(200);
 });
 
-it("Ovis's relay beside an app of its own: the code meets on Ovis's relay, where a shell built with no relay of its own looks", async () => {
+it("Ovis's relay beside an app of its own: the code meets on Ovis's relay", async () => {
   // the PC is on Ovis's relay; its app is not Ovis's, and still finds the code there
   const f = await fixture(false, { relay: GLOBAL_RELAY, app: "https://app.example.test" });
   await f.start();
@@ -1293,7 +1309,7 @@ it("end to end: the hosted app's code screen finds the PC through the relay and 
   const f = await fixture(false, { pairCodeRelay: "wss://relay.ovis.sh" });
   await f.start();
   const minted = await mintCode(f);
-  const offer = await offerFromCode(minted.code, { connect: (url) => new WebSocket(url.replace("wss://relay.ovis.sh", `ws://127.0.0.1:${f.localRelay.port}`)) });
+  const offer = await offerFromCode(minted.code, { relay: GLOBAL_RELAY, connect: (url) => new WebSocket(url.replace("wss://relay.ovis.sh", `ws://127.0.0.1:${f.localRelay.port}`)) });
   expect(offer.server_id).toBe(minted.server_id);
   const paired = await client(f, offer);
   expect((await paired.http("/api/health")).status).toBe(200);

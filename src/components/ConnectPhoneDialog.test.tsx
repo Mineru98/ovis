@@ -204,6 +204,7 @@ describe("Connect a phone on a phone", () => {
       if (path === "/api/access/tailscale/serve") return serveReply();
       if (path === "/api/access/tailscale/open") return openReply();
       if (path === "/api/relay/code") { pending = "777111"; pendingOwn = false; return Response.json({ code: "7K3QD-M2XHA", expires_at, server_id: SERVER_ID, ...(codeApp === undefined ? {} : { app: codeApp }) }); }
+      if (path === "/api/relay/code/cancel") return Response.json({ ok: true });
       return Response.json({ error: { code: "not_found", message: "no" } }, { status: 404 });
     };
     spyOn(globalThis, "fetch").mockImplementation(Object.assign(fetch, { preconnect: globalThis.fetch.preconnect }));
@@ -492,7 +493,9 @@ describe("Connect a phone on a phone", () => {
     expect(await hint("https://app.example.test")).toEqual(["Type the code in app.example.test."]);
     expect(await hint("https://app.ovis.sh")).toEqual([]);
     expect(await hint("https://app-ap.ovis.sh")).toEqual([]);
-    expect(await hint(undefined)).toEqual([]);
+    for (const app of [undefined, "not a URL", "http://app.ovis.sh", "https://user@app.ovis.sh", "https://app.example.test/path", "https://app.example.test?x=1", "https://app.example.test#part"]) {
+      expect(await hint(app)).toEqual([]);
+    }
   });
 
   it("names the app the code is looked up by under the full panel's code to type", async () => {
@@ -502,12 +505,33 @@ describe("Connect a phone on a phone", () => {
       for (let flush = 0; flush < 3; flush += 1) await act(async () => {});
       await act(async () => { button("Show a code to type").click(); });
       for (let flush = 0; flush < 3; flush += 1) await act(async () => {});
-      const hints = all("p").map(text).flatMap((line) => /^On the other device, open ([^,]+),/.exec(line)?.[1] ?? []);
+      const panel = one('[class="relay-typed-code"]');
+      const result = text(panel);
+      expect(result).toContain("7K3QD-M2XHA");
+      expect(result).toContain("Expires in");
+      expect(result).toContain("It works once.");
+      await act(async () => { button("Hide the code").click(); });
+      expect(all('[class="relay-typed-code"]')).toHaveLength(0);
+      expect(requests).toContain("/api/relay/code/cancel");
       await mount(null);
-      return hints;
+      return result;
     };
-    expect(await hint("https://app.example.test")).toEqual(["app.example.test"]);
-    expect(await hint(undefined)).toEqual(["app.ovis.sh"]);
+    const canParse = Object.getOwnPropertyDescriptor(URL, "canParse");
+    Object.defineProperty(URL, "canParse", { configurable: true, value: undefined });
+    try {
+      expect(await hint("https://app.example.test")).toContain("open app.example.test,");
+      expect(await hint("https://app.ovis.sh")).toContain("open app.ovis.sh,");
+      expect(await hint("https://app-ap.ovis.sh")).toContain("open app-ap.ovis.sh,");
+      for (const app of [undefined, "not a URL", "javascript:alert(1)", "http://app.ovis.sh", "https://user:pass@app.example.test", "https://app.example.test/path", "https://app.example.test?x=1", "https://app.example.test#part"]) {
+        const result = await hint(app);
+        expect(result).toContain("The app address is unavailable. Update Ovis on this PC");
+        expect(result).not.toContain("app.ovis.sh");
+        expect(result).not.toContain("On the other device, open");
+      }
+    } finally {
+      if (canParse) Object.defineProperty(URL, "canParse", canParse);
+      else Reflect.deleteProperty(URL, "canParse");
+    }
   });
 
   it("pairs this phone through the relay in one tap: its own offer opens in this browser", async () => {

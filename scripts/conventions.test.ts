@@ -690,7 +690,6 @@ describe("names from before Ovis", () => {
     "crates/ovis-tui/src/main.rs": "removes the old token name from its environment too, as plugin-tui.ts withholds it",
     "scripts/install-herdr-core.test.ts": "tests that install.sh replaces an earlier install's runtime under its old name",
     "scripts/install-ovis-command.test.ts": "tests that the ovis command reads an earlier install's state dir setting under its old name",
-    "install.ps1": "reads the old settings of an earlier install",
     "docs/guide.md": "tells users the old names still work",
   };
   // released notes keep the names they shipped with

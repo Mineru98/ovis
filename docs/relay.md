@@ -1,24 +1,25 @@
 # The Ovis relay
 
+This fork configures neither a relay nor a hosted app by default. Host both yourself and set `OVIS_RELAY_URL` and `OVIS_RELAY_APP_URL` before pairing. Upstream addresses below describe upstream infrastructure, not services supplied by this fork.
+
 [← User guide](guide.md#through-the-ovis-relay) · [Trust model](#trust-model) · [Connecting](#how-a-connection-is-made) · [Ovis Mux v1](#ovis-mux-v1) · [Errors](#errors-and-close-codes) · [Versions](#versions) · [Operations](#operations) · [Code](#code)
 
 The Ovis relay lets a phone use Ovis on a PC from anywhere, with no Tailscale, port forwarding or
 account. It's off until it's turned on in **Settings → PCs & devices** on the PC. Then the PC and
 the phone each open a connection out to the relay, which joins the two. Everything they say to each
 other is end-to-end encrypted: the relay passes it on, but it can't read it, change it or add to it.
-The phone runs the same Ovis app a browser on the PC does, loaded from `app.ovis.sh` instead of from
-the PC.
+The phone runs the same Ovis app a browser on the PC does, loaded from your configured hosted app instead of from the PC.
 
 This page is the detail behind [Through the Ovis relay](guide.md#through-the-ovis-relay) in the
-guide: what the relay and `app.ovis.sh` can see, who gets in, and the protocol the phone and the PC
+guide: what the relay and hosted app can see, who gets in, and the protocol the phone and the PC
 speak. There are three parts:
 
 - **The relay service**, [`relay/`](../relay/README.md), pairs a PC's WebSockets with a phone's and
-  passes frames on as they came. `relay.ovis.sh` runs it on Cloudflare; anyone can run it with Bun.
+  passes frames on as they came. You can run it with Bun.
 - **The PC's side**, [`server/relay/`](../server/relay), keeps a connection to the relay while the
   relay is on, admits paired phones and runs their requests through the same code as a direct
   connection's.
-- **The hosted app**, the client built with `bun run build:shell` and served at `app.ovis.sh`, holds
+- **The hosted app**, the client built with `bun run build:shell` and served at your configured address, holds
   the phone's key and reaches the PC through the relay.
 
 ## Trust model
@@ -65,15 +66,12 @@ socket it opens, the PC has to prove to the relay that it holds the secret key b
 
 ### The hosted app is a trust root
 
-The encryption ends in the app on the phone, and that app comes from `app.ovis.sh`. It holds the
-phone's key for each PC and shows everything the PC sends, so whoever controls what `app.ovis.sh`
-serves (the maintainer, and Cloudflare Pages, which hosts it) could serve a version that copies both
-somewhere else. No protocol protects against the end it runs in.
+The encryption ends in the app on the phone. The configured app holds the phone's key for each PC and shows everything the PC sends, so whoever controls its hosting could serve a version that copies both elsewhere. No protocol protects against the end it runs in.
 
 What keeps that in check:
 
-- Only the maintainer deploys it, by hand with wrangler from their own PC.
-- The app's own pages run scripts from `app.ovis.sh` only. Their Content-Security-Policy is the one
+- Restrict who can deploy your hosted app.
+- The app's own pages run scripts from its own origin only. Their Content-Security-Policy is the one
   the PC's own server sends, with only the relay's `wss:` connections, the account service (`https://account.ovis.sh`) and
   `blob:` media and frames added (`shellContentSecurityPolicy()` in [`server/static.ts`](../server/static.ts)). A rendered
   HTML page from the PC runs apart from them, in a sandboxed render host with the PC's own policy
@@ -92,19 +90,19 @@ What keeps that in check:
   without the app.
 
 Once a phone has opened a PC, the app's service worker starts that PC's page from the copy of the
-app it kept and fetches `app.ovis.sh`'s in the background for the next open
+app it kept and fetches the configured host's copy in the background for the next open
 ([`public/sw.js`](../public/sw.js)), so a reopen doesn't wait on the host. A new release, a fix
 included, therefore reaches a phone on the open after the one that fetched it. A copy kept more
 than a day ago is not opened first: the host is asked, the copy is used only when it doesn't
 answer. A PC newer than the app reloads the page once onto the host's copy at once (`reloadPage` in
 [`src/lib/relay/shell.tsx`](../src/lib/relay/shell.tsx)).
 
-To take `app.ovis.sh` out of the picture, [host the app yourself](guide.md#running-your-own-relay).
+[Host the app yourself](guide.md#running-your-own-relay) and trust its deployment.
 
 ### Who gets in
 
 **Pairing.** While the relay is online, **Settings → PCs & devices** on the PC shows a QR code
-holding a link of the form `https://app.ovis.sh/s/<server_id>/#offer=<data>`. The data names the PC
+holding a link of the form `https://app.example.com/s/<server_id>/#offer=<data>`, using your configured app origin. The data names the PC
 (`server_id`), its public key, the relay's address, a pairing code and the PC's host name (at most 64
 characters), which the phone lists the PC under
 ([`shared/relay-offer.ts`](../shared/relay-offer.ts)). It sits in the link's fragment, which
@@ -208,7 +206,7 @@ then waits for the approval. On a PC's own page, the join shows the digits under
 
 **Pairing with a typed code.** For a device with no camera pointed at the PC, **Show a code to
 type** under the QR code shows ten characters, `XXXXX-XXXXX` (Crockford base32: no I, L, O or U;
-O, I and L typed are read as 0, 1 and 1), and **Pair with a code** on app.ovis.sh (or the PC's own
+O, I and L typed are read as 0, 1 and 1), and **Pair with a code** on the configured app (or the PC's own
 app, below) takes them (in a browser, in the **Ovis relay** tab of the signed-out front page, **Connect a PC**, or under
 **Add a PC → Scan a QR code**, the front page itself when no account service runs). The code finds the PC and hands the device the same offer the QR code carries, then the
 device pairs with the six-digit code in it as a scanned QR code does: nothing else admits it
@@ -217,7 +215,7 @@ device pairs with the six-digit code in it as a scanned QR code does: nothing el
 [`src/lib/relay/pairCode.ts`](../src/lib/relay/pairCode.ts)).
 
 1. Its first three characters are a public **nameplate**: the PC holds a rendezvous for it on
-   `relay.ovis.sh` (`/v1/pair`, [relay/README.md](../relay/README.md#what-it-answers)), and the
+   the configured relay (`/v1/pair`, [relay/README.md](../relay/README.md#what-it-answers)), and the
    device joins it. The PC proves its relay key for that nameplate before the relay lets it hold
    one, and sends its [relay pass](#relay-pass) there as on its other sockets. The other seven (35 bits) are the **password**, which never leaves either end.
 2. The two run CPace ([draft-irtf-cfrg-cpace-21](https://datatracker.ietf.org/doc/draft-irtf-cfrg-cpace/),
@@ -243,8 +241,7 @@ long as it; the PC checks that code is still the pending one before it sends the
 device that knew the code it ran out otherwise. Wrong typed codes do not count toward the 20 failed
 relay pairings that pause QR pairing. A code is a relay control like the QR code: made on the PC or
 a direct connection, never through the relay (`local_required`) or by a Portal visitor. The PC
-offers codes on `relay.ovis.sh`, where app.ovis.sh looks for them, and on a relay of its own only when
-`OVIS_RELAY_APP_URL` names an app of its own too, built with the same `OVIS_RELAY_URL` so it looks
+offers codes only when `OVIS_RELAY_APP_URL` names an app. For a self-hosted relay, build that app with the same `OVIS_RELAY_URL` so it looks
 there (`<meta name="ovis-relay">`); a relay of its own with app.ovis.sh or its regional copy answers
 409 `code_unavailable`, and a build that names one of Ovis's relays writes no meta. The relay sees
 the nameplate, when the two meet and how big the frames are.
@@ -313,6 +310,8 @@ code as well ([Access and safety](guide.md#access-and-safety)).
 
 ### A PC with no screen
 
+Configure `OVIS_ACCOUNT_SERVICE_URL`, `OVIS_RELAY_URL` and `OVIS_RELAY_APP_URL` before using account-based relay pairing. This fork provides none of these services by default. A self-hosted browser shell cannot sign in to an account; use accountless pairing there. See [running your own relay](guide.md#running-your-own-relay).
+
 A PC you reach only over SSH (a home server, a desktop in another room) links itself from its own
 terminal, with the same two ways its Settings page offers and the same rules. The installer's
 `ovis` command runs them ([In a terminal](guide.md#in-a-terminal)); from a checkout, or on Windows,
@@ -370,8 +369,8 @@ page in the browser itself, as `codex login` does; the address and code stay on 
 it is off. `add` waits for it to come online once this PC is in the account; `--qr` and `--approve` wait
 for it before they show or ask anything.
 
-- **`add`** signs in the way a PC's own page does: it prints the Ovis sign-in page
-  (`https://account.ovis.sh/link`), a code and a QR code of the page with the code filled in. On any
+- **`add`** signs in the way a PC's own page does: it prints the sign-in page returned by the
+  configured account service, a code and a QR code of the page with the code filled in. On any
   device, open it, check the code, choose **Continue with GitHub** or **Continue with Google**, sign
   in, and confirm. An account service without that page, or `--github` / `--google`, uses the
   provider's own device page and its code instead. Signing in adds nothing by itself, but whoever
@@ -410,7 +409,7 @@ for it before they show or ask anything.
   roughly where it asked from, when it was listed and the minutes left. **Add** there is the
   account's one-press admission of this PC (`POST /v1/pcs/{server_id}/admit`, [In one
   press](account.md#adding-a-pc)): the account service takes it from a sign-in made in that app
-  within the last 10 minutes, or an older one that the phone app or app.ovis.sh proves by itself with
+  within the last 10 minutes, or an older one that an account-capable client proves by itself with
   the key that sign-in registered (any other sign-in older than that gets **Sign in again**, and the
   add goes on after it), within the account's daily cap of such adds, and tells the account's other
   devices. The command asks this PC every 6 seconds (every 15
@@ -484,7 +483,7 @@ for it before they show or ask anything.
   PC listed by such a sign-in no relay pass until a device of the account pressed **Add** for it, so
   there the relay does not come online and `--qr` stops after its 30 seconds unless that was done; plain
   `add` is the way there. A device signed in to the same
-  account that scans it (or types the code at app.ovis.sh, **Pair with a code**) is paired, puts
+  account that scans it (or types the code at the configured app, **Pair with a code**) is paired, puts
   this PC in the account and brings in the account's other devices: there is no **Add** to press,
   no digits to compare and nothing to answer in the terminal. The code is made for that account
   (`x-ovis-expect-account` on both calls, [A code made for an account](account.md#a-code-made-for-an-account)):
@@ -607,7 +606,7 @@ for it before they show or ask anything.
 - **`add --approve`** signs in and lists the PC the same way, shows no code, and waits. Like `--qr`, it
   waits for the relay first, which Ovis's own account service lets come online for such a listing only
   once a device of the account pressed **Add** on its card. On a device
-  already signed in to this account (the Ovis app or app.ovis.sh), choose **Add** on this PC; the
+  already signed in to this account (the Ovis app or configured hosted app), choose **Add** on this PC; the
   terminal shows the request with its six digits, which that device asks you to type there
   (**… wants to add this PC to your account. Type 123 456 on that device, or check that it shows
   the same number, then type 456 here to approve, or press Enter to decline**). A request that
@@ -681,7 +680,7 @@ for it before they show or ask anything.
   that ends sooner (the PC was added, Ctrl+C) leaves the window to run out by itself, within ten
   minutes.
 - **`link --code`** prints what **Connect a device** shows: the code to type in the PC's app
-  (app.ovis.sh unless `OVIS_RELAY_APP_URL` names another, **Pair with a code**), the relay pairing
+  (the app named by `OVIS_RELAY_APP_URL`, **Pair with a code**), the relay pairing
   link as a QR code drawn in the terminal, and this PC's ID for the other device to compare. Both
   renew when they run out. When the relay mints no typed code (a relay of its own beside Ovis's app
   or its regional copy, or one that refuses it), it says why and shows a QR code of its own alone. Its QR code carries its own code to type, else a fresh code (`x-ovis-pairing`,
@@ -834,7 +833,7 @@ it, and the identity reset is refused.
 ## How a connection is made
 
 1. **The PC connects.** With the relay on, the PC opens a control WebSocket to
-   `wss://relay.ovis.sh/v1/ws?server_id=<id>&role=server&v=1&proof=1&public_key=<64 lowercase hex>`.
+   `wss://relay.example.com/v1/ws?server_id=<id>&role=server&v=1&proof=1&public_key=<64 lowercase hex>`, using the configured relay.
    The `server_id` is the first 16 bytes of
    `SHA256(UTF8("ovis-relay-server-id-v1") || public_key)`, encoded as 32 lowercase hex digits. Before the
    relay lets that socket, or any data socket below, take the PC's place, it sends a fresh
@@ -1284,8 +1283,7 @@ It is null while nothing is wrong, and absent from a server older than this fiel
 
 ## Operations
 
-The maintainer runs `relay.ovis.sh` and `app.ovis.sh` as a best effort, with no promise that either
-is always up.
+This fork does not operate `relay.ovis.sh` or `app.ovis.sh`. The following deployment notes describe upstream infrastructure, not services provided by this fork.
 
 - **`relay.ovis.sh`** is a Cloudflare Worker with one Durable Object per PC. Only the maintainer
   deploys it, by hand with wrangler from their own PC ([relay/README.md](../relay/README.md#deploy)). A deploy
@@ -1320,11 +1318,7 @@ Angeles). Regional relay endpoints run the same relay (`relay/bun.ts` behind a T
 them; the list is `REGIONAL_RELAYS` in [`shared/relay-regions.ts`](../shared/relay-regions.ts), now
 `relay-ap.ovis.sh` in Seoul.
 
-- **The PC chooses.** A PC with no `OVIS_RELAY_URL` measures each relay's `/health` when the relay
-  is turned on (the best of two round trips after a first one that opens the connection). A regional
-  relay that answers in at most half the global relay's time, with both answering, is saved in
-  `relay/region.json` under `OVIS_STATE_DIR` and kept from then on; with none saved, the PC measures
-  again at every start, and a measurement that finishes after the relay was turned off is dropped.
+- **The PC chooses.** A PC with no `OVIS_RELAY_URL` offers no relay and makes no measurements. When an upstream regional relay is explicitly configured, the following upstream regional behavior applies.
   A PC with `OVIS_RELAY_URL` set uses that relay alone, unless it names one of Ovis's regional
   relays: that one is used with no measuring, and beside `relay.ovis.sh`, as below.
 - **It stays on both.** The PC keeps its link to `relay.ovis.sh` and opens a second one, with the

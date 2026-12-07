@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import type { Plugin } from "vite";
 import { relayEndpoint } from "../shared/relay-offer.ts";
 import { GLOBAL_RELAY, REGIONAL_APPS, REGIONAL_RELAYS } from "../shared/relay-regions.ts";
-import { accountServiceOrigin, DEFAULT_ACCOUNT_SERVICE, IMMUTABLE_CACHE, pagePolicy, REVALIDATE, shellContentSecurityPolicy } from "../shared/web-policy.ts";
+import { accountServiceOrigin, IMMUTABLE_CACHE, pagePolicy, REVALIDATE, shellContentSecurityPolicy } from "../shared/web-policy.ts";
 
 export const SHELL_MODE = "shell";
 export const SHELL_OUT_DIR = "dist-shell";
@@ -25,13 +25,12 @@ export const SHELL_META = '<meta name="ovis-shell" content="relay" />';
 const MANIFEST_LINK = /<link rel="manifest" href="\/manifest\.webmanifest(\?[^"]*)?"/;
 
 /**
- * The account metas the shell is built with: `ovis-account-service`, account.ovis.sh unless
- * OVIS_ACCOUNT_SERVICE_URL names another https origin (none when it is `off` or not https, and the
- * shell offers no sign-in), as on the PC's own pages; and `ovis-account-providers` from
+ * The account metas the shell is built with: `ovis-account-service` from OVIS_ACCOUNT_SERVICE_URL
+ * when it names an https origin, otherwise none; and `ovis-account-providers` from
  * OVIS_ACCOUNT_PROVIDERS (GitHub alone without it, until the service's own list answers).
  */
 export function accountMetas(env: Record<string, string | undefined>): string[] {
-  const origin = accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? DEFAULT_ACCOUNT_SERVICE);
+  const origin = accountServiceOrigin(env["OVIS_ACCOUNT_SERVICE_URL"] ?? "");
   if (origin === null) return [];
   const providers = (env["OVIS_ACCOUNT_PROVIDERS"] ?? "").split(",").map((name) => name.trim()).filter((name) => name === "github" || name === "google" || name === "apple");
   return [`<meta name="ovis-account-service" content="${origin}" />`, ...(providers.length > 0 ? [`<meta name="ovis-account-providers" content="${providers.join(",")}" />`] : [])];
@@ -39,9 +38,9 @@ export function accountMetas(env: Record<string, string | undefined>): string[] 
 
 /**
  * The relay meta the shell is built with: `ovis-relay` from OVIS_RELAY_URL, the self-hosted relay a
- * PC that names this copy as its app (OVIS_RELAY_APP_URL) holds typed codes on; none without it or
- * for one of Ovis's relays, whose PCs hold codes on the global one, where the shell looks without a
- * meta. A value the PC refuses (relayEndpoint) fails the build.
+ * PC that names this copy as its app (OVIS_RELAY_APP_URL) holds typed codes on. Ovis's regional
+ * relays hold codes on its global relay. No relay is used without a meta. A value the PC refuses
+ * (relayEndpoint) fails the build.
  */
 export function relayMetas(env: Record<string, string | undefined>): string[] {
   const named = env["OVIS_RELAY_URL"];
@@ -50,7 +49,8 @@ export function relayMetas(env: Record<string, string | undefined>): string[] {
   try { origin = relayEndpoint(named, "wss:"); } catch (error) {
     throw new Error(`OVIS_RELAY_URL must be a wss origin such as wss://relay.example.com, not ${JSON.stringify(named)}`, { cause: error });
   }
-  return origin === GLOBAL_RELAY || REGIONAL_RELAYS.includes(origin) ? [] : [`<meta name="ovis-relay" content="${origin}" />`];
+  const codeRelay = REGIONAL_RELAYS.includes(origin) ? GLOBAL_RELAY : origin;
+  return [`<meta name="ovis-relay" content="${codeRelay}" />`];
 }
 
 /**
