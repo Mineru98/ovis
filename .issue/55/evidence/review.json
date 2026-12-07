@@ -5,11 +5,17 @@
   "status": "reviewed",
   "base": "main",
   "mergeBase": "13134597d984e0ebb3548f8a5cd5709354348d9a",
-  "reviewedSha": "811ee0f8e0d0ac1a22600a85c48196bdd6292075",
+  "reviewedSha": "d33e488e9d3242572b8c360760a94dacc9bd5017",
   "coverage": {
     "total_files": 6,
     "reviewed_files": 6,
     "skipped_files": []
   },
-  "findings": []
+  "findings": [],
+  "equivalence": {
+    "originalReviewedSha": "811ee0f8e0d0ac1a22600a85c48196bdd6292075",
+    "rewrittenImplementationSha": "8d4cfc7d8fe7b2e419024b3df28dbb30cb4fee69",
+    "tree": "8588c4f3f3a48934bbc745c90bb2f15d73b4e840",
+    "verification": "Independent review confirmed identical implementation trees and corresponding parents. The later correction updates two publishing guides and was independently reviewed."
+  }
 }
