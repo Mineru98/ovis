@@ -12,7 +12,7 @@ messages: who gets into a PC is decided by that PC's own device list (`devices.j
 [`shared/account-records.ts`](../shared/account-records.ts); tests use the in-memory service in
 [`shared/account-service-fake.ts`](../shared/account-service-fake.ts).
 
-In the apps: the iPhone and Android apps open on the account's sign-in, and a first sign-in makes the
+In the upstream native apps, which this fork does not provide, a first sign-in makes the
 account, or joins the account that already has its verified email
 ([Sign-in methods](#sign-in-methods)). A PC with Step 2 on joins the account with one press of **Add this PC to my
 account** on its own page ([In one press](#adding-a-pc)), and the account's devices then open it.
@@ -1403,7 +1403,7 @@ is what authenticates the PC.
   will not parse is not an empty one: adds are refused and the mailbox pulls nothing until it is
   restored.
 - The PC collects its mailbox from `OVIS_ACCOUNT_SERVICE_URL` (https, or http on loopback only;
-  `https://account.ovis.sh` when unset, none when `off`), only while it has members and a relay identity (one on disk counts, the relay on or off; none is ever made for it). An address
+  none when unset or `off`), only while it has members and a relay identity (one on disk counts, the relay on or off; none is ever made for it). An address
   it cannot use shows as the mailbox's error in `/api/account/status`.
 - `/api/account/*` is refused to Portal visitors and open LAN windows (`owner_only`), and a `link`
   must start from the key its own session signed in with.

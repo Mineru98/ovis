@@ -310,6 +310,8 @@ code as well ([Access and safety](guide.md#access-and-safety)).
 
 ### A PC with no screen
 
+Configure `OVIS_ACCOUNT_SERVICE_URL`, `OVIS_RELAY_URL` and `OVIS_RELAY_APP_URL` before using account-based relay pairing. This fork provides none of these services by default. A self-hosted browser shell cannot sign in to an account; use accountless pairing there. See [running your own relay](guide.md#running-your-own-relay).
+
 A PC you reach only over SSH (a home server, a desktop in another room) links itself from its own
 terminal, with the same two ways its Settings page offers and the same rules. The installer's
 `ovis` command runs them ([In a terminal](guide.md#in-a-terminal)); from a checkout, or on Windows,
@@ -367,8 +369,8 @@ page in the browser itself, as `codex login` does; the address and code stay on 
 it is off. `add` waits for it to come online once this PC is in the account; `--qr` and `--approve` wait
 for it before they show or ask anything.
 
-- **`add`** signs in the way a PC's own page does: it prints the Ovis sign-in page
-  (`https://account.ovis.sh/link`), a code and a QR code of the page with the code filled in. On any
+- **`add`** signs in the way a PC's own page does: it prints the sign-in page returned by the
+  configured account service, a code and a QR code of the page with the code filled in. On any
   device, open it, check the code, choose **Continue with GitHub** or **Continue with Google**, sign
   in, and confirm. An account service without that page, or `--github` / `--google`, uses the
   provider's own device page and its code instead. Signing in adds nothing by itself, but whoever
@@ -407,7 +409,7 @@ for it before they show or ask anything.
   roughly where it asked from, when it was listed and the minutes left. **Add** there is the
   account's one-press admission of this PC (`POST /v1/pcs/{server_id}/admit`, [In one
   press](account.md#adding-a-pc)): the account service takes it from a sign-in made in that app
-  within the last 10 minutes, or an older one that the phone app or configured hosted app proves by itself with
+  within the last 10 minutes, or an older one that an account-capable client proves by itself with
   the key that sign-in registered (any other sign-in older than that gets **Sign in again**, and the
   add goes on after it), within the account's daily cap of such adds, and tells the account's other
   devices. The command asks this PC every 6 seconds (every 15

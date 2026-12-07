@@ -42,15 +42,14 @@ curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install
 
 이 포크는 Windows를 지원하지 않습니다.
 
-**휴대폰에서:** iPhone 앱은 [App Store](https://apps.apple.com/app/id6824664162)에, Android 앱은 [Google Play](https://play.google.com/store/apps/details?id=sh.ovis.app)에 있습니다. 앱을 열면 로그인 화면이 나옵니다. [휴대폰 설정 →](docs/guide.md#on-your-phone)
+**휴대폰에서:** 같은 Tailscale 계정으로 로그인한 휴대폰에서 설치 프로그램의 QR 코드를 스캔하세요. 브라우저에서 주소를 열고 홈 화면에 추가할 수 있습니다. [휴대폰 설정 →](docs/guide.md#on-your-phone)
 
 ## 어디서든 내 PC로
 
 계정 없이 같은 Wi-Fi나 Tailscale로 연결할 수 있습니다. 이 포크는 기본 릴레이나 호스팅 앱을 제공하지 않습니다. 릴레이 페어링을 쓰려면 [둘 다 직접 운영하고 설정하세요](docs/guide.md#running-your-own-relay).
 
-- **컴퓨터 추가.** 그 컴퓨터에서 **설정 → 기기와 PC → 계정**을 열어 로그인하고 이 PC를 추가하세요. 새 계정의 첫 컴퓨터나, 2단계 로그인을 막 마치고 추가하는 컴퓨터는 그 한 번으로 들어갈 수 있습니다. 아니라면 같은 계정으로 로그인한 휴대폰으로 마무리하세요. 컴퓨터에서 **연결 추가 → 폰·기기**를 열어 릴레이를 켜고, **QR 코드 표시**를 눌러 찍으면 됩니다.
-- **휴대폰이나 다른 기기 추가.** 그 기기에서 같은 계정으로 로그인하고 컴퓨터를 여세요. 컴퓨터가 승인을 요청하면 그 컴퓨터에서, 또는 이미 그 컴퓨터를 쓰는 기기에서 승인합니다.
-- **계정 없이.** Tailscale, 같은 Wi-Fi, SSH로도 됩니다. 휴대폰에서는 **로그인 없이 시작**, 데스크톱에서는 **연결 추가 → Tailscale** 또는 **직접 연결**을 고르세요. Android 앱은 SSH로 컴퓨터에 직접 접속하고, 그 컴퓨터에 Ovis를 설치할 수도 있습니다. [원격 PC →](docs/remote-pcs.md)
+- **Tailscale 또는 Wi-Fi.** 휴대폰 브라우저에서 PC 주소를 여세요. [휴대폰 설정 →](docs/guide.md#on-your-phone)
+- **직접 운영하는 릴레이.** 릴레이와 호스팅 앱을 설정한 뒤 PC의 릴레이 QR 코드로 계정 없이 페어링하세요. 자체 호스팅 브라우저 셸은 계정 로그인을 지원하지 않습니다. [릴레이 설정 →](docs/guide.md#running-your-own-relay)
 
 ## 기능
 
