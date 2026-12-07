@@ -20,6 +20,7 @@ The same remote-v58 installation was present beforehand. A fresh download and th
 
 - Relevant relay, account, and telemetry tests: 238 passed, 0 failed (implementation agent).
 - `bun run typecheck`: passed.
+- `bun run check fast`: failed in `server/account/device-journal.test.ts` T57 (an extra error frame) and `src/lib/i18n.test.ts` (missing `app/web`). Generated-file checks, typecheck, and build passed. The check also reported its run invalidated because source state changed during execution. These test names were also reported in PR #28; their causes on the current base were not separately verified.
 - Independent code review: 3 files reviewed, no findings.
 - This backend change has no before/after screenshot; raw output and hashes are recorded instead.
 

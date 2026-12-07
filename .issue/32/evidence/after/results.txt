@@ -12,3 +12,5 @@ SHA-256 of the installed ovis-server: 24e570e6992d3200a5150250abfa29ee7fced58cdb
 SHA-256 of ovis-server streamed from the public remote-v58 linux-x64 archive: 24e570e6992d3200a5150250abfa29ee7fced58cdb1a128c0580b05433bd4f2e.
 A platform-local manifest was absent; an environment manifest override was not visible in process output, which does not independently prove that no override existed. The identical binary demonstrates file equivalence, not a fresh download or the actual network source chosen during this run.
 Telemetry wording is deferred to issue #34 by operator decision.
+
+bun run check fast: generated types, generated themes, typecheck and build passed; unit tests failed in server/account/device-journal.test.ts T57 (extra error frame) and src/lib/i18n.test.ts (app/web missing). The runner also invalidated the check because source state changed during execution. PR #28 reported the same test names; the current base was not separately tested.
