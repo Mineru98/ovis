@@ -3,7 +3,7 @@ import { createHash, createPrivateKey, sign } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DIST_ARCHIVE, generateKeyPair, MANIFEST, releaseFile, PTY_ASSETS, ptyFile, SERVER_PLATFORMS, signManifest, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, MANIFEST, releaseFile, PTY_ASSETS, ptyFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, signManifest, writeManifest } from "./server-manifest.ts";
 import { download, installServer, NoBinaryRelease, releasesBase, verifiedInstall } from "./server-install.ts";
 
 /**
@@ -78,6 +78,12 @@ function snapshot(home: string): Record<string, string> {
 }
 
 describe.skipIf(process.platform === "win32")("installing the server from a release", () => {
+  it("reports the missing Windows server as a release without a binary", async () => {
+    const { home, releases, key } = fixture();
+    await expect(installServer({ home, releases: `file://${releases}`, version: "1.2.3", platform: "windows-x64", publicKey: key.publicKey })).rejects.toBeInstanceOf(NoBinaryRelease);
+    expect(existsSync(join(home, "bin"))).toBe(false);
+  });
+
   it("installs the binary and the client, checked, behind one link that a rename swaps", async () => {
     const { install, binary, dir, home } = fixture();
     const result = await install();

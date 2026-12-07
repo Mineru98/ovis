@@ -51,7 +51,7 @@ export function bundleProblems({ version, published, changed, publishing }: Bund
 }
 
 export const manifestUrl = (version: number): string => `https://github.com/Mineru98/ovis-releases/releases/download/remote-v${version}/manifest.json`;
-export const BUNDLE_PLATFORMS = ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "win32-x64"];
+export const BUNDLE_PLATFORMS = ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64"];
 export type Get = (url: string, init: RequestInit) => Promise<Response>;
 
 /**

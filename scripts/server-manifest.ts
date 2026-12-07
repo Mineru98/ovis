@@ -16,7 +16,9 @@ import { type Companion, companionAssets, companionManifestText, isAsset, KEEPER
 export { PTY_ASSETS, type PtyAsset } from "./release-assets.ts";
 
 export const SERVER_PLATFORMS = ["linux-x64", "linux-arm64", "darwin-arm64", "darwin-x64", "windows-x64"] as const;
+export const RELEASE_SERVER_PLATFORMS = ["linux-x64", "linux-arm64", "darwin-arm64", "darwin-x64"] as const;
 export type ServerPlatform = typeof SERVER_PLATFORMS[number];
+type ReleaseServerPlatform = typeof RELEASE_SERVER_PLATFORMS[number];
 export const MANIFEST = "ovis-server.json";
 export const SIGNATURE = `${MANIFEST}.sig`;
 /** not plain SHA256SUMS: the release also carries the Rust PTY host's, under that name */
@@ -47,7 +49,7 @@ export interface ServerManifest {
   schema: typeof MANIFEST_SCHEMA;
   version: string;
   sources: { server: string; shared: string };
-  assets: Record<ServerPlatform, ReleaseAsset>;
+  assets: Record<ReleaseServerPlatform, ReleaseAsset> & Partial<Record<"windows-x64", ReleaseAsset>>;
   dist: ReleaseAsset;
   /** the Rust PTY hosts, signed with the server: an installer runs no host but the one named here */
   pty: Record<PtyAsset, ReleaseAsset>;
@@ -55,7 +57,7 @@ export interface ServerManifest {
 /** each signed in its own document, so ovis-server.json stays what every older reader reads */
 const COMPANIONS = [KEEPER, LAUNCHER] as readonly Companion[];
 const companionFiles = (companions: readonly Companion[]): string[] => companions.flatMap((companion) => companion.builds.map(companion.file));
-const releaseFiles = (companions: readonly Companion[]): string[] => [...SERVER_PLATFORMS.map(releaseFile), DIST_ARCHIVE, ...PTY_ASSETS.map(ptyFile), ...companionFiles(companions)];
+const releaseFiles = (companions: readonly Companion[], platforms: readonly ServerPlatform[] = RELEASE_SERVER_PLATFORMS): string[] => [...platforms.map(releaseFile), DIST_ARCHIVE, ...PTY_ASSETS.map(ptyFile), ...companionFiles(companions)];
 
 const root = resolve(import.meta.dir, "..");
 
@@ -88,7 +90,7 @@ export function sourceTrees(cwd = root): { server: string; shared: string } | { 
   return { server: server!, shared: shared! };
 }
 
-/** Writes the manifest and the sums for the five binaries and the client archive in `dir`, and drops a signature an earlier manifest had. */
+/** Writes the release manifest and sums, and drops a signature an earlier manifest had. */
 export function writeManifest(dir: string, release: { version: string; sources: ServerManifest["sources"] }): ServerManifest {
   const companions = COMPANIONS.filter((companion) => companion.builds.some((build) => existsSync(join(dir, companion.file(build)))));
   const names = new Set(releaseFiles(companions));
@@ -101,7 +103,7 @@ export function writeManifest(dir: string, release: { version: string; sources: 
     const bytes = readFileSync(join(dir, file));
     return { file, sha256: sha256(bytes), size: bytes.length };
   };
-  const assets = Object.fromEntries(SERVER_PLATFORMS.map((platform) => [platform, asset(releaseFile(platform))])) as ServerManifest["assets"];
+  const assets = Object.fromEntries(RELEASE_SERVER_PLATFORMS.map((platform) => [platform, asset(releaseFile(platform))])) as ServerManifest["assets"];
   const manifest: ServerManifest = { schema: MANIFEST_SCHEMA, version: release.version, sources: release.sources, assets, dist: asset(DIST_ARCHIVE), pty: nativeAssets((build) => asset(ptyFile(build))) };
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
   rmSync(join(dir, SIGNATURE), { force: true });
@@ -155,15 +157,14 @@ export function signManifest(dir: string, privateKeyPem: string): string {
 }
 
 const entriesOf = (manifest: ServerManifest): (readonly [string, ReleaseAsset])[] => [
-  ...SERVER_PLATFORMS.map((platform) => [platform, manifest.assets[platform]] as const), ["client", manifest.dist] as const,
+  ...Object.entries(manifest.assets).map(([platform, asset]) => [platform, asset] as const), ["client", manifest.dist] as const,
   ...Object.entries(manifest.pty).map(([build, entry]) => [`PTY host ${build}`, entry] as const),
 ];
 const sumsOf = (manifest: ServerManifest): string => entriesOf(manifest).map(([, { sha256: digest, file }]) => `${digest}  ${file}\n`).join("");
 
 /**
- * The manifest, only when its bytes are exactly what writeManifest writes for it: its schema, the four fields, the two source
- * trees, the five platforms and the client archive, in that order, each with its file, SHA-256 and size, and nothing else. Comparing the bytes with
- * their own re-serialisation also refuses a duplicate key, which JSON.parse would otherwise settle silently.
+ * A canonical manifest has four Unix platforms and may also have the legacy Windows platform. Each asset has its
+ * file, SHA-256 and size. Comparing the bytes with their own re-serialisation refuses duplicate keys.
  */
 function canonicalManifest(bytes: Buffer): ServerManifest | string {
   let parsed: unknown;
@@ -181,8 +182,9 @@ function canonicalManifest(bytes: Buffer): ServerManifest | string {
   const sources = parsed["sources"];
   if (!sameKeys(sources, ["server", "shared"]) || !Object.values(sources).every((tree) => typeof tree === "string" && /^[0-9a-f]{40}$/.test(tree))) return `${MANIFEST} must name exactly the git trees of server and shared`;
   const assets = parsed["assets"];
-  if (!sameKeys(assets, SERVER_PLATFORMS)) return `${MANIFEST} must name exactly the platforms ${SERVER_PLATFORMS.join(", ")}`;
-  for (const platform of SERVER_PLATFORMS) {
+  const platforms = sameKeys(assets, RELEASE_SERVER_PLATFORMS) ? RELEASE_SERVER_PLATFORMS : SERVER_PLATFORMS;
+  if (!sameKeys(assets, platforms)) return `${MANIFEST} must name exactly the platforms ${RELEASE_SERVER_PLATFORMS.join(", ")}, optionally with windows-x64`;
+  for (const platform of platforms) {
     if (!isAsset(assets[platform], releaseFile(platform))) return `${platform}: ${MANIFEST} must name ${releaseFile(platform)}, its SHA-256 and its size, and nothing else`;
   }
   if (!isAsset(parsed["dist"], DIST_ARCHIVE)) return `${MANIFEST} must name ${DIST_ARCHIVE}, its SHA-256 and its size, and nothing else`;
@@ -241,7 +243,7 @@ export const checkLauncherManifest = (bytes: Buffer, signature: string, release:
 
 /**
  * Checks `dir` as an installer will, and stops at the first part that fails:
- * - the folder holds exactly the five binaries, the manifest, its signature and the sums file;
+ * - the folder holds exactly the binaries named in the manifest, its signature and the sums file;
  * - the signature, by `publicKey`, over the manifest's exact bytes (both strictly base64); only a manifest that passes is read;
  * - the manifest in its canonical form, and, when `expected.version` is given, for that version: a signature alone
  *   does not stop an older release, signed by the same key, from being offered as a newer one;
@@ -258,7 +260,8 @@ export function verifyRelease(dir: string, publicKey: string, expected: { versio
     const manifest = checkManifest(serverBytes, readFileSync(join(dir, SIGNATURE), "utf8"), publicKey, expected);
     if (typeof manifest === "string") return { ok: false, problems: [manifest] };
     const companions = COMPANIONS.filter(({ manifest: name }) => present.includes(name));
-    const allowed = new Set([...releaseFiles(companions), MANIFEST, SIGNATURE, SUMS, ...companions.flatMap(({ manifest: name }) => [name, `${name}.sig`])]);
+    const platforms = manifest.assets["windows-x64"] ? SERVER_PLATFORMS : RELEASE_SERVER_PLATFORMS;
+    const allowed = new Set([...releaseFiles(companions, platforms), MANIFEST, SIGNATURE, SUMS, ...companions.flatMap(({ manifest: name }) => [name, `${name}.sig`])]);
     const extra = present.filter((name) => !allowed.has(name));
     if (extra.length > 0) return { ok: false, problems: [`${dir} holds files a release does not: ${extra.join(", ")}`] };
     const problems: string[] = [];

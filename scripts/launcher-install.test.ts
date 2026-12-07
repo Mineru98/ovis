@@ -4,10 +4,10 @@ import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { previousInstallers } from "./keeper-compat.test-helpers.ts";
+import { addLegacyWindows, previousInstallers } from "./keeper-compat.test-helpers.ts";
 import { LAUNCHER_ASSETS, launcherFile } from "./release-assets.ts";
 import { installServer } from "./server-install.ts";
-import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, RELEASE_PUBLIC_KEY, releaseFile, SERVER_PLATFORMS, signManifest, writeManifest } from "./server-manifest.ts";
+import { DIST_ARCHIVE, generateKeyPair, PTY_ASSETS, RELEASE_PUBLIC_KEY, releaseFile, RELEASE_SERVER_PLATFORMS as SERVER_PLATFORMS, signManifest, writeManifest } from "./server-manifest.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "ovis-launcher-install-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -65,6 +65,7 @@ describe.skipIf(process.platform === "win32")("optional Ovis launcher in a signe
       const root = mkdtempSync(join(scratch, "pc-"));
       const launcher = `#!/bin/sh\n: > "${join(root, "ran")}"\necho "Usage: ovis-launcher PLAN-COMMAND" >&2\nexit 2\n`;
       const dir = release(root, launcher, state);
+      if (old) addLegacyWindows(dir, key.privateKeyPem);
       const releases = pathToFileURL(root).href;
       const home = join(root, ".local/share/ovis");
       const perform = async (fresh: boolean) => {
@@ -154,7 +155,8 @@ describe.skipIf(process.platform === "win32")("optional Ovis launcher in a signe
   it("a Windows install takes ovis-launcher-windows-x64.exe as bin/ovis-launcher.exe with its record", async () => {
     const root = mkdtempSync(join(scratch, "windows-"));
     const launcher = '#!/bin/sh\necho "Usage: ovis-launcher PLAN-COMMAND" >&2\nexit 2\n';
-    release(root, launcher, "good");
+    const dir = release(root, launcher, "good");
+    addLegacyWindows(dir, key.privateKeyPem);
     const home = join(root, "ovis");
     const result = await installServer({ home, releases: pathToFileURL(root).href, version, publicKey: key.publicKey, platform: "windows-x64" });
     expect(result.message).toContain("the Ovis launcher checked against ovis-launcher-server.json");

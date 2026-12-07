@@ -1,4 +1,29 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { signManifest } from "./server-manifest.ts";
+
+export function addLegacyWindows(dir: string, privateKeyPem: string): void {
+  const file = "ovis-server-windows-x64.exe";
+  const bytes = Buffer.from("legacy Windows server\n");
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  writeFileSync(join(dir, file), bytes);
+  const path = join(dir, "ovis-server.json");
+  const manifest = JSON.parse(readFileSync(path, "utf8"));
+  manifest.assets["windows-x64"] = { file, sha256, size: bytes.length };
+  const server = `${JSON.stringify(manifest, null, 2)}\n`;
+  writeFileSync(path, server);
+  const sums = join(dir, "ovis-server.SHA256SUMS");
+  writeFileSync(sums, readFileSync(sums, "utf8").replace(/(?=^[0-9a-f]{64}  ovis-dist\.tar\.gz$)/m, `${sha256}  ${file}\n`));
+  for (const name of ["ovis-acp-keeper-server.json", "ovis-launcher-server.json"]) {
+    const companion = join(dir, name);
+    if (!existsSync(companion)) continue;
+    const parsed = JSON.parse(readFileSync(companion, "utf8"));
+    parsed.serverSha256 = createHash("sha256").update(server).digest("hex");
+    writeFileSync(companion, `${JSON.stringify(parsed, null, 2)}\n`);
+  }
+  signManifest(dir, privateKeyPem);
+}
 
 const releases = [
   ["v0.5.4", "b9d079808f0b0565fa9c380237d92f81d1164e0d"],
