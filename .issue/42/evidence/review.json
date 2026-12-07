@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "issue": 42,
+  "mode": "delegate",
+  "status": "skipped",
+  "skipReason": "OCR excludes both test files by its default path rules; no reviewable files.",
+  "base": "main",
+  "mergeBase": "1c113286eabf37887ecd319b726734bfacfd7552",
+  "reviewedSha": "18862afdf2b42bc574ecc79ae33ffbc0fbb90535",
+  "findings": []
+}
