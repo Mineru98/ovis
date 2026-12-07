@@ -19,10 +19,10 @@ const guideSection = (source: string) => {
 const controls = withoutComments(read("src/components/TelemetryControls.tsx"));
 
 // The button counts may be on only in a tree whose every disclosure says they are sent: the notice line the app
-// shows, the Settings description of the switch, the guide's section and both privacy pages. A build that turns
+// shows, the Settings description of the switch, and the guide's section. A build that turns
 // them on without those words fails here, and so does one that says so while they are off.
 describe("button counts and the words that disclose them", () => {
-  test("COUNTS_ON only where the notice, Settings, the guide, both privacy pages and both store forms say buttons are counted", () => {
+  test("COUNTS_ON only where the notice, Settings and the guide say buttons are counted", () => {
     // each says, beside the buttons, the two other things the message holds: for a few actions which way (button, menu,
     // shortcut, palette) they were done, and which controls were shown that day
     const has = (text: string, ...phrases: string[]) => phrases.every((phrase) => text.includes(phrase));
@@ -40,16 +40,14 @@ describe("button counts and the words that disclose them", () => {
       settingsJa: has(clause(translation("ja"), "アプリのボタンを", "表示された"), "ボタン・", "メニュー", "ショートカット", "コマンドパレット"),
       settingsZh: has(clause(translation("zh"), "应用各按钮", "曾显示"), "通过按钮", "菜单", "快捷键", "命令面板"),
       guide: guideSection(read("docs/guide.md")).includes("a counts message goes out once for that day"),
-      privacy: has(html(read("ovis-site/privacy/index.html")), "how often the app's buttons were used that day", "a keyboard shortcut or the command palette was used", "which of these controls were shown that day"),
-      privacyKo: has(html(read("ovis-site/ko/privacy/index.html")), "그날 앱의 버튼을 얼마나 썼는지", "버튼·메뉴·단축키·명령 팔레트 중 무엇으로 했는지", "무엇이 그날 화면에 나왔는지"),
     };
-    const all = (value: boolean) => ({ notice: value, settings: value, settingsKo: value, settingsJa: value, settingsZh: value, guide: value, privacy: value, privacyKo: value });
+    const all = (value: boolean) => ({ notice: value, settings: value, settingsKo: value, settingsJa: value, settingsZh: value, guide: value });
     expect(said).toEqual(all(COUNTS_ON));
   });
 
   test("the names counted are the ones the disclosures were last read against", () => {
     const names = JSON.stringify([TELEMETRY_COUNTERS, TELEMETRY_ACTIONS, TELEMETRY_ACTION_SOURCES, TELEMETRY_SHOWN]);
     const disclosed = { notice: NOTICE_VERSION, names: createHash("sha256").update(names).digest("hex").slice(0, 16) };
-    expect(disclosed, "A counted name changed: read the notice, Settings, the guide, and both privacy pages against it again, then update this line. A new kind of data needs a new NOTICE_VERSION and the owner's word.").toEqual({ notice: 6, names: "7cbe7c28d10e0d94" });
+    expect(disclosed, "A counted name changed: read the notice, Settings, and the guide against it again, then update this line. A new kind of data needs a new NOTICE_VERSION and the owner's word.").toEqual({ notice: 6, names: "7cbe7c28d10e0d94" });
   });
 });

@@ -1,0 +1,2 @@
+exit: 0
+stderr: private key: <temporary-directory>/ovis-server-signing-key.pem (readable by you alone). Keep the private key securely outside the repository. Never upload it.

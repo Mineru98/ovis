@@ -34,23 +34,15 @@ Ovis 运行在智能体所在的那台电脑上，手机或任意浏览器都可
 
 ## 安装
 
-**桌面应用：** [Mac](https://ovis.sh/Ovis-mac-arm64.dmg)（[Intel](https://ovis.sh/Ovis-mac-x64.dmg)）· [Windows](https://ovis.sh/Ovis-win-x64.exe) · [Linux](https://ovis.sh/Ovis-linux-x64.deb)（[全部版本](docs/guide.md#the-desktop-app)）。无需安装其他东西。它只显示自己启动的终端；想看到 herdr 或 Herdr 应用里已有的终端，请改用下面的命令安装。
-
 **已经在用 herdr 或 Herdr 应用：** 一条命令即可把 Ovis 装在它旁边。在 Linux 或 macOS 上运行：
 
 ```bash
-curl -fsSL https://ovis.sh/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh
 ```
 
-在 Windows 上，用 PowerShell 运行：
-
-```powershell
-irm https://ovis.sh/install.ps1 | iex
-```
+此分支不支持 Windows。
 
 **在手机上：** iPhone 应用已在 [App Store](https://apps.apple.com/app/id6824664162) 上架，Android 应用已在 [Google Play](https://play.google.com/store/apps/details?id=sh.ovis.app) 上架。打开应用就是登录页。[手机设置 →](docs/guide.md#on-your-phone)
-
-<a href="https://apps.apple.com/app/id6824664162"><img src="ovis-site/assets/app-store/badge-zh.svg" alt="在 App Store 下载" height="48"></a> <a href="https://play.google.com/store/apps/details?id=sh.ovis.app"><img src="ovis-site/assets/google-play/badge-zh.svg" alt="去 Google Play 商店下载" height="48"></a>
 
 ## 随时随地访问你的电脑
 
