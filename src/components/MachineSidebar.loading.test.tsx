@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
@@ -53,24 +53,16 @@ it("says a connected PC's roster is loading until it comes, for a lone Host and 
   }
 });
 
-it("counts its Settings gear as a button, and opens Settings even when the count fails", async () => {
-  for (const failing of [false, true]) {
-    const told: string[] = [];
-    const opened: string[] = [];
-    const counting = new Proxy({}, { get: (_, name) => name === "counted" ? (action: string, source: string) => { if (failing) throw new Error("storage full"); told.push(`${action}:${source}`); }
-      : name === "openSettings" ? () => opened.push("settings") : () => {} }) as AppActions;
-    const logged = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      await page.render(createElement(SettingsProvider, null, createElement(MachineSidebar, {
-        machines: [connectedNoRoster("local", "local", "Laptop")], selectedMachineId: "local", selectedPaneId: null, activity, actions: counting,
-        onSelect: () => {}, onNew: () => {}, onSetup: () => {}, onUsageLogin: () => {},
-      })));
-      const gear = page.one("button.sidebar-footer-settings");
-      await act(async () => { gear.click(); });
-    } finally { logged.mockRestore(); }
-    expect([told, opened]).toEqual([failing ? [] : ["settings:button"], ["settings"]]);
-    await page.render(null);
-  }
+it("opens Settings from its gear", async () => {
+  const opened: string[] = [];
+  const spying = new Proxy({}, { get: (_, name) => name === "openSettings" ? () => opened.push("settings") : () => {} }) as AppActions;
+  await page.render(createElement(SettingsProvider, null, createElement(MachineSidebar, {
+    machines: [connectedNoRoster("local", "local", "Laptop")], selectedMachineId: "local", selectedPaneId: null, activity, actions: spying,
+    onSelect: () => {}, onNew: () => {}, onSetup: () => {}, onUsageLogin: () => {},
+  })));
+  await act(async () => { page.one("button.sidebar-footer-settings").click(); });
+  expect(opened).toEqual(["settings"]);
+  await page.render(null);
 });
 
 it("draws Inbox beside the Settings gear, which opens the inbox and shows the sessions waiting as its badge", async () => {

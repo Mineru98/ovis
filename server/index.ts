@@ -17,7 +17,6 @@ import { OrderSequence } from "./order-sequence.ts";
 import { readHerdrProfiles, type HerdrMachineProfile } from "./herdr-profiles.ts";
 import { accessSync, chmodSync, constants, mkdirSync, rmSync, statSync } from "node:fs";
 import { recordDesktopListener } from "./desktop-listener.ts";
-import { version } from "../package.json";
 import { dirname, join } from "node:path";
 import type { PendingMessage, SessionSnapshot } from "../shared/protocol.ts";
 import { DEFAULT_PORT } from "../shared/protocol.ts";
@@ -93,7 +92,6 @@ import { askScreenForKey, KeyProofPairings } from "./account/key-proof.ts";
 import { lockRoutes } from "./account/lock-routes.ts";
 import { LockSignal } from "./lock-boundary.ts";
 import { desktopOwnerChannel, desktopOwnerFdChannel, LOCAL_CONFIRM_FILE, LocalConfirms, openConfirmListener, openOnDesktop, takeDesktopOwnerFd } from "./account/local-confirm.ts";
-import { Telemetry } from "./telemetry.ts";
 import { UsageService } from "./usage.ts";
 import { createSystemSampler, type SystemSampler } from "./system-stats.ts";
 import { CLIProxyService } from "./cliproxy.ts";
@@ -218,7 +216,6 @@ export function createServer(
     portal?: PortalService;
     relay?: RelayService | (() => RelayService);
     accountService?: { url: string; fetch?: (request: Request) => Promise<Response> };
-    telemetry?: Telemetry;
     usage?: UsageService;
     system?: SystemSampler | null;
     /** Tests supply an isolated proxy service, never a user's configured instance. */
@@ -1053,7 +1050,7 @@ export async function serve(): Promise<void> {
     process.exit(1);
   }
   // a profile may have marked the folder while the runtime started: looked for again before this server says what it
-  // serves or writes its first file there (telemetry.json); createServer looks once more
+  // serves or writes its first file there; createServer looks once more
   const markedSince = profile ? null : profileFolderRefusal(stateDir);
   if (markedSince !== null) {
     console.error(markedSince);
@@ -1063,7 +1060,6 @@ export async function serve(): Promise<void> {
   // named after any fallback above, so the line says what this server serves
   if (!profile) console.log(`Runtime: ${choice.runtime} (${choice.reason})`);
   const updates = connectUpdater(LAUNCHED_BY_RUST ? launcherUpdates() : undefined);
-  const telemetry = new Telemetry({ stateDir, version, env: process.env, fetch, previousVersion: () => updates.installed().previous_version, runtime: herdrCore === null ? "herdr" : "herdr-core" });
   const portal = profile ? undefined : new PortalService({ stateDir });
   // the direct carrier on this PC's private and Tailscale addresses, which the phone apps' OvisDirect plugin opens (docs/relay.md)
   const tailnet = new TailnetIdentitySource();
@@ -1076,7 +1072,7 @@ export async function serve(): Promise<void> {
     instance = createServer({ updates, ...(profile ? { profile: "machine", machineRefusal, port: Number(startEnv["PORT"] ?? 0) } : { herdrUpdate: new HerdrUpdater(), herdrCoreFacts, herdrCoreInstaller: herdrCoreInstaller(),
       launchAccepted: () => launchAccepted,
       runtimeService: runtimeService({ stateDir, port: Number(startEnv["PORT"] || DEFAULT_PORT), serving: choice.runtime, source: choice.source, ...(fallback ? { fallback } : {}), env: startEnv, core: herdrCoreFacts, accepted: () => launchAccepted, restart: (id) => process.send?.({ type: "runtime-restart", id }) }) }),
-      portal, relay: createRelay, tailnet, telemetry, registerBridge: true, herdrProfiles: readHerdrProfiles, shellAgents: new ShellAgentLocator(), agentDetector: new AgentDetector({ locate: catalogLocator({ probe: defaultLoginProbe() }) }), stateDir, siblingStateDir: siblingStateDir(stateDir),
+      portal, relay: createRelay, tailnet, registerBridge: true, herdrProfiles: readHerdrProfiles, shellAgents: new ShellAgentLocator(), agentDetector: new AgentDetector({ locate: catalogLocator({ probe: defaultLoginProbe() }) }), stateDir, siblingStateDir: siblingStateDir(stateDir),
       desktopActivity: process.env["OVIS_DESKTOP_APP"] === "1",
       ...(desktopOwnerFd !== null ? { desktopOwner: desktopOwnerFdChannel(desktopOwnerFd) } : {}),
       ...(lanConfig !== null && !("error" in lanConfig) ? { lanHttps: lanConfig } : {}) });
@@ -1118,14 +1114,12 @@ export async function serve(): Promise<void> {
     try { clearDesktopListener = recordDesktopListener(desktopRecord, process.pid); }
     catch (error) { console.error("Cannot record the desktop listener:", error); }
   }
-  telemetry.start();
   let stopping = false;
   const shutdown = () => {
     if (stopping) return;
     stopping = true;
     try { clearDesktopListener?.(); }
     catch (error) { console.error("Cannot clear the desktop listener record:", error); }
-    telemetry.stop();
     // the supervisor kills a server 6 s after SIGTERM (server/supervisor.ts): what the drain has not saved by
     // SHUTDOWN_DRAIN_MS the browser sends again, as its request then fails
     let drainTimer: ReturnType<typeof setTimeout> | undefined;

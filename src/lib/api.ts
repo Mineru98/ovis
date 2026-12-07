@@ -109,7 +109,6 @@ import { SUPPORTED_AGENT_KINDS } from "../../shared/supported-agents.ts";
 import type { PaneScrollInfo } from "../../shared/herdr-api.generated.ts";
 import { readInstalledNotes, readUpdateNotes, type HerdrUpdateStatus, type InstalledNotes, type UpdateNotes, type UpdateRequest, type UpdateStatus } from "../../shared/update.ts";
 import type { AlertPrefs } from "../../shared/notify-policy.ts";
-import type { TelemetryChange, TelemetryStatus } from "../../shared/telemetry.ts";
 import type { VoiceConfigUpdate, VoiceStatus } from "../../shared/voice.ts";
 import { MAX_ATTACHMENT_BYTES } from "../../shared/attachments.ts";
 import { uploadableImage } from "./composerImageMime.ts";
@@ -463,30 +462,6 @@ export async function shareSeen(finish: SeenFinish, presented?: SeenPresentation
     body: JSON.stringify(presented === undefined ? finish : { ...finish, presented }) });
   if (response.ok || response.status === 404 || response.status === 403) return;
   throw await errorFrom(url, response);
-}
-
-const telemetryStatusListeners = new Set<(status: TelemetryStatus | null) => void>();
-
-export function onTelemetryStatus(listener: (status: TelemetryStatus | null) => void): () => void {
-  telemetryStatusListeners.add(listener);
-  return () => { telemetryStatusListeners.delete(listener); };
-}
-
-function toldTelemetryStatus<T extends TelemetryStatus | null>(status: T): T {
-  for (const listener of telemetryStatusListeners) listener(status);
-  return status;
-}
-
-export async function fetchTelemetry(): Promise<TelemetryStatus | null> {
-  try { return toldTelemetryStatus(await getJson<TelemetryStatus>("/api/telemetry")); }
-  catch (error) { if (error instanceof ApiError && error.status === 404) return toldTelemetryStatus(null); throw error; }
-}
-
-export async function changeTelemetry(change: TelemetryChange, { keepalive = false }: { keepalive?: boolean } = {}): Promise<TelemetryStatus> {
-  const url = "/api/telemetry";
-  const response = await apiFetch(url, { method: "POST", headers: { "content-type": "application/json", "x-herdr-update": "1" }, body: JSON.stringify(change), ...(keepalive ? { keepalive } : {}) });
-  if (!response.ok) throw await errorFrom(url, response);
-  return toldTelemetryStatus((await response.json()) as TelemetryStatus);
 }
 
 /**

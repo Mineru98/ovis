@@ -350,20 +350,6 @@
   overflow-wrap: anywhere;
 }
 
-.settings-telemetry details:not([open]) > :not(summary) {
-  display: none;
-}
-
-.settings-telemetry details > summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--pointer-target);
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  cursor: pointer;
-}
-
 /* a column, not a grid: a grid's track is as wide as a text field asks to be, and on a phone
    that pushed each row's Remove button out of the card */
 .quick-replies-list {
@@ -529,10 +515,6 @@
 
   .settings-link {
     min-width: var(--touch-target);
-    min-height: var(--touch-target);
-  }
-
-  .settings-telemetry details > summary {
     min-height: var(--touch-target);
   }
 }

@@ -232,7 +232,6 @@ export interface PushServiceOptions {
   muted?: (machineId: string, paneId: string) => boolean;
   /** accept plain-http loopback endpoints: only for the tests' fake push service (push.fake.ts) */
   loopbackHttp?: boolean;
-  onAlertDelivered?: () => void;
   webhook?: Pick<AlertWebhook, "prefs" | "wants" | "generation" | "send">;
 }
 
@@ -720,9 +719,7 @@ export function createPushService(options: PushServiceOptions): PushService {
   async function broadcast(message: PushPayload, urgency: "normal" | "high", to: readonly PushSubscriptionRecord[] = [...store().values()], alert = false): Promise<void> {
     await Promise.all(
       to.map((subscription) =>
-        deliver(subscription, message, urgency).then((delivery) => {
-          if (alert && delivery.ok) options.onAlertDelivered?.();
-        }, (error: unknown) => {
+        deliver(subscription, message, urgency).catch((error: unknown) => {
           console.error(`web push failed: ${error instanceof Error ? error.message : String(error)}`);
         }),
       ),

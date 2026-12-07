@@ -320,7 +320,7 @@ One-time setup by the owner:
 4. On the PC that deploys, run `bunx wrangler login`, or set `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` from step 3.
 
-A release guard like the Worker one in `scripts/release-guards.ts` is added only when the relay's
+A release guard for this Worker in `scripts/release-guards.ts` is added only when the relay's
 wire version changes (`v=1`); there is none in v1. To check the bundle without deploying:
 
 ```sh

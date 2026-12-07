@@ -35,7 +35,6 @@
     "src",
     "server",
     "shared",
-    "telemetry",
     "push-relay",
     "relay",
     "vite.config.ts",

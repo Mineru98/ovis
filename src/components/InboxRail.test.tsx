@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { act, createElement } from "react";
 import { openPage, type Page } from "../lib/page.fixture.ts";
 
 import { SettingsProvider } from "../lib/settings.ts";
-import { usageCounters } from "../lib/usageCounters.ts";
 import { InboxRail, type InboxRailProps } from "./InboxRail.tsx";
 
 describe("InboxRail", () => {
@@ -83,17 +82,6 @@ describe("InboxRail", () => {
     expect(buttons(root).filter((node) => node.hasAttribute("aria-current")).map((node) => [kind(node), node.getAttribute("aria-current")])).toEqual([["inbox-rail-place", "page"]]);
     await press(place);
     expect(pressed).toEqual(["inbox"]);
-  });
-
-  it("still takes a press when its count fails", async () => {
-    const counting = spyOn(usageCounters, "count").mockImplementation(() => { throw new Error("storage full"); });
-    const logged = spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const root = await draw();
-      await press(button(root, "place"));
-      await press(button(root, "main"));
-    } finally { counting.mockRestore(); logged.mockRestore(); }
-    expect(pressed).toEqual(["inbox", "exit"]);
   });
 
   it("draws the waiting count only while an agent waits, first in the lower group, and a press opens the next one", async () => {

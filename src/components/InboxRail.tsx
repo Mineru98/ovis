@@ -1,4 +1,3 @@
-import { tally, usageCounters } from "../lib/usageCounters.ts";
 import { Bell, BellOff, CircleHelp, Inbox, Monitor, Settings } from "lucide-react";
 
 import { connectionWord, type HeaderConnection } from "../lib/headerConnection.ts";
@@ -29,26 +28,26 @@ export function InboxRail({ onExit, onInbox, waiting, alerts, onSettings, connec
   return (
     <nav className="inbox-rail" aria-label={t("Inbox mode")}>
       <div className="inbox-rail-group is-top">
-        <button type="button" className="icon-button inbox-rail-item inbox-rail-place" aria-label={t("Agent inbox")} title={t("Agent inbox")} aria-current="page" onClick={() => { tally(() => usageCounters.count("inbox_rail_inbox")); onInbox(); }}>
+        <button type="button" className="icon-button inbox-rail-item inbox-rail-place" aria-label={t("Agent inbox")} title={t("Agent inbox")} aria-current="page" onClick={() => onInbox()}>
           <Inbox aria-hidden="true" />
         </button>
       </div>
       {/* Settings is the rail's last button, as the sidebar's gear ends its foot; the main view is the one above it */}
       <div className="inbox-rail-group is-lower">
         {waiting !== null && (
-          <button type="button" className="icon-button inbox-rail-item inbox-rail-waiting" aria-label={t("{count} waiting for you", { count: waiting.count })} title={t("Open the next session waiting for you")} onClick={() => { tally(() => usageCounters.count("inbox_rail_waiting")); waiting.open(); }}>
+          <button type="button" className="icon-button inbox-rail-item inbox-rail-waiting" aria-label={t("{count} waiting for you", { count: waiting.count })} title={t("Open the next session waiting for you")} onClick={() => waiting.open()}>
             <CircleHelp aria-hidden="true" />
             <span className="header-more-dot is-waiting" data-count={waiting.count} aria-hidden="true" />
           </button>
         )}
-        <button type="button" className="icon-button inbox-rail-item inbox-rail-alerts" aria-label={t("Alerts")} title={alerts.title} aria-pressed={alerts.on} onClick={() => { tally(() => usageCounters.count("inbox_rail_alerts")); alerts.toggle(); }}>
+        <button type="button" className="icon-button inbox-rail-item inbox-rail-alerts" aria-label={t("Alerts")} title={alerts.title} aria-pressed={alerts.on} onClick={() => alerts.toggle()}>
           <AlertsGlyph aria-hidden="true" />
         </button>
         <button type="button" className="icon-button inbox-rail-item inbox-rail-main" aria-label={mainLabel} title={mainLabel} onClick={onExit}>
           <Monitor aria-hidden="true" />
           {dot !== null && <span className={`inbox-rail-dot is-${dot}`} aria-hidden="true" />}
         </button>
-        <button type="button" className="icon-button inbox-rail-item inbox-rail-settings" aria-label={t("Settings")} title={shortcutTitle(t("Settings"), "settings")} onClick={() => { tally(() => usageCounters.count("inbox_rail_settings")); tally(() => usageCounters.count("settings_by_button")); onSettings(); }}>
+        <button type="button" className="icon-button inbox-rail-item inbox-rail-settings" aria-label={t("Settings")} title={shortcutTitle(t("Settings"), "settings")} onClick={() => onSettings()}>
           <Settings aria-hidden="true" />
         </button>
       </div>

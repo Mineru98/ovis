@@ -77,8 +77,6 @@ import type { accountRowsFor } from "./account/account-devices.ts";
 import { accountDispatchRefusal } from "./account/dispatch-rights.ts";
 import type { AccountIntroductions } from "./account/introductions.ts";
 import type { RelayService } from "./relay/service.ts";
-import { handleTelemetryRequest, visitSurface } from "./telemetry.ts";
-import type { TelemetryIngress } from "../shared/telemetry.ts";
 import { handleStatuslineRequest, handleUsageRequest } from "./usage.ts";
 import { handleSystemRequest, type SystemSampler } from "./system-stats.ts";
 import { handleUserFontsRequest } from "./user-fonts.ts";
@@ -297,15 +295,14 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     : { owner: null, tagged: false, soleLogin: null, dnsName: null, tailnetIp: null };
   // Portal reaches this server over loopback, never the LAN listener: its proof is not a way in there
   const portalProven = relayPeer === undefined && ctx.lanHttps !== true && (options.portal?.vouches(request.headers.get("x-portal-proof") ?? null) ?? false);
-  // How this request came, for /api/health and the daily active message: the relay session it arrived on (any of
-  // its carriers), Portal, else what the request itself proves (observedIngress). Portal's proof says so even when
-  // the token or a paired device signed the request in. A Portal with no sign-in has no proof to send: for
-  // /api/health (`portalShape`) a request from this PC in the shape it forwards (X-Forwarded-Proto https) to an
-  // address it serves is taken as Portal's, since another program here could send the same and would only
-  // mislabel its own answer. That shape is headers, so the counts never take it
-  const requestIngress = (portalShape: boolean): ObservedIngress => {
+  // How this request came, for /api/health: the relay session it arrived on (any of its carriers), Portal, else what
+  // the request itself proves (observedIngress). Portal's proof says so even when the token or a paired device signed
+  // the request in. A Portal with no sign-in has no proof to send: a request from this PC in the shape it forwards
+  // (X-Forwarded-Proto https) to an address it serves is taken as Portal's, since another program here could send the
+  // same and would only mislabel its own answer
+  const requestIngress = (): ObservedIngress => {
     if (relayPeer !== undefined) return "relay";
-    if (portalProven || (portalShape && loopback && request.headers.get("x-forwarded-proto") === "https" && (options.portal?.serves(requestHost) ?? false))) return "portal";
+    if (portalProven || (loopback && request.headers.get("x-forwarded-proto") === "https" && (options.portal?.serves(requestHost) ?? false))) return "portal";
     return observedIngress({ ...requestShape, ...identity, peerKnown: ip !== null, forwardingHeaders: forwardingHeaders(request.headers) });
   };
   let access = options.profile === "machine" ? decideMachineAccess({ relayPeer, ownerSocket: ctx.ownerSocket === true, host: requestHost, forwarded: machineForwardingHeaders(request.headers) }) : decideAccess({
@@ -659,11 +656,6 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       } catch { relay?.close(); return new Response("remote websocket unavailable", { status: 502 }); }
       return new Response("websocket upgrade required", { status: 426 });
     }
-    // what the daily active message counts of this visit: the page's kind of screen and the way it came in;
-    // nothing for another server's bridge, or for a surface no page names (visitSurface)
-    const surface = bridgeAuthorized ? false : visitSurface(url.searchParams.get("surface"));
-    const observed = surface === false ? undefined : requestIngress(false);
-    const ingress: TelemetryIngress | undefined = observed === "direct" ? (loopback ? "local" : "lan") : observed;
     // Reuse the terminal socket for the same authorized event document as /api/machines/events.
     const listed = devices.isAccountRow(deviceId ?? "");
     const eventsEnabled = !bridgeAuthorized && process.env["OVIS_MACHINE_EVENTS_WS"] !== "0";
@@ -683,7 +675,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
       pairings: machinePairingEvents(ctx, access, keys, joinViewer),
     } : undefined;
     const managedReceipts = options.bridgeOnly === true && ctx.peer.kind !== "relay" && bearerMatches(request, token);
-    const upgraded = ctx.upgrade(request, { headers, data: connectionData({ machineEvents, localRoster, listJoins, deviceId, commandBrowser, managedReceipts, ...(ctx.peer.kind === "relay" && ctx.peer.device.id === deviceId && ctx.peer.key ? { provedKey: ctx.peer.key } : {}), readOnly, ...(openAccess && !bridgeAuthorized ? { open: true } : {}), bridge: bridgeAuthorized, ...(surface ? { surface } : {}), ...(ingress === undefined ? {} : { ingress }), ...recheck, ...(untilRefused ? { untilLock: untilRefused } : {}) }) });
+    const upgraded = ctx.upgrade(request, { headers, data: connectionData({ machineEvents, localRoster, listJoins, deviceId, commandBrowser, managedReceipts, ...(ctx.peer.kind === "relay" && ctx.peer.device.id === deviceId && ctx.peer.key ? { provedKey: ctx.peer.key } : {}), readOnly, ...(openAccess && !bridgeAuthorized ? { open: true } : {}), bridge: bridgeAuthorized, ...recheck, ...(untilRefused ? { untilLock: untilRefused } : {}) }) });
     if (upgraded) return undefined;
     return new Response("websocket upgrade required", { status: 426 });
   }
@@ -756,7 +748,6 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     return handleRelayRequest(request, pathname, ctx, access.level === "full" ? access.device?.id ?? null : null, access.level === "full" && access.via === "local", ownWindow);
   }
   if (pathname === "/api/connection-diagnostics") { setRequestRoute(pathname); return clientConnectionLog.handle(request, client ?? "unknown"); }
-  if (pathname === "/api/telemetry") { setRequestRoute(pathname); return handleTelemetryRequest(request, options.telemetry); }
   // what every browser of this server shares; a watching device reads it and cannot change it (above)
   if (pathname === "/api/preferences") { setRequestRoute(pathname); return handlePreferencesRequest(request, preferences); }
   // the finishes read in some browser of this server; a watching device reads them and cannot add to them (above)
@@ -824,7 +815,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
     const exposure = { ...(lan_exposure ? { lan_exposure } : {}), ...(direct_exposure ? { direct_exposure } : {}) };
     // what protects this server, for a client that got in (a watching one too) and nobody else;
     // per request, so never stored. The ingress is this request's, proven or `unknown`
-    const ingress = requestIngress(true);
+    const ingress = requestIngress();
     const security: SecuritySummary | undefined = access.level === "full" ? {
       token_configured: token !== "",
       pairing_gate: devices.error !== null || devices.failsClosed ? "unavailable" : devices.gated ? "closed" : "open",
@@ -1164,7 +1155,7 @@ export async function handleRequest(request: Request, ctx: ServerContext): Promi
 
   if (pathname.startsWith("/api/pane/prompt")) {
     try {
-      const response = await handlePromptRequest(request, url, { serialize, codexHome: options.codexHome, claudeTranscript: (paneId) => claudeAgents.sessionOf(paneId)?.path ?? null, readOnly, openCodeStateDir: options.openCodeStateDir, openCodeState, approvals, ...(acp ? { acp } : {}), ...(ownerAccess(access) && access.level === "full" ? { answeredBy: access.device?.id ?? access.via } : {}), ...(options.telemetry ? { onAnswering: (paneId: string) => options.telemetry!.answering(paneId) } : {}) });
+      const response = await handlePromptRequest(request, url, { serialize, codexHome: options.codexHome, claudeTranscript: (paneId) => claudeAgents.sessionOf(paneId)?.path ?? null, readOnly, openCodeStateDir: options.openCodeStateDir, openCodeState, approvals, ...(acp ? { acp } : {}), ...(ownerAccess(access) && access.level === "full" ? { answeredBy: access.device?.id ?? access.via } : {}) });
       if (response) return response;
     } catch (error) {
       return errorResponse(error);

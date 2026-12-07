@@ -1,7 +1,6 @@
 import type { SplitPaneDirection } from "../../shared/protocol.ts";
 import type { ZoomMode } from "./layoutMap.ts";
 import type { Machine } from "../../shared/machines.ts";
-import type { TelemetryAction, TelemetryActionSource, TelemetryViewSource } from "../../shared/telemetry.ts";
 
 /** `machine_id`: the PC saved here at that address, which the add reaches again rather than saving a second one */
 export interface AddPcPreset { destination: string; name?: string; machine_id?: string }
@@ -19,9 +18,8 @@ export interface AppActions {
   selectAdjacentTab: (direction: -1 | 1) => void;
   selectTabNumber: (number: number) => void;
   selectAdjacentWorkspace: (direction: -1 | 1) => void;
-  setView: (view: PaneView, source: TelemetryViewSource | null) => void;
-  toggleView: (source: TelemetryViewSource) => void;
-  counted?: (action: TelemetryAction, source: TelemetryActionSource) => void;
+  setView: (view: PaneView) => void;
+  toggleView: () => void;
   focusInput: () => void;
   scrollPage: (direction: -1 | 1) => void;
   openNewSession: () => void;

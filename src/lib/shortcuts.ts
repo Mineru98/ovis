@@ -5,8 +5,6 @@ import { physicalKey } from "./keys.ts";
 import { inDesktopApp, inMacApp } from "./nativeApp.ts";
 
 import type { AppActions } from "./actions.ts";
-import type { TelemetryAction } from "../../shared/telemetry.ts";
-import { tally } from "./usageCounters.ts";
 
 export const SHORTCUTS = [
   { id: "palette", label: "Command palette", keys: ["Mod", "Shift", "K"] },
@@ -274,10 +272,6 @@ export function isRecordingShortcut(): boolean {
   return recordingShortcut;
 }
 
-const SHORTCUT_ACTIONS: Partial<Record<ShortcutId, TelemetryAction>> = {
-  "toggle-sidebar": "sidebar", "new-session": "new_workspace", "new-tab": "new_tab", "split-right": "split", "split-down": "split", "close-pane": "close_pane", settings: "settings",
-};
-
 const SETTINGS_MENU_EVENT = "ovis:open-settings";
 
 export function useShortcuts(actions: AppActions, enabled: boolean): void {
@@ -296,8 +290,6 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
       event.preventDefault();
       if (event.repeat && (shortcut === "new-tab" || shortcut === "rename-tab" || shortcut === "split-right" || shortcut === "split-down" || shortcut === "zoom-pane")) return;
       if (closeStep === "ignore") return;
-      const counted = SHORTCUT_ACTIONS[shortcut];
-      if (counted) tally(() => actions.counted?.(counted, "shortcut"));
       switch (shortcut) {
         case "palette":
           actions.openPalette();
@@ -306,7 +298,7 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
           actions.openFind();
           break;
         case "toggle-view":
-          actions.toggleView("shortcut");
+          actions.toggleView();
           break;
         case "focus-input":
           actions.focusInput();
@@ -370,7 +362,6 @@ export function useShortcuts(actions: AppActions, enabled: boolean): void {
     // Ovis for Mac's Settings… menu item (app/mac WebPage.swift): Settings opens whatever key it has, or none
     const onSettingsMenu = (event: Event): void => {
       event.preventDefault();
-      tally(() => actions.counted?.("settings", "menu"));
       actions.openSettings();
     };
     window.addEventListener("keydown", onKeyDown, true);

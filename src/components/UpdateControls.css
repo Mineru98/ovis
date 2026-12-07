@@ -70,24 +70,6 @@
   white-space: nowrap;
 }
 
-.update-notice.is-line > .update-notice-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: start;
-  color: inherit;
-  font: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.update-notice-text:focus-visible { text-decoration: underline; }
-@media (hover: hover) {
-  .update-notice-text:hover { text-decoration: underline; }
-}
-
 .update-notice.is-line.is-warning { flex-wrap: wrap; }
 .update-notice.is-line.is-warning > span { white-space: normal; overflow: visible; text-overflow: clip; }
 
@@ -98,10 +80,6 @@
 @media (pointer: coarse) {
   .update-notice {
     padding-block: var(--space-1);
-  }
-
-  .update-notice.is-line > .update-notice-text {
-    min-height: var(--touch-target);
   }
 }
 

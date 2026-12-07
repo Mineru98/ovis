@@ -6,7 +6,6 @@ import type { HerdrPane, SessionSnapshot } from "../../shared/protocol.ts";
 import { AppLayoutContext, appLayoutOf, type LayoutOffer } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
 import { setSidebarPins } from "../lib/sidebarPins.ts";
-import { usageCounters } from "../lib/usageCounters.ts";
 import type { RowMenuItem } from "./RowMenu.tsx";
 
 import { PaneCanvas } from "./PaneCanvas.tsx";
@@ -69,7 +68,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     await told.promise;
     changed = () => {};
   });
-  let actionsRef: { current: ((target: HerdrPane, options?: { counted?: boolean }) => RowMenuItem[]) | null } = { current: null };
+  let actionsRef: { current: ((target: HerdrPane, options?: { includeTabRow?: boolean }) => RowMenuItem[]) | null } = { current: null };
   async function draw(offer: LayoutOffer, drawn: SessionSnapshot = snapshot, watching = false, renderPane: Parameters<typeof PaneCanvas>[0]["renderPane"] = () => null): Promise<(target: HerdrPane) => string[]> {
     actionsRef = { current: null };
     actions = (target) => actionsRef.current!(target);
@@ -399,22 +398,5 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     expect(itemsOf(snapshot.panes[0] as HerdrPane)).toEqual(["close"]);
     expect(itemsOf(snapshot.panes[1] as HerdrPane)).toEqual(["close"]);
     expect(dividers()).toBe(0);
-  });
-
-  it("counts its Close pane as the menu's only when the menu was pressed, and closes even when the count fails", async () => {
-    await draw(OVIS_CORE);
-    const told: string[] = [];
-    const counting = spyOn(usageCounters, "paneUse").mockImplementation((name) => { told.push(name); });
-    const close = (options?: { counted?: boolean }) => actionsRef.current!(snapshot.panes[1] as HerdrPane, options).find((item) => item.id === "close")!;
-    try {
-      await act(async () => { close({ counted: false }).run(); });
-      expect(told).toEqual([]);
-      counting.mockImplementation(() => { throw new Error("storage full"); });
-      const logged = spyOn(console, "error").mockImplementation(() => {});
-      try { await act(async () => { expect(() => close().run()).not.toThrow(); }); } finally { logged.mockRestore(); }
-      counting.mockImplementation((name) => { told.push(name); });
-      await act(async () => { close().run(); });
-      expect(told).toEqual(["close_pane_by_menu"]);
-    } finally { counting.mockRestore(); }
   });
 });

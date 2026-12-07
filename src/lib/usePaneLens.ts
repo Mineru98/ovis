@@ -8,8 +8,6 @@ import type { PaneView } from "./actions.ts";
 import { notificationViewForPane, type NotificationTarget } from "./notificationTarget.ts";
 import type { TerminalPeek } from "./terminalPeek.ts";
 import { HISTORY_PROMPTS, type Settings } from "./settings.ts";
-import type { TelemetryViewSource } from "../../shared/telemetry.ts";
-import { tally, usageCounters, type UsageCounters } from "./usageCounters.ts";
 
 /**
  * The lens a pane opens in: the one picked for it by hand, remembered per pane, else its default
@@ -95,7 +93,7 @@ export function usePaneLens({ settings, selectedPaneId, selectedMachineId, selec
   return { lenses, view, pressPane };
 }
 
-export function usePaneViewPicks({ setViewPicks, setNotificationViewTarget, setTerminalPeek, setLens, setAutoSelected, selectedPaneId, selectedMachineId, view, agentOf, counters = usageCounters }: {
+export function usePaneViewPicks({ setViewPicks, setNotificationViewTarget, setTerminalPeek, setLens, setAutoSelected, selectedPaneId, selectedMachineId }: {
   setViewPicks: Dispatch<SetStateAction<ReadonlyMap<string, PaneView>>>;
   setNotificationViewTarget: Dispatch<SetStateAction<NotificationTarget | null>>;
   setTerminalPeek: Dispatch<SetStateAction<TerminalPeek | null>>;
@@ -103,13 +101,8 @@ export function usePaneViewPicks({ setViewPicks, setNotificationViewTarget, setT
   setAutoSelected: Dispatch<SetStateAction<boolean>>;
   selectedPaneId: string | null;
   selectedMachineId: string;
-  view: PaneView;
-  agentOf: (machineId: string, paneId: string) => string | null | undefined;
-  counters?: Pick<UsageCounters, "viewSwitch">;
 }) {
-  const agentOfRef = useRef(agentOf);
-  agentOfRef.current = agentOf;
-  const remember = useCallback((machineId: string, paneId: string, next: PaneView) => {
+  const pickView = useCallback((machineId: string, paneId: string, next: PaneView) => {
     const key = lensOwner(machineId, paneId);
     setViewPicks((current) => current.get(key) === next ? current : new Map(current).set(key, next));
     try {
@@ -118,21 +111,15 @@ export function usePaneViewPicks({ setViewPicks, setNotificationViewTarget, setT
     }
   }, []);
 
-  const pickView = useCallback((machineId: string, paneId: string, next: PaneView, source: TelemetryViewSource | null) => {
-    tally(() => counters.viewSwitch(next, agentOfRef.current(machineId, paneId), source, machineId));
-    remember(machineId, paneId, next);
-  }, [counters, remember]);
-
   const setView = useCallback(
-    (next: PaneView, source: TelemetryViewSource | null) => {
+    (next: PaneView) => {
       setNotificationViewTarget(null); setTerminalPeek(null);
       setLens((current) => ({ ...current, view: next }));
       setAutoSelected(false);
       if (selectedPaneId === null) return;
-      if (next !== view) tally(() => counters.viewSwitch(next, agentOfRef.current(selectedMachineId, selectedPaneId), source, selectedMachineId));
-      remember(selectedMachineId, selectedPaneId, next);
+      pickView(selectedMachineId, selectedPaneId, next);
     },
-    [counters, selectedPaneId, selectedMachineId, remember, view],
+    [selectedPaneId, selectedMachineId, pickView],
   );
   return { pickView, setView };
 }

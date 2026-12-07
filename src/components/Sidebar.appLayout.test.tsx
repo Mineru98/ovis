@@ -7,7 +7,6 @@ import type { SessionSnapshot, WorkspaceInfo } from "../../shared/protocol.ts";
 import type { AppActions } from "../lib/actions.ts";
 import { AppLayoutContext, appLayoutOf, type LayoutOffer, ReorderContext } from "../lib/machineContext.tsx";
 import { SettingsProvider } from "../lib/settings.ts";
-import { usageCounters } from "../lib/usageCounters.ts";
 import { inactiveSidebarFilter, type SidebarFilter } from "../lib/sidebarFilter.ts";
 import { SidebarFilterProvider } from "../lib/sidebarFilterContext.ts";
 import { currentSidebarPins, setSidebarPins } from "../lib/sidebarPins.ts";
@@ -183,24 +182,16 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
     expect(await menuOf("Other terminals")).toEqual(["pin-workspace", "session-history", "close"]);
   });
 
-  it("counts the empty list's New workspace as a button, and starts one even when the count fails", async () => {
-    for (const failing of [false, true]) {
-      const told: string[] = [];
-      const started: string[] = [];
-      const counting = new Proxy({}, { get: (_, name) => name === "counted" ? (action: string, source: string) => { if (failing) throw new Error("storage full"); told.push(`${action}:${source}`); }
-        : name === "openNewSession" ? () => started.push("new") : () => {} }) as AppActions;
-      const logged = spyOn(console, "error").mockImplementation(() => {});
-      try {
-        await page.render(createElement(SettingsProvider, null, createElement(SidebarFilterProvider, { value: { filter: inactiveSidebarFilter(), reportBranches: () => {} } },
-            createElement(AppLayoutContext.Provider, { value: TUI }, createElement(ReorderContext.Provider, { value: new ReorderCoordinator() },
-              createElement(Sidebar, { snapshot: roster([]), online: true, selectedPaneId: null, actions: counting }))))));
-        const button = page.container.querySelectorAll<HTMLButtonElement>('button[class="btn"]')[0]!;
-        await act(async () => { button.click(); });
-      } finally { logged.mockRestore(); }
-      expect([told, started]).toEqual([failing ? [] : ["new_workspace:button"], ["new"]]);
-      await page.render(null);
-
-    }
+  it("starts a workspace from the empty list's New workspace", async () => {
+    const started: string[] = [];
+    const spying = new Proxy({}, { get: (_, name) => name === "openNewSession" ? () => started.push("new") : () => {} }) as AppActions;
+    await page.render(createElement(SettingsProvider, null, createElement(SidebarFilterProvider, { value: { filter: inactiveSidebarFilter(), reportBranches: () => {} } },
+        createElement(AppLayoutContext.Provider, { value: TUI }, createElement(ReorderContext.Provider, { value: new ReorderCoordinator() },
+          createElement(Sidebar, { snapshot: roster([]), online: true, selectedPaneId: null, actions: spying }))))));
+    const button = page.container.querySelectorAll<HTMLButtonElement>('button[class="btn"]')[0]!;
+    await act(async () => { button.click(); });
+    expect(started).toEqual(["new"]);
+    await page.render(null);
   });
 
   it("opens a new tab in a row's workspace from its menu, on a connected PC to a device that drives (#3772)", async () => {
@@ -210,13 +201,8 @@ describe("the sidebar on a PC the Herdr app lays out", () => {
       const spying = new Proxy({}, { get: (_, name) => name === "openNewTab" ? (target: unknown) => opened.push(target) : () => {} }) as AppActions;
       await draw(roster([workspace("a"), workspace("b")]), TUI, true, { actions: spying });
       expect(await menuOf("b")).toEqual(["pin-workspace", "new-tab", "rename-workspace", "session-history", "close"]);
-      const told: string[] = [];
-      const counting = spyOn(usageCounters, "paneUse").mockImplementation((name, machineId) => { told.push(`${name}@${machineId}`); });
-      try {
-        await pressMenu("new-tab");
-      } finally { counting.mockRestore(); }
+      await pressMenu("new-tab");
       expect(opened).toEqual([{ machineId: "local", workspaceId: "b" }]);
-      expect(told).toEqual(["new_tab_by_menu@local"]);
       await page.render(null);
 
       await draw(roster([workspace("a"), workspace("b")]), TUI, true, { actions: spying, watching: true });

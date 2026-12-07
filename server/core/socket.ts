@@ -9,7 +9,6 @@ import { pasteDirectoryForAll } from "../paste.ts";
 import { fapRunning } from "../agent-tools/launch.ts";
 import { type Client, connectionOf, presenceOf, relayClient, send, setMachineEvents, type SocketData } from "./connections.ts";
 import { type AttachmentView, validGeometry } from "./terminals.ts";
-import type { TelemetryIngress, TelemetrySurface } from "../../shared/telemetry.ts";
 
 const SERVER_FEATURES: ServerFeature[] = ["submit", "pending-input", "pending-hold", "secret-input", "input-ready", "take-over", "watch", "conversation-watch", "ping", "terminal-insert", "agent-only", "input-receipt", "conversation-search", "conversation-watch-detached", "prompt-watch", "secret-prompts-2", "secret-prompts-3", "fap-events"];
 
@@ -45,7 +44,7 @@ function watchablePane(paneId: unknown): paneId is string {
   return typeof paneId === "string" && paneId.length <= 256 && paneId.trim() !== "" && !paneId.trim().startsWith("-") && !/[\u0000-\u001f\u007f]/.test(paneId);
 }
 
-export function createSocket({ clients, present, stopped, admit, setRole, watchable, terminalHistory, terminalModes, watchPane, unwatchPane, end, holdPending, attachments, clientSnapshot, herdrLifetime, browserSnapshot, countVisit, drainOutput, frames, herdrFailure, chatLeft, accountEnabled = accountOpensAll(), notices: noticeHandlers }: {
+export function createSocket({ clients, present, stopped, admit, setRole, watchable, terminalHistory, terminalModes, watchPane, unwatchPane, end, holdPending, attachments, clientSnapshot, herdrLifetime, browserSnapshot, drainOutput, frames, herdrFailure, chatLeft, accountEnabled = accountOpensAll(), notices: noticeHandlers }: {
   chatLeft?: () => void;
   herdrFailure?: HerdrFailureView;
   clients: Set<Client>;
@@ -70,7 +69,6 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
   herdrLifetime: () => string | undefined;
   /** a snapshot as a browser is told it: without the token values the sidebar rows hide (server/herdr-sidebar.ts) */
   browserSnapshot: (snapshot: SessionSnapshot) => SessionSnapshot;
-  countVisit: (snapshot?: Promise<SessionSnapshot>, visit?: { surface?: TelemetrySurface; ingress?: TelemetryIngress }) => void;
   drainOutput: (client: Client) => void;
   frames: Omit<FrameHandlers, ConnectionFrame>;
   accountEnabled?: boolean | undefined;
@@ -169,7 +167,6 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
       const replay = client.data.deviceId === undefined ? null : notices?.replay(client.data.deviceId);
       if (replay) send(client, { type: "device-notice-replay", replay });
       const snapshot = clientSnapshot();
-      countVisit(snapshot, { surface: client.data.surface, ingress: client.data.ingress });
       try {
         const read = await snapshot;
         send(client, { type: "snapshot", snapshot: client.data.bridge ? read : browserSnapshot(read), features, connection: client.data.connectionId });
@@ -182,10 +179,8 @@ export function createSocket({ clients, present, stopped, admit, setRole, watcha
     async message(client, raw) {
       if (stopped() || connectionOf(client).closing) return;
       const presence = presenceOf(raw);
-      if (presence === true) {
-        present.add(client);
-        if (!client.data.relay) countVisit(undefined, { surface: client.data.surface, ingress: client.data.ingress });
-      } else if (presence === false) present.delete(client);
+      if (presence === true) present.add(client);
+      else if (presence === false) present.delete(client);
       if (client.data.relay) { client.data.relay.message(raw); return; }
       if (presence !== null) return;
       let message: ClientMessage;

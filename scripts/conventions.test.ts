@@ -7,7 +7,7 @@ import { browserScriptFiles, demoLaunchCounts, demoLaunches, directContextCounts
 import { fixedSleepCounts, fixedSleeps, markedWaitCounts, markedWaits, sleepFiles, turnWaitCounts, turnWaitFiles, turnWaits } from "./fixed-sleeps.ts";
 import { fail, files, importClosure, lineOf, read, repo, stripComments } from "./source-scan.ts";
 
-const SOURCES = [...files("{src,server,shared,scripts,site,telemetry,integrations,tui}/**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
+const SOURCES = [...files("{src,server,shared,scripts,site,integrations,tui}/**/*.{ts,tsx,mjs,js}"), "vite.config.ts"];
 
 // A declaration never runs on into the next `import`: one that no semicolon ends would otherwise take the import
 // after it for its own `from`, and that import's specifier would go unread.
@@ -299,7 +299,7 @@ function killsByName(file: string, text: string): string[] {
 }
 
 describe("killing by name", () => {
-  const KILL_FILES = files("{server,src,shared,scripts,site,telemetry,integrations,tui,app}/**/*.{ts,tsx,mjs,js,sh}")
+  const KILL_FILES = files("{server,src,shared,scripts,site,integrations,tui,app}/**/*.{ts,tsx,mjs,js,sh}")
     .filter((file) => file !== "scripts/conventions.test.ts");
 
   it("names only what the run made", () => {
@@ -692,10 +692,9 @@ describe("names from before Ovis", () => {
     "scripts/install-ovis-command.test.ts": "tests that the ovis command reads an earlier install's state dir setting under its old name",
     "install.ps1": "reads the old settings of an earlier install",
     "docs/guide.md": "tells users the old names still work",
-    "shared/telemetry.ts": "pinned to the deployed telemetry Worker, so not even a comment changes",
   };
-  // released notes keep the names they shipped with; telemetry/ is the deployed Worker's source
-  const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", ":!changelog.d", ":!telemetry"];
+  // released notes keep the names they shipped with
+  const HISTORY = [":!CHANGELOG.md", ":!release-summaries.json", ":!changelog.d"];
 
   it("appear only where an older install hands them in", () => {
     const grep = spawnSync("git", ["grep", "--untracked", "-I", "-l", "-E", "HERDR_WEB_[A-Z0-9_]+|herdr_web_(token|device)|herdr-web-ui[:]|[/\"'`][.]herdr-web-ui([^a-z.-]|$)", "--", ".", ...HISTORY], { cwd: repo, encoding: "utf8" });

@@ -108,7 +108,6 @@
   "scripts/tab-switch-bench.ts": 1,
   "scripts/tab-workspace-drag-regression.ts": 1,
   "scripts/take-over-regression.ts": 1,
-  "scripts/telemetry-regression.ts": 1,
   "scripts/terminal-arrows-clicks-regression.ts": 1,
   "scripts/terminal-arrows-core-regression.ts": 1,
   "scripts/terminal-attach-regression.ts": 1,

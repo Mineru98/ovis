@@ -16,7 +16,6 @@
   "scripts/prompt-card-timing-demo-regression.ts": 3,
   "scripts/prompt-dock-demo-regression.ts": 5,
   "scripts/restored-draft-demo-regression.ts": 1,
-  "scripts/telemetry-regression.ts": 1,
   "scripts/terminal-command-backspace-regression.ts": 1,
   "scripts/terminal-ctrl-enter-regression.ts": 3,
   "scripts/terminal-input-regression.ts": 8,

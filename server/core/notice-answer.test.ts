@@ -55,7 +55,7 @@ function noticeSocket(devices: DeviceStore, deviceId: string, submit = (value: u
     clients: new Set(), present: new Set(), stopped: () => false, admit: () => true, setRole() {},
     watchable: () => false, terminalHistory: () => false, terminalModes: () => false, watchPane() {}, unwatchPane() {},
     end() {}, holdPending() {}, attachments: new Map(), clientSnapshot: async () => { throw new Error("Snapshot not used"); },
-    herdrLifetime: () => undefined, browserSnapshot: (snapshot) => snapshot, countVisit() {}, drainOutput() {}, frames: {} as never,
+    herdrLifetime: () => undefined, browserSnapshot: (snapshot) => snapshot, drainOutput() {}, frames: {} as never,
     accountEnabled: true,
     notices: { replay: (id) => devices.noticeReplay(id), seen: (id, seq) => devices.noticeSeen(id, seq), block: submit, decide: (id) => devices.decideNotice(id), itsMe: () => false,
       open: id => devices.openNotices().find(entry => entry.id === id), mayAnswer: (caller, id) => devices.mayAnswerNotice(caller, id) },
