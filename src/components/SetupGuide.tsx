@@ -1175,7 +1175,8 @@ function PhonePanel(props: MethodProps) {
   const relay = useRelay();
   // the ways are drawn once this PC has said whether it names a relay, so none is offered and then taken back
   if (relay.status === null && !relay.unsupported && !relay.readFailed) return <p className="setup-muted"><LoaderCircle aria-hidden="true" className="setup-spin" /></p>;
-  const named = relay.status?.named !== false;
+  // no status (the read failed, or a server with no relay route) is no relay to offer
+  const named = relay.status !== null && relay.status.named !== false;
   return <PhonePath key={String(named)} named={named} {...props} />;
 }
 

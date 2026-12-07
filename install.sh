@@ -1819,6 +1819,7 @@ install_plugin() {
     else
       cat "$log" >&2
       rm -f "$log"
+      [ -z "$old_ids" ] || say "the server under ${old_ids%% *} was stopped for the move; start it again with: herdr plugin action invoke ${old_ids%% *}.start"
       fail "herdr could not install the plugin; its output is above"
     fi
   fi
