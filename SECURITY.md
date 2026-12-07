@@ -18,17 +18,13 @@ Include what you can of:
 - the steps to reproduce, and what an attacker needs beforehand;
 - the impact, with evidence from your own setup. Leave out real tokens, pairing codes and cookies.
 
-This is a project with one maintainer, so there is no guaranteed response time. Fixes ship as a new
-patch release with a GitHub security advisory, crediting you unless you prefer otherwise. Please keep
-the details private until that release is out.
+This is a project with one maintainer, so there is no guaranteed response time. Keep the details private while the maintainer investigates.
 
 ## Supported versions
 
 Only the latest `vX.Y.Z` release gets fixes. Installs update to it from **Settings → About** (or
 by themselves with `OVIS_AUTO_UPDATE=1`). A fix in the remote-PC runtime ships as a new
-`remote-vN` bundle together with the release that uses it. A fix in the relay service reaches
-`relay.ovis.sh` with its next deploy from CI, and one in the hosted app reaches `app.ovis.sh` with
-the next release.
+`remote-vN` bundle together with the release that uses it. This fork does not operate `relay.ovis.sh` or `app.ovis.sh`.
 
 ## Scope
 
@@ -60,11 +56,9 @@ In scope, for example:
   device's key, anyone taking a PC's place on the relay without that PC's secret key, and a revoke or relay identity reset that leaves a phone connected. That covers
   `shared/relay-server-proof.ts`, `shared/relay-e2ee.ts` and the paseo code it wraps (`shared/vendor/paseo-e2ee/`),
   `shared/relay-mux.ts`, `shared/relay-mux-engine.ts`, `server/relay/`, the relay parts of
-  `server/devices.ts` and `server/access.ts`, and the relay service itself (`relay/`,
-  `relay.ovis.sh`);
-- the hosted app at `app.ovis.sh` (`src/lib/relay/`, `scripts/shell-build.ts`): script injection,
-  anything that lets a file shown from one PC reach a device key or another PC's connection, and
-  `app.ovis.sh` serving anything other than the app built from a release tag.
+  `server/devices.ts` and `server/access.ts`, and the relay service code itself (`relay/`);
+- the hosted app code (`src/lib/relay/`, `scripts/shell-build.ts`): script injection or a file shown
+  from one PC reaching a device key or another PC's connection.
 
 Out of scope, as documented in [Access and safety](docs/guide.md#access-and-safety):
 
@@ -103,9 +97,3 @@ While no PC is connected, an unanswered client waits at most 30 seconds from its
 PC leaving, even with keepalives and across relay evictions. A PC returning in time gives it
 the full 15-second answer deadline again. These client limits close `1013`; lost buffered frames
 after eviction close `1012`.
-
-To report abuse that goes through `relay.ovis.sh`, such as traffic that isn't Ovis's or a flood of
-connections for one PC, write to devswha@gmail.com with the `server_id` involved and when it
-happened. The `server_id` is the 32 hex characters after `/s/` in an `app.ovis.sh` link, or after
-`server_id=` in the relay's address. The relay keeps no logs, only per-PC usage counters (bytes, time
-connected, sessions), and can't read the traffic, so that is all there is to go on. A flaw in the relay itself is a vulnerability: report it privately as above.

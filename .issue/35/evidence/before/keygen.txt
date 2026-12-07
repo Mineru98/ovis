@@ -1,0 +1,2 @@
+exit: 0
+stderr: private key: <temporary-directory>/ovis-server-signing-key.pem (readable by you alone). Put it in the secret OVIS_SERVER_SIGNING_KEY of the environment release-signing, never a repository secret: gh secret set OVIS_SERVER_SIGNING_KEY --env release-signing --repo devswha/ovis < <that file>. Keep a copy offline, then delete this file.

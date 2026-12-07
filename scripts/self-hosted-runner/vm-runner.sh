@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # vm-runner.sh setup | register <name> <labels> | supervise | stop   (on a cloud VM, as a user with passwordless sudo)
-#   setup      docker.io, dockerd (no systemd: started here), image herdr-ci-runner:local built from public main's
+#   setup      docker.io, dockerd (no systemd: started here), image herdr-ci-runner:local built from this checkout's
 #              scripts/self-hosted-runner (the same Dockerfile, pins and job-started.sh guard as this PC's runners)
 #   register   reads a registration token on stdin (never in argv or env), runs config.sh once in a throwaway container
 #              and keeps the runner's credential files in the root-owned docker volume ovis-vm-cred (mode 700, uid 1001)
@@ -43,9 +43,9 @@ case "${1:?setup|register|supervise|stop}" in
   setup)
     command -v docker >/dev/null || sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null
     dockerd_up
-    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
+    src=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
     t=$SECONDS; sudo -n docker build -q -t "$IMAGE" "$src/scripts/self-hosted-runner" >/dev/null
-    echo "image built in $((SECONDS - t)) s from main $(git -C "$src" rev-parse --short HEAD)"; rm -rf "$src"
+    echo "image built in $((SECONDS - t)) s from checkout $(git -C "$src" rev-parse --short HEAD)"
     firewall
     sudo -n docker volume create "$VOL" >/dev/null
     sudo -n docker run --rm --network none --user 0:0 -v "$VOL:/cred" --entrypoint sh "$IMAGE" -c 'chown 1001:1001 /cred && chmod 700 /cred' ;;

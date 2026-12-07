@@ -225,7 +225,6 @@ export function shellCaddyfile(site: string, root = "/opt/ovis-shell/current"): 
     `\thandle @manifest {\n\t\trewrite * /manifest.webmanifest\n\t}`,
     `\thandle @worker {\n\t\trewrite * /sw.js\n\t}`,
     `\thandle_path /s/* {\n\t\trewrite * /index.html\n\t}`,
-    // relay/shell-mirror.ts drops the precompressed copies, which Pages never serves as files
     `\tencode zstd gzip`,
     `\tfile_server`,
     "}",

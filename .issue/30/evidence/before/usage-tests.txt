@@ -1,0 +1,19 @@
+Baseline at d83481a2bdde32daebf9140eef04456917777b1f
+Command: bun test server/usage.test.ts
+
+bun test v1.4.3 (c6da4a4d3)
+
+server/usage.test.ts:
+usage: Claude's status line could not be changed: JSON Parse error: Unexpected identifier "API_KEY"
+usage: devin could not be read: HTTP 307
+usage: devin could not be read (bad_response): Devin answered without a user status object
+usage: devin could not be read (bad_response): Devin answered without a user status object
+usage: devin could not be read (bad_response): Devin answered without a user status object
+agents: interactive shell PATH not read (/bin/false -l ended with exit 1); agents only it puts on PATH are not offered
+
+ 195 pass
+ 0 fail
+ 445 expect() calls
+Ran 195 tests across 1 file. [23.53s]
+
+The baseline predates the new issue #30 regression cases.
