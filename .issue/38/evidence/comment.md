@@ -6,7 +6,7 @@ The regional shell mirror is removed. The fork does not operate or verify the up
 
 ## Evidence
 
-Before and after repository reference searches are in `before/references.txt` and `after/references.txt`. They include historical changelog and prior issue evidence, which are not current installation instructions. Screenshots are not applicable to removal of the site and nonvisual source changes.
+Before and after repository reference searches are in `before/references.txt` and `after/references.txt`. The command, scope, and revisions are in `search-method.txt`. The results include historical changelog and prior issue evidence, which are not current installation instructions. Screenshots are not applicable to removal of the site and nonvisual source changes.
 
 ## Verification
 
