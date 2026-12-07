@@ -61,14 +61,12 @@
     return undefined;
   }
 
-  // every desktop installer the download rows link, each through _redirects to releases/latest/download/
+  // Installer filenames represented by the download rows.
   const INSTALLERS = ["Ovis-mac-arm64.dmg", "Ovis-mac-x64.dmg", "Ovis-win-x64.exe", "Ovis-linux-x64.deb", "Ovis-linux-arm64.deb", "Ovis-linux-x64.AppImage", "Ovis-linux-arm64.AppImage"];
 
   /**
-   * The line under the download rows, from GitHub's latest release: the one the download links'
-   * releases/latest/download/ addresses (_redirects) hand out. Only a release that holds every
-   * installer the rows link gets a line (mac-dmg.yml and windows-app.yml can make a release latest
-   * with only Ovis.dmg and Ovis.exe), so it never names a version whose files are not there.
+   * The line under the download rows uses the latest upstream release.
+   * Only a release that holds every installer represented by the rows gets a line.
    * @param {{ tag_name?: unknown, published_at?: unknown, assets?: unknown } | null} release the answer of GET /repos/devswha/ovis/releases/latest
    * @returns {{ text: string, href: string } | undefined}
    */
