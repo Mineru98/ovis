@@ -1,0 +1,21 @@
+{
+  "version": "59",
+  "assets": {
+    "linux-x64": {
+      "url": "https://github.com/Mineru98/ovis-releases/releases/download/remote-v59/herdr-web-ui-linux-x64.tgz",
+      "sha256": "683663bff4fec41e0f31248cfb42ab788ed207f3918bf8b9220a0c8a742b239c"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/Mineru98/ovis-releases/releases/download/remote-v59/herdr-web-ui-linux-arm64.tgz",
+      "sha256": "e5a6137b82525328b18e01e94861eae53fc0afff608a4f68ee25843da5d62fd0"
+    },
+    "darwin-x64": {
+      "url": "https://github.com/Mineru98/ovis-releases/releases/download/remote-v59/herdr-web-ui-darwin-x64.tgz",
+      "sha256": "5f43af349018a627082674261b5ffcc932bfb232399e45ab02457135fdfd528f"
+    },
+    "darwin-arm64": {
+      "url": "https://github.com/Mineru98/ovis-releases/releases/download/remote-v59/herdr-web-ui-darwin-arm64.tgz",
+      "sha256": "f4d23d2200350cfaa561d657580b03fe95f5de4999b01be48a104df14703ba46"
+    }
+  }
+}

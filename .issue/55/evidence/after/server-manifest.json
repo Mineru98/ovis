@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "version": "0.5.15",
+  "sources": {
+    "server": "f17d8dbceea981e1ac934a61f80b7b5e18cc1b4f",
+    "shared": "b29cc4595ec612ccfa698343d116908cc8ef805d"
+  },
+  "assets": {
+    "linux-x64": {
+      "file": "ovis-server-linux-x64",
+      "sha256": "32b59d373336880e6b052765f0e4c2e58a842b7b61751a621fec92eadbe6c411",
+      "size": 114165728
+    },
+    "linux-arm64": {
+      "file": "ovis-server-linux-arm64",
+      "sha256": "ec84cd40fe663945d1966a8c2575f9803203d4105e40a8755c16df467042b7fa",
+      "size": 113691432
+    },
+    "darwin-arm64": {
+      "file": "ovis-server-darwin-arm64",
+      "sha256": "835b050915b8a23079db18e43e33c311b63a4f6893bc1a729ece4bfb627c41a9",
+      "size": 94326002
+    },
+    "darwin-x64": {
+      "file": "ovis-server-darwin-x64",
+      "sha256": "274c7aa37e646775126a6ce5cd2b886f37468007089ac98e563fb4f5a2f86ae0",
+      "size": 101998064
+    }
+  },
+  "dist": {
+    "file": "ovis-dist.tar.gz",
+    "sha256": "665b643953227b63a5fa45ebafbe7030b60f9c554c4c750f525b3865f3c0db57",
+    "size": 23203080
+  },
+  "pty": {
+    "linux-x64": {
+      "file": "ovis-pty-sidecar-linux-x64",
+      "sha256": "f29597637fb8ba3eb1906a58b80f7cd7ddddfdc78c533b0d8ac86dbcb7214587",
+      "size": 494160
+    },
+    "linux-arm64": {
+      "file": "ovis-pty-sidecar-linux-arm64",
+      "sha256": "f5da93f10688e4812924b67ffb42351aff7df9b6a52f5cbffa6cadd8d6d50e23",
+      "size": 528712
+    },
+    "darwin-universal": {
+      "file": "ovis-pty-sidecar-darwin-universal",
+      "sha256": "015005f81d0abb8ae3a40028f8671a0c73e206b1536e21844332affceb6f7460",
+      "size": 879568
+    }
+  }
+}
