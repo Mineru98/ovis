@@ -20,7 +20,7 @@ const WAITS_LINE = "the app is not running yet, so this PC was not added to your
 const OLD_READER_LINE = "this Ovis release would take a line typed ahead as its answer about the device that adds this PC, so the installer does not start that step for it. Update Ovis in Settings → Updates, then run in a terminal on this PC: ";
 const UPDATE_LINE = "this Ovis is from before it could add a PC to an account from its terminal: update it in Settings → Updates, then run this installer again";
 const TOKEN_LINE = "on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC";
-const USAGE = "usage: curl -fsSL https://ovis.sh/install.sh | sh -s -- [--add | --join-file <path>] [--account <id>] [--no-service] [--help]";
+const USAGE = "usage: curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh -s -- [--add | --join-file <path>] [--account <id>] [--no-service] [--help]";
 const ACCOUNT = "acct_1a2b3c4d5e6f";
 const NOT_ADDED_LINE = "this PC was not added to your Ovis account; what the add said is above. To try again: ";
 const NO_ACCOUNT_CHECK_LINE = "this Ovis release does not check the account --account names, so the installer does not add this PC with it. Update Ovis in Settings → Updates, then run on this PC: ";
@@ -377,7 +377,7 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
       pc.noPlugin();
       const ran = pc.ovis(["add"]);
       expect(ran.code).toBe(1);
-      expect(ran.out.trim().split("\n")).toEqual(["ovis: Ovis is not installed on this PC. Install it with: curl -fsSL https://ovis.sh/install.sh | sh"]);
+      expect(ran.out.trim().split("\n")).toEqual(["ovis: Ovis is not installed on this PC. Install it with: curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh"]);
       expect(pc.addCalls()).toEqual([]);
     }
   });
@@ -811,7 +811,7 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
     expect(out).toContain("the phone step");
     expect(out).toContain(`Ovis: ${ADD_LINE}${pc.launcher} add\n`);
     expect(out).not.toContain(HINT_LINE);
-    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen)`);
+    expect(out).toContain(`Ovis: ${TOKEN_LINE} (https://github.com/Mineru98/ovis-releases)`);
     expect(pc.addCalls()).toEqual([]);
     expect(JSON.parse(pc.ovis(["status"]).out)).toMatchObject({ root: join(pc.scratch, "plugin", "scripts"), command: "status" });
     const onPath = await pc.unattended([], { PATH: `${pc.bin}:${join(pc.scratch, ".local", "bin")}` });

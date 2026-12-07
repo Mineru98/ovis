@@ -13,7 +13,6 @@ const ROOT = join(import.meta.dir, "..");
 const MENTION = "a GitHub star helps other herdr users find it";
 const QUESTION = "star it now with the GitHub account gh is signed in to? [y/N]";
 const CTRL_C = "\x03";
-const SHORT_GH_WAIT = { OVIS_STAR_GH_TIMEOUT_SECONDS: "1", OVIS_STAR_GH_KILL_GRACE_SECONDS: "1" };
 /**
  * When a run of install.sh counts as hung: it ends in about a second alone, in many on a PC busy
  * with other checks. Each test waits for the installer's own end (and for its question before
@@ -59,11 +58,11 @@ esac`,
   node: `case "$1" in -p) case "$(uname -m)" in aarch64 | arm64) echo "22 arm64" ;; *) echo "22 x64" ;; esac ;; *) echo v22.0.0 ;; esac`,
   curl: `echo "$*" >> "$SCRATCH/curl.calls"
 case "$*" in
-  *" https://raw.githubusercontent.com/devswha/ovis/$OVIS_REF/herdr-plugin.toml")
+  *" https://raw.githubusercontent.com/Mineru98/ovis/$OVIS_REF/herdr-plugin.toml")
     [ ! -e "$SCRATCH/manifest-blocked" ] || { echo "curl: (7) Failed to connect to raw.githubusercontent.com port 443" >&2; exit 7; }
     printf 'id = "%s"\\nname = "Ovis"\\n' "$(cat "$SCRATCH/ref-id" 2>/dev/null || echo devswha.ovis)" ;;
   # a release from before the compiled server: no ovis-server.json
-  *" https://github.com/devswha/ovis/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
+  *" https://github.com/Mineru98/ovis-releases/releases/download/$OVIS_REF/ovis-server.json") echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;;
   *) echo "unexpected curl $*" >&2; exit 1 ;;
 esac`,
   "xdg-open": `echo "$*" > "$SCRATCH/open.tmp" && mv "$SCRATCH/open.tmp" "$SCRATCH/open.calls"`,
@@ -281,7 +280,7 @@ describe.skipIf(platform() === "win32")("install.sh over an install under the ol
 describe.skipIf(platform() === "win32")("install.sh with a release from before the rename", () => {
   const LEGACY = "devswha.herdr-web-ui";
   const OLD_RELEASE = { OVIS_REF: "v0.4.13" };
-  const manifest = "https://raw.githubusercontent.com/devswha/ovis/v0.4.13/herdr-plugin.toml";
+  const manifest = "https://raw.githubusercontent.com/Mineru98/ovis/v0.4.13/herdr-plugin.toml";
 
   for (const blocked of [false, true]) {
     const how = blocked ? "by its version when its manifest cannot be read" : "by its manifest";
@@ -333,9 +332,9 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
     expect(readFileSync(join(branch.scratch, "plugin-source"), "utf8")).toBe("1\n");
     const release = new Pc();
     const old = await release.unattended({ OVIS_REF: "v0.4.14", OVIS_FROM_SOURCE: "" });
-    expect(old.exitCode, old.out).toBe(0);
-    expect(old.out).toContain("ships no compiled server, so it is installed from source");
-    expect(readFileSync(join(release.scratch, "plugin-source"), "utf8")).toBe("\n");
+    expect(old.exitCode, old.out).not.toBe(0);
+    expect(old.out).toContain("has no supported server release");
+    expect(existsSync(join(release.scratch, "plugin-source"))).toBe(false);
   });
 
   it.concurrent("finds the install of a branch whose manifest cannot be read under the old id it named", async () => {
@@ -347,30 +346,12 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
 });
 
 describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
-  it.concurrent("mentions the star with a link when the PC has no gh", async () => {
-    const { out, exitCode } = await new Pc().unattended();
-    expect(exitCode).toBe(0);
-    expect(out).toContain("Installed devswha.ovis");
-    expect(out).toContain(MENTION);
-    expect(out).not.toContain(QUESTION);
-    expect(out.trimEnd().split("\n").at(-1)).toContain(MENTION);
-  });
-
-  it.concurrent("says nothing to an account that already starred", async () => {
-    const pc = new Pc("starred");
-    const { out, exitCode } = await pc.unattended();
-    expect(exitCode).toBe(0);
-    expect(out).not.toContain(MENTION);
-    expect(pc.ghCalls()).toEqual(["api --hostname github.com --include user/starred/devswha/ovis"]);
-  });
-
-  it.concurrent("gives the link and asks nothing when the account has not starred", async () => {
+  it.concurrent("does not call gh or request a star on a first install", async () => {
     const pc = new Pc("not");
     const { out, exitCode } = await pc.unattended();
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(out).not.toContain(QUESTION);
-    expect(pc.stars()).toBe(0);
+    expect(exitCode, out).toBe(0);
+    expect(out).not.toContain(MENTION);
+    expect(pc.ghCalls()).toEqual([]);
   });
 
   it.concurrent("stays quiet on a rerun, and does not ask gh", async () => {
@@ -477,31 +458,7 @@ describe.skipIf(platform() === "win32")("install.sh without a terminal", () => {
     expect(out).not.toContain("git could not read");
   });
 
-  it.concurrent("goes on with the link when gh does not answer", async () => {
-    const pc = new Pc("hangs");
-    const { out, exitCode } = await pc.unattended(SHORT_GH_WAIT);
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(pc.alive("gh.pid")).toBe(false);
-  });
 
-  it.concurrent("is not held by a child of gh that keeps its output open after gh answered", async () => {
-    const pc = new Pc("lingering");
-    const { out, exitCode } = await pc.unattended();
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(pc.alive("gh-child.pid")).toBe(true);
-    process.kill(Number(readFileSync(join(pc.scratch, "gh-child.pid"), "utf8")));
-  });
-
-  it.concurrent("kills a gh that ignores TERM, and goes on with the link", async () => {
-    const pc = new Pc("stubborn");
-    const { out, exitCode } = await pc.unattended(SHORT_GH_WAIT);
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    // The fake ignores TERM: the installer only goes on once gh is gone.
-    expect(pc.alive("gh.pid")).toBe(false);
-  });
 });
 
 describe.skipIf(platform() === "win32")("install.sh and the browser", () => {
@@ -553,104 +510,5 @@ describe.skipIf(platform() === "win32")("install.sh and the browser", () => {
     expect(exitCode).toBe(0);
     expect(out).not.toContain("in your browser");
     expect(await pc.opened(false)).toBeNull();
-  });
-});
-
-// script(1) as util-linux has it; macOS's takes other arguments
-describe.skipIf(platform() !== "linux" || !Bun.which("script"))("install.sh at a terminal", () => {
-  it.concurrent("stars once on y", async () => {
-    const pc = new Pc("not");
-    const { out, exitCode } = await pc.atTerminal("y\n");
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(out).toContain("starred. Thank you!");
-    expect(pc.stars()).toBe(1);
-  });
-
-  // the read's status tells the answer apart from the 20 seconds running out, which stars nothing either
-  for (const [name, typed, read] of [["Enter alone", "\n", 0], ["n", "n\n", 0], ["anything but y or yes", "yy\n", 0], ["the end of input", "\x04", 1]] as const) {
-    it.concurrent(`does not star on ${name}`, async () => {
-      const pc = new Pc("not");
-      const { asked, exitCode } = await pc.atTerminal(typed);
-      expect(asked).toBe(true);
-      expect(exitCode).toBe(0);
-      expect(pc.answerRead()).toBe(read);
-      expect(pc.stars()).toBe(0);
-    });
-  }
-
-  it.concurrent("does not take what was typed before the question for its answer", async () => {
-    const pc = new Pc("not");
-    const { asked, exitCode } = await pc.atTerminal("\n", {}, "y\n");
-    expect(asked).toBe(true);
-    expect(exitCode).toBe(0);
-    // the Enter typed after the question was read, not the y before it
-    expect(pc.answerRead()).toBe(0);
-    expect(pc.stars()).toBe(0);
-  });
-
-  it.concurrent("asks nothing where what was typed before cannot be discarded: a PC without perl, y typed ahead", async () => {
-    const pc = new Pc("not", { perl: false });
-    const { out, asked, exitCode } = await pc.atTerminal(null, {}, "y\n");
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(asked).toBe(false);
-    expect(pc.stars()).toBe(0);
-  });
-
-  it.concurrent("asks nothing from a background job, which the terminal would stop for reaching it", async () => {
-    const pc = new Pc("not");
-    const { out, asked, exitCode } = await pc.atTerminal(null, {}, undefined, true);
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(asked).toBe(false);
-    expect(pc.answerRead()).toBeNull();
-    expect(pc.stars()).toBe(0);
-  });
-
-  it.concurrent("ends well, with no star, when the question is left with Ctrl-C", async () => {
-    const pc = new Pc("not");
-    const { asked, exitCode } = await pc.atTerminal(CTRL_C);
-    expect(asked).toBe(true);
-    expect(exitCode).toBe(0);
-    // Ctrl-C ended the read (130, SIGINT) or the shell around it first (no status); a question that
-    // only ran out its 20 seconds, as when the Ctrl-C never reached the installer, records 142
-    expect([null, 130]).toContain(pc.answerRead());
-    expect(pc.stars()).toBe(0);
-  });
-
-  it.concurrent("says so when gh refuses the star", async () => {
-    const pc = new Pc("refuses");
-    const { out, exitCode } = await pc.atTerminal("yes\n");
-    expect(exitCode).toBe(0);
-    expect(out).toContain("gh could not star it");
-  });
-
-  // only GitHub's own "not starred" is a reason to ask: its text in another failure is not
-  for (const mode of ["denied", "upstream", "signed-out"] as const) {
-    it.concurrent(`asks nothing when gh's answer is ${mode}`, async () => {
-      const pc = new Pc(mode);
-      const { out, asked, exitCode } = await pc.atTerminal(null);
-      expect(exitCode).toBe(0);
-      expect(out).toContain(MENTION);
-      expect(asked).toBe(false);
-    });
-  }
-
-  it.concurrent("asks nothing in CI, terminal or not", async () => {
-    const pc = new Pc("not");
-    const { out, asked, exitCode } = await pc.atTerminal(null, { CI: "true" });
-    expect(exitCode).toBe(0);
-    expect(out).toContain(MENTION);
-    expect(asked).toBe(false);
-  });
-
-  for (const observeAfterExit of [false, true]) it.concurrent(`goes on by itself when nobody is at the terminal${observeAfterExit ? ", even when its output is read after it exits" : ""}`, async () => {
-    const pc = new Pc("not");
-    const { asked, exitCode } = await pc.atTerminal(null, { OVIS_STAR_READ_TIMEOUT_SECONDS: "0.1" }, undefined, false, observeAfterExit);
-    expect(asked).toBe(true);
-    expect(exitCode).toBe(0);
-    expect(pc.answerRead()).toBe(142);
-    expect(pc.stars()).toBe(0);
   });
 });

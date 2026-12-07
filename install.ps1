@@ -1,9 +1,9 @@
-# Native Windows install: irm https://ovis.sh/install.ps1 | iex
+# Native Windows install: irm https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.ps1 | iex
 # Installs herdr when missing, then the release's compiled server into %LOCALAPPDATA%\ovis: ovis-server.exe and the
 # built client, taken only once the release's ovis-server.json carries a valid signature by the key pinned below
 # ($releasePublicKey) and each file has the size and SHA-256 it names, linked into herdr as a plugin that runs it.
-# No Bun is installed. OVIS_FROM_SOURCE=1, a branch (-Ref / OVIS_REF), a plugin installed from source, or a release
-# from before the compiled server install from source instead (Bun, and herdr's plugin checkout).
+# OVIS_FROM_SOURCE=1, a branch (-Ref / OVIS_REF), or a plugin installed from source use the source path
+# (Bun and herdr's plugin checkout). Missing binary releases fail without falling back to source.
 # OVIS_RELEASES_URL names another place for releases: https://, or a file:// folder laid out as GitHub's.
 # Where herdr is not running, it starts herdr's server with no window, and the app with it, in this account's signed-in
 # desktop, and has the account's sign-in start it again (Set-SignInStart); -NoService sets up no sign-in start. -Add ends
@@ -29,7 +29,7 @@ param(
 
 & {
 $ErrorActionPreference = 'Stop'
-$usage = 'usage: & ([scriptblock]::Create((irm https://ovis.sh/install.ps1))) [-Add | -JoinFile <path>] [-Account <id>] [-NoService] [-Headless] [-Help]'
+$usage = 'usage: & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.ps1))) [-Add | -JoinFile <path>] [-Account <id>] [-NoService] [-Headless] [-Help]'
 if ($Help) {
     Write-Host $usage
     Write-Host @'
@@ -47,9 +47,9 @@ Installs Ovis for this Windows account (and herdr where it is missing), and leav
   -Headless          with nobody of this account signed in at this PC, start herdr without a desktop
   -Help              this text
 
-irm https://ovis.sh/install.ps1 | iex passes no arguments: set the variables instead, OVIS_ADD=1,
+irm https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.ps1 | iex passes no arguments: set the variables instead, OVIS_ADD=1,
 OVIS_ADD_ACCOUNT=<id>, OVIS_JOIN=<line> (taken out of this session once read), OVIS_NO_SERVICE=1,
-OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/devswha/ovis/blob/main/INSTALL.md
+OVIS_HEADLESS=1, OVIS_REF=<branch or tag>. More: https://github.com/Mineru98/ovis-releases
 '@
     return
 }
@@ -274,7 +274,7 @@ if ($runtime -eq 'herdr' -and "$(Get-Content -Raw -LiteralPath $coreMarker -Erro
     Write-Host "Ovis also runs on herdr-core from $ovisHome (an earlier install); to keep only the plugin, stop that one (ovis stop), remove the value '$coreSignInName' under HKCU\Software\Microsoft\Windows\CurrentVersion\Run, and delete $coreMarker"
 }
 function Get-LatestRef {
-    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/devswha/ovis.git', 'v*') |
+    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/Mineru98/ovis-releases.git', 'v*') |
         ForEach-Object { if ($_ -match 'refs/tags/(v\d+\.\d+\.\d+)$') { $Matches[1] } } |
         Sort-Object { [version]$_.Substring(1) } | Select-Object -Last 1
     if (-not $latest) { throw 'Could not find the latest app release on GitHub. Check your connection and run this again.' }
@@ -283,7 +283,7 @@ function Get-LatestRef {
 
 # The public half of the key every release's ovis-server.json is signed with: scripts/server-manifest.ts
 # RELEASE_PUBLIC_KEY, which the release jobs check against too. Nothing else can stand in for it.
-$releasePublicKey = 'C8+dOD0gpFHoy008ZqHO89vXutaLqlt5uWyIh250OiY='
+$releasePublicKey = '0CT5RYY+AGc2+IO+jl6ozxwC1iNqxi2Fd69g0fB+cw8='
 
 # Ed25519 verification (RFC 8032, section 5.1.7), which neither Windows PowerShell nor .NET has built in: compiled
 # once with Add-Type. It is used only after it accepts RFC 8032's test vector 2 and refuses that signature over
@@ -375,7 +375,7 @@ function Test-Ed25519([byte[]]$PublicKey, [byte[]]$Message, [byte[]]$Signature) 
 
 # Where releases come from: OVIS_RELEASES_URL (https://, or a file:// folder for tests), else GitHub's downloads.
 function Get-ReleasesBase {
-    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/devswha/ovis/releases/download' }
+    $base = if ($env:OVIS_RELEASES_URL) { $env:OVIS_RELEASES_URL.TrimEnd('/') } else { 'https://github.com/Mineru98/ovis-releases/releases/download' }
     if ($base -notmatch '^https://[^/]' -and $base -notmatch '^file:///') {
         throw "OVIS_RELEASES_URL must be an https:// address or a file:// folder (file:///C:/path); $base is neither"
     }
@@ -1294,11 +1294,8 @@ if (-not $fromSource) {
             Write-HerdrLines $herdrNow 'ovis'
             Write-Host 'Ovis: open Phone setup in herdr for phone access.'
             $binaryDone = $true
-        } elseif ($runtime -eq 'herdr-core') {
-            throw "Ovis $wanted ships no compiled server for Windows, which Ovis on herdr-core runs, so nothing was installed. Install a newer release, or run this with OVIS_RUNTIME=herdr to install it as a herdr plugin."
         } else {
-            Write-Host "Ovis: Ovis $wanted ships no compiled server, so it is installed from source"
-            $Ref = $wanted
+            throw "Ovis $wanted has no supported server release at $releases; nothing was changed."
         }
     }
 }
@@ -1306,6 +1303,7 @@ if (-not $binaryDone -and $runtime -eq 'herdr-core') {
     throw "No release of Ovis was found at $(Get-ReleasesBase), which Ovis on herdr-core installs, so nothing was installed. Check your connection (or OVIS_RELEASES_URL) and run this again."
 }
 if (-not $binaryDone) {
+Write-Host 'Ovis: source installation uses private Mineru98/ovis and requires Git credentials with access'
 $bun = Get-Command bun -ErrorAction SilentlyContinue
 if (-not $bun -or [version]((Run-Tool bun @('--version')) -replace '-.*$', '') -lt [version]'1.4.0') {
     Write-Host 'Ovis: installing Bun 1.4.4 for your user'
@@ -1323,7 +1321,7 @@ $move = $true
 if (-not (Find-Plugin)) {
     if (-not $Ref) { $Ref = Get-LatestRef }
     $refId = try {
-        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/devswha/ovis/$Ref/herdr-plugin.toml").Content
+        $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/Mineru98/ovis/$Ref/herdr-plugin.toml").Content
         if ($manifest -match '(?m)^id\s*=\s*"([^"]+)"') { $Matches[1] }
     } catch { $null }
     # raw.githubusercontent.com can be blocked where github.com is not: a release tag's version tells it too
@@ -1384,7 +1382,7 @@ if (-not $plugin) {
     # checkout without its packages; a release tag takes its binary, or its sources without one
     $givenSource = $env:OVIS_FROM_SOURCE
     if ($Ref -cnotmatch '^v\d+\.\d+\.\d+$') { $env:OVIS_FROM_SOURCE = '1' }
-    try { Run-Tool herdr @('plugin', 'install', 'devswha/ovis', '--ref', $Ref, '--yes') }
+    try { Run-Tool herdr @('plugin', 'install', 'Mineru98/ovis', '--ref', $Ref, '--yes') }
     finally { $env:OVIS_FROM_SOURCE = $givenSource }
     $newInstall = $true
     $plugin = Find-Plugin $pluginId
@@ -1460,7 +1458,7 @@ if (-not $plugin) {
             $objects = if ($commitId) { @(& git -C $plugin.plugin_root rev-parse "--disambiguate=$($Ref.ToLowerInvariant())") } else { @() }
             if ($installedCommit -notin $objects) {
                 # an annotated tag lists its tag object under its name and its commit under <name>^{}
-                $listed = & git ls-remote 'https://github.com/devswha/ovis.git' -- $Ref "$Ref^{}"
+                $listed = & git ls-remote 'https://github.com/Mineru98/ovis.git' -- $Ref "$Ref^{}"
                 if ($LASTEXITCODE -ne 0) { throw "Could not ask GitHub which commit $Ref is, so $unchanged. Check your connection and run this again." }
                 $refs = @{}
                 foreach ($line in $listed) { $commit, $name = "$line" -split "`t"; $refs[$name] = $commit }
@@ -1468,7 +1466,7 @@ if (-not $plugin) {
                 $tips = @(@($refs["refs/heads/$Ref"], $tag) | Where-Object { $_ })
                 if ($installedCommit -notin $tips) {
                     $at = if ($tips) { "and $Ref is at $($tips[0].Substring(0, 12))" } elseif ($commitId) { "not $Ref" } else { "and GitHub has no branch or tag $Ref" }
-                    throw "The installed plugin is at commit $($installedCommit.Substring(0, 12)), $at. This installer does not move an installed plugin to another branch or commit, or to where its branch has moved since, so $unchanged. To install $Ref, stop Ovis (herdr plugin action invoke $pluginId.stop-windows), run `$env:OVIS_FROM_SOURCE = '1'; herdr plugin install devswha/ovis --ref $Ref --yes (INSTALL.md, Update: it replaces the checkout), then run this again."
+                    throw "The installed plugin is at commit $($installedCommit.Substring(0, 12)), $at. This installer does not move an installed plugin to another branch or commit, or to where its branch has moved since, so $unchanged. To install $Ref, stop Ovis (herdr plugin action invoke $pluginId.stop-windows), run `$env:OVIS_FROM_SOURCE = '1'; herdr plugin install Mineru98/ovis --ref $Ref --yes (INSTALL.md, Update: it replaces the checkout), then run this again."
                 }
             }
             $kept = Join-Path $plugin.plugin_root '.ovis\server\bin'
@@ -1667,235 +1665,6 @@ Write-HerdrLines $herdrNow "bun '$([Management.Automation.Language.CodeGeneratio
 Write-Host 'Ovis: open Phone setup in herdr for phone access.'
 }
 
-# One gh api call: gh's exit code and the HTTP status GitHub answered with, or nothing when gh is
-# not there or does not answer in 10 seconds. A gh that hangs must not hold up an install that is done:
-# the deadline covers its exit and its output both (a child it handed the output to could live on),
-# and, when job assignment succeeds, what outlasts it is killed with its children. The job ends with
-# the call: a shim's launcher may be gone already, and taskkill /T finds no tree under a PID that exited.
-function Invoke-GhApi([string]$Arguments) {
-    $gh = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $gh) { return }
-    $job = [IntPtr]::Zero
-    try {
-        if (-not ('Ovis.GhJob' -as [type])) {
-            Add-Type -TypeDefinition @'
-using System;
-using System.ComponentModel;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
-using Microsoft.Win32.SafeHandles;
-namespace Ovis {
-    public static class GhJob {
-        [StructLayout(LayoutKind.Sequential)]
-        struct BasicLimits {
-            public long PerProcessUserTimeLimit; public long PerJobUserTimeLimit; public uint LimitFlags;
-            public UIntPtr MinimumWorkingSetSize; public UIntPtr MaximumWorkingSetSize; public uint ActiveProcessLimit;
-            public UIntPtr Affinity; public uint PriorityClass; public uint SchedulingClass;
-        }
-        [StructLayout(LayoutKind.Sequential)]
-        struct IoCounters { public ulong Reads, Writes, Others, ReadBytes, WriteBytes, OtherBytes; }
-        [StructLayout(LayoutKind.Sequential)]
-        struct ExtendedLimits {
-            public BasicLimits Basic; public IoCounters Io; public UIntPtr ProcessMemoryLimit;
-            public UIntPtr JobMemoryLimit; public UIntPtr PeakProcessMemoryUsed; public UIntPtr PeakJobMemoryUsed;
-        }
-        [StructLayout(LayoutKind.Sequential)]
-        struct SecurityAttributes {
-            public int Length; public IntPtr Descriptor; public int Inherit;
-        }
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        struct StartupInfo {
-            public int Size; public string Reserved, Desktop, Title;
-            public uint X, Y, XSize, YSize, XChars, YChars, Fill, Flags;
-            public ushort Show, ReservedSize; public IntPtr ReservedBytes, Input, Output, Error;
-        }
-        [StructLayout(LayoutKind.Sequential)]
-        internal struct ProcessInfo { public IntPtr Process, Thread; public int Id, ThreadId; }
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool CreatePipe(out IntPtr read, out IntPtr write, ref SecurityAttributes attributes, uint size);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        static extern bool CreateProcess(string application, StringBuilder command, IntPtr processAttributes,
-            IntPtr threadAttributes, bool inherit, uint flags, IntPtr environment, string directory,
-            ref StartupInfo startup, out ProcessInfo process);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern uint ResumeThread(IntPtr thread);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool TerminateProcess(IntPtr process, uint code);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool GetExitCodeProcess(IntPtr process, out int code);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        static extern IntPtr CreateJobObject(IntPtr attributes, string name);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimits info, uint length);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
-        [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern bool CloseHandle(IntPtr handle);
-        // A job whose processes are all killed when its last handle closes (KILL_ON_JOB_CLOSE).
-        public static IntPtr Create() {
-            IntPtr job = CreateJobObject(IntPtr.Zero, null);
-            if (job == IntPtr.Zero) return job;
-            ExtendedLimits info = new ExtendedLimits();
-            info.Basic.LimitFlags = 0x2000;
-            if (SetInformationJobObject(job, 9, ref info, (uint)Marshal.SizeOf(typeof(ExtendedLimits)))) return job;
-            CloseHandle(job);
-            return IntPtr.Zero;
-        }
-        public static bool Assign(IntPtr job, IntPtr process) { return AssignProcessToJobObject(job, process); }
-        public sealed class GhProcess : IDisposable {
-            public IntPtr Handle { get; private set; }
-            public int Id { get; private set; }
-            public StreamWriter StandardInput { get; private set; }
-            public StreamReader StandardOutput { get; private set; }
-            public StreamReader StandardError { get; private set; }
-            IntPtr thread;
-            internal GhProcess(ProcessInfo info, StreamWriter input, StreamReader output, StreamReader error) {
-                Handle = info.Process; thread = info.Thread; Id = info.Id;
-                StandardInput = input; StandardOutput = output; StandardError = error;
-            }
-            public void Resume() {
-                if (ResumeThread(thread) == uint.MaxValue) throw new Win32Exception();
-                CloseHandle(thread); thread = IntPtr.Zero;
-            }
-            public bool WaitForExit(int milliseconds) {
-                uint result = WaitForSingleObject(Handle, (uint)milliseconds);
-                if (result == uint.MaxValue) throw new Win32Exception();
-                return result == 0;
-            }
-            public int ExitCode {
-                get { int code; if (!GetExitCodeProcess(Handle, out code)) throw new Win32Exception(); return code; }
-            }
-            public void Dispose() {
-                // An error before Resume must not strand a suspended process, even without a job.
-                if (thread != IntPtr.Zero) { TerminateProcess(Handle, 1); CloseHandle(thread); thread = IntPtr.Zero; }
-                StandardInput.Dispose();
-                foreach (StreamReader reader in new[] { StandardOutput, StandardError }) {
-                    try { reader.Dispose(); } catch (InvalidOperationException) { }
-                }
-                CloseHandle(Handle); Handle = IntPtr.Zero;
-            }
-        }
-        public static GhProcess StartSuspended(string application, string arguments) {
-            IntPtr inputRead = IntPtr.Zero, inputWrite = IntPtr.Zero, outputRead = IntPtr.Zero;
-            IntPtr outputWrite = IntPtr.Zero, errorRead = IntPtr.Zero, errorWrite = IntPtr.Zero;
-            ProcessInfo info = new ProcessInfo();
-            StreamWriter input = null; StreamReader output = null, error = null;
-            try {
-                SecurityAttributes attributes = new SecurityAttributes();
-                attributes.Length = Marshal.SizeOf(typeof(SecurityAttributes)); attributes.Inherit = 1;
-                if (!CreatePipe(out inputRead, out inputWrite, ref attributes, 0) ||
-                    !CreatePipe(out outputRead, out outputWrite, ref attributes, 0) ||
-                    !CreatePipe(out errorRead, out errorWrite, ref attributes, 0) ||
-                    !SetHandleInformation(inputWrite, 1, 0) ||
-                    !SetHandleInformation(outputRead, 1, 0) ||
-                    !SetHandleInformation(errorRead, 1, 0)) throw new Win32Exception();
-                StartupInfo startup = new StartupInfo();
-                startup.Size = Marshal.SizeOf(typeof(StartupInfo)); startup.Flags = 0x100; // STARTF_USESTDHANDLES
-                startup.Input = inputRead; startup.Output = outputWrite; startup.Error = errorWrite;
-                // CREATE_NO_WINDOW | CREATE_SUSPENDED: assignment happens before any shim code runs.
-                if (!CreateProcess(application, new StringBuilder("\"" + application + "\" " + arguments),
-                    IntPtr.Zero, IntPtr.Zero, true, 0x08000004, IntPtr.Zero, null, ref startup, out info))
-                    throw new Win32Exception();
-                input = new StreamWriter(new FileStream(new SafeFileHandle(inputWrite, true), FileAccess.Write));
-                inputWrite = IntPtr.Zero;
-                output = new StreamReader(new FileStream(new SafeFileHandle(outputRead, true), FileAccess.Read), Console.OutputEncoding);
-                outputRead = IntPtr.Zero;
-                error = new StreamReader(new FileStream(new SafeFileHandle(errorRead, true), FileAccess.Read), Console.OutputEncoding);
-                errorRead = IntPtr.Zero;
-                return new GhProcess(info, input, output, error);
-            } catch {
-                if (info.Process != IntPtr.Zero) { TerminateProcess(info.Process, 1); CloseHandle(info.Process); }
-                if (info.Thread != IntPtr.Zero) CloseHandle(info.Thread);
-                if (input != null) input.Dispose();
-                if (output != null) output.Dispose();
-                if (error != null) error.Dispose();
-                throw;
-            } finally {
-                // Only the child keeps the inherited ends; parent ends now belong to the streams.
-                foreach (IntPtr handle in new[] { inputRead, inputWrite, outputRead, outputWrite, errorRead, errorWrite })
-                    if (handle != IntPtr.Zero) CloseHandle(handle);
-            }
-        }
-    }
-}
-'@
-        }
-        $job = [Ovis.GhJob]::Create()
-    } catch { $job = [IntPtr]::Zero } # taskkill fallback cannot find an orphan after its launcher exits
-    $start = New-Object Diagnostics.ProcessStartInfo
-    $ghArguments = "api --hostname github.com --include $Arguments"
-    if ($gh.Path -match '\.(cmd|bat)$') {
-        # a shim: the command interpreter runs it, with the path and the arguments as one quoted command
-        $start.FileName = $env:ComSpec
-        $start.Arguments = "/d /c """"$($gh.Path)"" $ghArguments"""
-    } else {
-        $start.FileName = $gh.Path
-        $start.Arguments = $ghArguments
-    }
-    $start.UseShellExecute = $false
-    $start.CreateNoWindow = $true
-    $start.RedirectStandardInput = $true
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    $process = $null
-    try {
-        if ($job -ne [IntPtr]::Zero) {
-            $process = [Ovis.GhJob]::StartSuspended($start.FileName, $start.Arguments)
-            if (-not [Ovis.GhJob]::Assign($job, $process.Handle)) {
-                $null = [Ovis.GhJob]::CloseHandle($job); $job = [IntPtr]::Zero
-            }
-            $process.Resume()
-        } else {
-            $process = [Diagnostics.Process]::Start($start)
-        }
-        $process.StandardInput.Close()
-        $said = $process.StandardOutput.ReadToEndAsync()
-        $null = $process.StandardError.ReadToEndAsync()
-        if (-not $process.WaitForExit(10000) -or -not $said.Wait(2000)) {
-            # closing the job kills gh and every process it started, also one whose parent has exited
-            if ($job -ne [IntPtr]::Zero) { $null = [Ovis.GhJob]::CloseHandle($job); $job = [IntPtr]::Zero }
-            try { & $env:ComSpec /d /c "taskkill /T /F /PID $($process.Id) >nul 2>&1" } catch { }
-            return
-        }
-        $status = ''
-        if ($said.Result -match '^HTTP\S* (\d{3})') { $status = $Matches[1] }
-        @{ code = $process.ExitCode; status = $status }
-    } finally {
-        if ($job -ne [IntPtr]::Zero) { $null = [Ovis.GhJob]::CloseHandle($job) }
-        if ($process) {
-            # Dispose leaves the pipe readers open on .NET Framework; a reader still busy with its
-            # ReadToEndAsync may refuse to close, and then the job has ended the writers already
-            foreach ($reader in @($process.StandardOutput, $process.StandardError)) { try { $reader.Close() } catch { } }
-            $process.Dispose()
-        }
-    }
-}
-# A script that runs this has nobody to answer. A terminal can have nobody at it either (an agent's),
-# so the answer is read key by key within 20 seconds in all: what was typed before the question is
-# discarded, and a line left unfinished when the time is up is no answer.
-function Read-Answer {
-    $Host.UI.RawUI.FlushInputBuffer()
-    $until = (Get-Date).AddSeconds(20)
-    $answer = ''
-    while ((Get-Date) -lt $until) {
-        if (-not [Console]::KeyAvailable) { Start-Sleep -Milliseconds 100; continue }
-        $key = [Console]::ReadKey($true)
-        if ($key.Key -eq [ConsoleKey]::Enter) { Write-Host ''; return $answer }
-        if ($key.Key -eq [ConsoleKey]::Backspace) {
-            if ($answer.Length -gt 0) { $answer = $answer.Substring(0, $answer.Length - 1); Write-Host -NoNewline "`b `b" }
-        } elseif (-not [char]::IsControl($key.KeyChar)) {
-            $answer += $key.KeyChar
-            Write-Host -NoNewline $key.KeyChar
-        }
-    }
-    Write-Host ''
-    return $null
-}
 # The add, with the account named (-Account): run with no terminal and an empty input, as install.sh runs it, only where
 # the add of the release that runs checks that account (an older one would not); at a terminal without it, `ovis add`
 # itself, whose answers are read only once its question shows (scripts/plugin-link.ts, askLine); anywhere else, the
@@ -1904,7 +1673,7 @@ function Read-Answer {
 # add refuses that itself since `ovis join`'s release; `ovis status --json` is asked once more where it answers, and a
 # release without it, answering plain lines, is taken at the add's word).
 $addResult = 'none'
-$tokenLine = "Ovis: on a PC other people sign in to, set OVIS_TOKEN first, where Ovis reads it at every start: without it any local user counts as this PC (https://github.com/devswha/ovis/blob/main/docs/relay.md#a-pc-with-no-screen); $tokenWhere"
+$tokenLine = "Ovis: on a PC other people sign in to, set OVIS_TOKEN first, where Ovis reads it at every start: without it any local user counts as this PC (https://github.com/Mineru98/ovis-releases); $tokenWhere"
 if ($wantAdd) {
     if (-not $ovisRunning) { $addResult = 'waits' }
     elseif ($addAccount) {
@@ -1998,26 +1767,6 @@ if ($joinGiven) {
 }
 
 if ($givenDirs) { $env:HERDR_PLUGIN_CONFIG_DIR, $env:HERDR_PLUGIN_STATE_DIR = $givenDirs }
-# Once, on the first install, and not to an account that already starred (204). It asks only when
-# GitHub says the account has not (404), only at a terminal, and stars only on "y".
-if ($newInstall) {
-    try {
-        $starred = Invoke-GhApi 'user/starred/devswha/ovis'
-        if (-not $starred -or $starred.status -ne '204') {
-            Write-Host ''
-            Write-Host 'Ovis: if it helps you, a GitHub star helps other herdr users find it: https://github.com/devswha/ovis'
-            if ($starred -and $starred.status -eq '404' -and (Test-Terminal)) {
-                Write-Host -NoNewline 'Ovis: star it now with the GitHub account gh is signed in to? [y/N] '
-                $answer = Read-Answer
-                if ("$answer".Trim() -match '^(y|yes)$') {
-                    $given = Invoke-GhApi '--method PUT user/starred/devswha/ovis'
-                    if ($given -and $given.code -eq 0) { Write-Host 'Ovis: starred. Thank you!' }
-                    else { Write-Host 'Ovis: gh could not star it; the page above can' }
-                }
-            }
-        }
-    } catch { }
-}
 # -Account is a script's add, or an agent's, and a join was asked for with a key: the installer fails, as install.sh exits
 # 1, when this PC was not added, or did not join (a throw, not exit, which would close the PowerShell that ran irm | iex)
 if ($joinGiven -and "$joinResult" -ne '0') { throw "This PC did not join your Ovis account: the lines above say why." }

@@ -478,7 +478,17 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(corrupt.run("install_binary 1.2.3").code).not.toBe(0);
   });
 
-  it("picks the binary for a release that ships it, the newest in a file:// folder, and the source path otherwise", () => {
+  it("discovers stable version tags from the public release repository", () => {
+    const { run, standIn, home } = pc();
+    const calls = join(home, "git.calls");
+    standIn("git", `printf '%s\\n' "$*" > "${calls}"\nprintf 'a refs/tags/v1.2.3\\nb refs/tags/remote-v57\\nc refs/tags/v1.10.0\\n'`);
+    const result = run("latest_release");
+    expect(result.code, result.out).toBe(0);
+    expect(result.out.trim()).toBe("v1.10.0");
+    expect(readFileSync(calls, "utf8")).toContain("https://github.com/Mineru98/ovis-releases.git");
+  });
+
+  it("picks the binary for a release that ships it, the newest in a file:// folder, and refuses missing releases", () => {
     const { releases, key, run, home } = pc();
     release(releases, "1.2.3", key.privateKeyPem);
     release(releases, "1.10.0", key.privateKeyPem);
@@ -487,8 +497,7 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(pick()).toContain("PICKED binary=1 version=1.10.0 ref=v1.10.0");
     expect(pick({ OVIS_REF: "v1.2.3" })).toContain("PICKED binary=1 version=1.2.3");
     const old = pick({ OVIS_REF: "v1.9.9" });
-    expect(old).toContain("ships no compiled server, so it is installed from source");
-    expect(old).toContain("PICKED binary=0");
+    expect(old).toContain("has no supported server release");
     expect(pick({ OVIS_REF: "main" })).toContain("PICKED binary=0");
     expect(pick({ OVIS_FROM_SOURCE: "1" })).toContain("PICKED binary=0");
     expect(pick({ OVIS_RELEASES_URL: "http://mirror.example" })).toContain("OVIS_RELEASES_URL must be");
@@ -562,16 +571,14 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(existsSync(join(ovis, "bin", "ovis-server"))).toBe(true);
   });
 
-  it("installs from source a release whose signed manifest has the shape from before schema 1, and refuses one badly signed or of an unknown schema", () => {
+  it("refuses obsolete releases, bad signatures, and unknown schemas", () => {
     const { releases, key, run, ovis } = pc();
     oldShape(releases, "0.5.4", key.privateKeyPem);
     oldShape(releases, "0.5.5", generateKeyPair().privateKeyPem);
     oldShape(releases, "0.5.6", key.privateKeyPem, (manifest) => { manifest["schema"] = 2; });
     const old = run('pick_install; echo "binary=$binary"', { OVIS_REF: "v0.5.4" });
-    expect(old.code, old.out).toBe(0);
-    expect(old.out).toContain("v0.5.4's signed ovis-server.json has the shape from before this installer");
-    expect(old.out).toContain("ships no compiled server, so it is installed from source");
-    expect(old.out).toContain("binary=0");
+    expect(old.code, old.out).not.toBe(0);
+    expect(old.out).toContain("has no supported server release");
     const bad = run('pick_install; echo "binary=$binary"', { OVIS_REF: "v0.5.5" });
     expect(bad.code).not.toBe(0);
     expect(bad.out).toContain("is not signed by the key");
@@ -590,8 +597,7 @@ exec "${Bun.which("cat")}" "$@"`);
       if (env.OVIS_REF === "v1.2.2") mkdirSync(join(releases, "v1.2.2"), { recursive: true });
       const result = run("pick_install; echo picked", env);
       expect(result.code, result.out).not.toBe(0);
-      expect(result.out).toContain("installed here as the release's binary");
-      expect(result.out).toContain("herdr plugin uninstall devswha.ovis");
+      expect(result.out).toContain(env.OVIS_REF === "v1.2.2" ? "nothing was changed" : "installed here as the release's binary");
       expect(result.out).not.toContain("picked");
     }
     expect(snapshot(ovis)).toEqual(before);
@@ -605,8 +611,8 @@ exec "${Bun.which("cat")}" "$@"`);
     // the newest release folder answers no manifest: a failed probe, not a request for source
     mkdirSync(join(releases, "v1.2.9"), { recursive: true });
     const result = run("pick_install; echo picked");
-    expect(result.code, result.out).toBe(0);
-    expect(result.out).toContain("the installed Ovis stays as it is, nothing was changed");
+    expect(result.code, result.out).not.toBe(0);
+    expect(result.out).toContain("nothing was changed");
     expect(result.out).not.toContain("picked");
     expect(snapshot(ovis)).toEqual(before);
   });
