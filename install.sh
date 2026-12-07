@@ -129,7 +129,7 @@ link() { if [ "$terminal" = 1 ]; then printf '\033]8;;%s\033\\%s\033]8;;\033\\' 
 fail() { printf '%s\n' "Ovis: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || fail "needs '$1', which is not installed. Install it and run this again."; }
 latest_release() {
-  git ls-remote --tags --refs "https://github.com/$RELEASE_REPO.git" 'v*' 2>/dev/null |
+  git ls-remote --tags --refs "https://github.com/${1:-$RELEASE_REPO}.git" 'v*' 2>/dev/null |
     sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' |
     sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1
 }
@@ -1698,7 +1698,7 @@ install_core() {
   elif [ -e "$APP_DIR" ]; then
     fail "$APP_DIR is there but is not an Ovis checkout; move it away and run this again"
   else
-    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
+    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release "$REPO")}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
     say "found herdr-core ($core), so Ovis runs on it: no herdr or herdr plugin needed"
     say "installing Ovis $ref into $APP_DIR (about a minute)"
@@ -1734,7 +1734,7 @@ install_plugin() {
   move=1
   if ! herdr plugin list 2>/dev/null | grep -q "$PLUGIN "; then
     need git
-    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release)}}
+    ref=${OVIS_REF:-${HERDR_WEB_UI_REF:-$(latest_release "$REPO")}}
     [ -n "$ref" ] || fail "could not look up the latest release on github.com. Check the connection and run this again."
     case "$(ref_plugin_id "$ref")" in
       "$LEGACY_PLUGIN") PLUGIN=$LEGACY_PLUGIN ;;
@@ -1763,7 +1763,7 @@ install_plugin() {
     # a branch builds its own sources: the plugin's launcher (scripts/plugin-launch.ts) would otherwise run the
     # release binary of the branch's package.json version; a release tag takes its binary, or its sources without one
     plugin_source=${OVIS_FROM_SOURCE:-}
-    case "$ref" in v[0-9]*.[0-9]*.[0-9]*) ;; *) plugin_source=1 ;; esac
+    printf '%s\n' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || plugin_source=1
     # herdr previews the whole manifest first; on success its last word is enough, on failure all of it
     log=$(mktemp)
     installed=0
@@ -1869,22 +1869,20 @@ pick_install() {
     esac
     [ -n "$ref" ] || fail "could not find the latest release in $releases. Check the connection and run this again."
   fi
-  case "$ref" in
-    v[0-9]*.[0-9]*.[0-9]*) version=${ref#v} ;;
-    *)
-      [ "$binary_home" = 0 ] || refuse_source_over_binary "OVIS_REF=$ref asks for a source install of a branch"
-      return 0
-      ;;
-  esac
+  if printf '%s\n' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+    version=${ref#v}
+  else
+    [ "$binary_home" = 0 ] || refuse_source_over_binary "OVIS_REF=$ref asks for a source install of a branch"
+    return 0
+  fi
   probe=$(mktemp) || fail "could not make a temporary file"
   probe_status=0
   fetch "$releases/$ref/ovis-server.json" "$probe" 65536 2>/dev/null || probe_status=$?
-  old_shape=0
   if [ "$probe_status" = 0 ] && ! grep -q '^  "schema": ' "$probe"; then
     # a manifest without a schema is of the shape releases had before this installer (todo 5's): signed, for this
     # version, it ships no compiled server this installer runs, as a release without one; the signature comes first
     old_shape_valid "$probe" || { rm -f "$probe"; fail "$releases/$ref/ovis-server.json is not signed by the key $RELEASE_PUBLIC_KEY for version $version; nothing was changed"; }
-    old_shape=1 probe_status=37
+    probe_status=37
   fi
   rm -f "$probe"
   case "$probe_status" in

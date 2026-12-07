@@ -330,6 +330,10 @@ describe.skipIf(platform() === "win32")("install.sh with a release from before t
     const built = await branch.unattended({ OVIS_REF: "feat/x", OVIS_FROM_SOURCE: "" });
     expect(built.exitCode, built.out).toBe(0);
     expect(readFileSync(join(branch.scratch, "plugin-source"), "utf8")).toBe("1\n");
+    const prefixed = new Pc();
+    const selected = await prefixed.unattended({ OVIS_REF: "v1.2.3-feature", OVIS_FROM_SOURCE: "" });
+    expect(selected.exitCode, selected.out).toBe(0);
+    expect(readFileSync(join(prefixed.scratch, "plugin-source"), "utf8")).toBe("1\n");
     const release = new Pc();
     const old = await release.unattended({ OVIS_REF: "v0.4.14", OVIS_FROM_SOURCE: "" });
     expect(old.exitCode, old.out).not.toBe(0);

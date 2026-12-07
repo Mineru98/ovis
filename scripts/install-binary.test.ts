@@ -488,6 +488,16 @@ exec "${Bun.which("cat")}" "$@"`);
     expect(readFileSync(calls, "utf8")).toContain("https://github.com/Mineru98/ovis-releases.git");
   });
 
+  it("discovers source tags from the private source repository when requested", () => {
+    const { run, standIn, home } = pc();
+    const calls = join(home, "git.calls");
+    standIn("git", `printf '%s\\n' "$*" > "${calls}"\nprintf 'a refs/tags/v1.2.3\\n'`);
+    const result = run('latest_release "$REPO"');
+    expect(result.code, result.out).toBe(0);
+    expect(result.out.trim()).toBe("v1.2.3");
+    expect(readFileSync(calls, "utf8")).toContain("https://github.com/Mineru98/ovis.git");
+  });
+
   it("picks the binary for a release that ships it, the newest in a file:// folder, and refuses missing releases", () => {
     const { releases, key, run, home } = pc();
     release(releases, "1.2.3", key.privateKeyPem);

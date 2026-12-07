@@ -273,8 +273,8 @@ if ($runtime -eq 'herdr-core' -and ($env:OVIS_FROM_SOURCE -eq '1' -or ($Ref -and
 if ($runtime -eq 'herdr' -and "$(Get-Content -Raw -LiteralPath $coreMarker -ErrorAction SilentlyContinue)".Trim() -eq 'herdr-core') {
     Write-Host "Ovis also runs on herdr-core from $ovisHome (an earlier install); to keep only the plugin, stop that one (ovis stop), remove the value '$coreSignInName' under HKCU\Software\Microsoft\Windows\CurrentVersion\Run, and delete $coreMarker"
 }
-function Get-LatestRef {
-    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', 'https://github.com/Mineru98/ovis-releases.git', 'v*') |
+function Get-LatestRef([string]$Repository = 'Mineru98/ovis-releases') {
+    $latest = Run-Tool git @('ls-remote', '--tags', '--refs', "https://github.com/$Repository.git", 'v*') |
         ForEach-Object { if ($_ -match 'refs/tags/(v\d+\.\d+\.\d+)$') { $Matches[1] } } |
         Sort-Object { [version]$_.Substring(1) } | Select-Object -Last 1
     if (-not $latest) { throw 'Could not find the latest app release on GitHub. Check your connection and run this again.' }
@@ -1204,6 +1204,7 @@ if (-not $fromSource) {
         $wanted = Get-ChildItem -LiteralPath ([Uri]$releases).LocalPath -Directory | Where-Object { $_.Name -match '^v\d+\.\d+\.\d+$' } |
             Sort-Object { [version]$_.Name.Substring(1) } | Select-Object -Last 1 -ExpandProperty Name
     } elseif (-not $wanted) { $wanted = Get-LatestRef }
+    if (-not $wanted) { throw "No release of Ovis was found at $releases; nothing was changed." }
     if ($wanted -match '^v(\d+\.\d+\.\d+)$') {
         $version = $Matches[1]
         $probe = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
@@ -1319,7 +1320,7 @@ if ([version]($bunVersion -replace '-.*$', '') -lt [version]'1.4.0') { throw "Ne
 
 $move = $true
 if (-not (Find-Plugin)) {
-    if (-not $Ref) { $Ref = Get-LatestRef }
+    if (-not $Ref) { $Ref = Get-LatestRef 'Mineru98/ovis' }
     $refId = try {
         $manifest = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 "https://raw.githubusercontent.com/Mineru98/ovis/$Ref/herdr-plugin.toml").Content
         if ($manifest -match '(?m)^id\s*=\s*"([^"]+)"') { $Matches[1] }
@@ -1375,7 +1376,7 @@ if ($plugin -and -not (Test-WindowsPlugin $plugin)) {
     $plugin = $null
 }
 if (-not $plugin) {
-    if (-not $Ref) { $Ref = Get-LatestRef }
+    if (-not $Ref) { $Ref = Get-LatestRef 'Mineru98/ovis' }
     Write-Host "Ovis: installing the plugin at $Ref"
     # a branch builds its own sources, as install.sh has it: the plugin's launcher (scripts/plugin-launch.ts) would
     # otherwise run the release binary of the branch's package.json version, and the status read below would find a
