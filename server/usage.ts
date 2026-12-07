@@ -1565,7 +1565,7 @@ export class UsageService {
     const fallback = current ?? (local !== null && !(kept?.checked_at && Date.parse(kept.checked_at) > (local.checkedAt ?? now)) ? local : null);
     if (signIn.expiresAt !== null && signIn.expiresAt <= now) {
       if (fallback) return fromLocal(fallback);
-      const reading = await provider.readExpired?.(this.ctx, signIn);
+      const reading = await provider.readExpired?.(this.ctx, signIn).catch(() => null);
       if (reading === "api-key") return settle(null, FRESH_MS);
       return reading ? settle({
         id: provider.id, ...identity(reading.account), plan: reading.plan ?? signIn.plan ?? null,

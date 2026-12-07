@@ -1067,6 +1067,18 @@ describe("providers", () => {
     expect(requests).toEqual([]);
   });
 
+  it("keeps expired when an Antigravity credential recheck fails", async () => {
+    write(join(home, ".gemini", "antigravity-cli", "antigravity-oauth-token"), {
+      token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() },
+    });
+    let lookups = 0;
+    const ctx: UsageContext = { ...context("win32"), async keychain() {
+      if (++lookups === 2) throw new Error("credential store unavailable");
+      return { status: "missing" };
+    } };
+    expect((await new UsageService(ctx, only("antigravity")).report()).providers).toMatchObject([{ problem: "expired" }]);
+  });
+
   it("does not start the CLI if API-key mode is selected during credential lookup", async () => {
     const dir = join(home, ".gemini", "antigravity-cli");
     write(join(dir, "antigravity-oauth-token"), { token: { access_token: "old", expiry: new Date(NOW - HOUR).toISOString() } });
