@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "issue": 23,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "bba5be067c4d5d86c434ef70eebb399b86571d0b",
+  "reviewedSha": "76bbd2477505dcc7e5049557a2c089d7ce34833c",
+  "coverage": {
+    "total_files": 17,
+    "reviewed_files": 17,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/relay/service.ts",
+      "start_line": 556,
+      "end_line": 562,
+      "category": "bug",
+      "severity": "medium",
+      "content": "The unnamed-relay branch of start() persists state.json {enabled:true}, keeps this.enabled=true and starts the direct carrier, but leaves this.link undefined and phase 'off'. POST /api/relay/start (routes.ts:93) answers 500 when !service.linked, so a PC with no relay named reports failure while it has actually been switched on and is listening for direct connections. scripts/plugin-link.ts relayOn and one-press.ts relayForAdd see phase 'off' and treat the relay as not running. Also phase stays 'off', and routes.ts offer/code/link answer 409 relay_off on phase 'off' (routes.ts:100,129,148), so a device cannot be paired through the offer, code or link routes while direct connections are on. If direct pairing is meant to keep working (criterion 3), the unnamed case needs its own status or route handling; otherwise the 500 plus enabled:true persisted is an inconsistent half state."
+    },
+    {
+      "path": "server/relay/service.ts",
+      "start_line": 635,
+      "end_line": 642,
+      "category": "security",
+      "severity": "low",
+      "content": "Defense in depth: pairCode() is not guarded by this.named. When no relay is named, this.relay is still GLOBAL_RELAY (service.ts:195), so relay === GLOBAL_RELAY and RelayPairCodes.mint() would open a WebSocket to wss://relay.ovis.sh (pair-code.ts:153). Today the only caller, routes.ts RELAY_CONTROLS.code, is stopped by the phase === 'off' 409, so it is unreachable through HTTP, but any other caller or a phase change reaches the hosted relay unasked. The same fallback makes status().relay/app and offer URLs advertise relay.ovis.sh / app.ovis.sh for an unnamed PC. Return null from pairCode (and throw in offer/pairingLink) when !this.named && !options.pairCodeRelay."
+    },
+    {
+      "path": "server/pc-install.ts",
+      "start_line": 19,
+      "end_line": 21,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "installerAt(_release) now ignores its argument (dead parameter) and returns the one script on main. The old guarantee 'the installer of the release it installs, never a newer copy' is gone: an older tag is installed by a newer main script. This relies on the releases repo script honouring OVIS_REF (installerRun passes it). The doc comment of installerRun and the 'in place of the release's own (installerAt)' comment at line 218 are now stale. Consider dropping the parameter or keeping the signature with a comment that it is deliberately unused."
+    },
+    {
+      "path": "server/telemetry.ts",
+      "start_line": 604,
+      "end_line": 607,
+      "category": "other",
+      "severity": "low",
+      "content": "blocked() is now true for every production Telemetry (index.ts:1066 passes no urls), so blocked_by_env in status() (line 668) is always true and the constructor purge (line 530) runs on every boot: forgetUnsent() bumps saved.forgotten and rewrites telemetry.json each start. The UI (src/components/TelemetryControls.tsx:220) renders the 'blocked by environment' copy for it, which would be misleading, since no env variable is set. Sends stay guarded (claims are released in the finally blocks, so no retry loop or stuck claim: verified for counts, active and event). Consider a separate status field, or accept it and fix the copy in the UI issue."
+    },
+    {
+      "path": "scripts/plugin.ts",
+      "start_line": 130,
+      "end_line": 132,
+      "category": "other",
+      "severity": "low",
+      "content": "PHONE_AGAIN still tells the user to run 'curl -fsSL https://ovis.sh/install.sh | sh' / 'irm https://ovis.sh/install.ps1 | iex' (printed at lines 1415-1438). It is output text, not a connection the server makes, but it points to the upstream installer rather than Mineru98/ovis-releases (INSTALLER in server/pc-install.ts). Likely belongs with the docs/UI text issue, but note it."
+    },
+    {
+      "path": "install.sh",
+      "start_line": 74,
+      "end_line": 74,
+      "category": "other",
+      "severity": "medium",
+      "content": "Outside the 17 reviewed files and unchanged by this commit: install.sh still has REPO=\"devswha/ovis\" and derives the release download base (line 976), git ls-remote (line 135) and the herdr-plugin.toml probe (line 143) from it. INSTALLER/installerRun now fetch this script from Mineru98/ovis-releases main, so if the published copy equals this file, an installed PC still connects to devswha/ovis (criterion 1 'server installers ... come from ovis-releases'). If ovis-releases publishes a patched copy, this is moot; confirm that. install.ps1 also references devswha."
+    }
+  ]
+}
