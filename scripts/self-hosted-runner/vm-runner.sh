@@ -43,7 +43,7 @@ case "${1:?setup|register|supervise|stop}" in
   setup)
     command -v docker >/dev/null || sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null
     dockerd_up
-    src=$(mktemp -d); git clone -q --depth 1 https://github.com/Mineru98/ovis.git "$src"
+    src=$(mktemp -d); git clone -q --depth 1 https://github.com/devswha/ovis.git "$src"
     t=$SECONDS; sudo -n docker build -q -t "$IMAGE" "$src/scripts/self-hosted-runner" >/dev/null
     echo "image built in $((SECONDS - t)) s from main $(git -C "$src" rev-parse --short HEAD)"; rm -rf "$src"
     firewall

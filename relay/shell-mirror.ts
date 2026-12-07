@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameS
 import { join, relative } from "node:path";
 
 export const APP = "https://app.ovis.sh";
-export const REPOSITORY = "Mineru98/ovis";
+export const REPOSITORY = "devswha/ovis";
 const KEEP = 3;
 /** Files the Pages build writes for Pages itself, which it never serves. */
 const PAGES_ONLY = new Set(["_headers", "_redirects"]);

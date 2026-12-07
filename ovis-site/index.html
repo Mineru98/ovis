@@ -2440,7 +2440,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 </script>
 <script>
 // live GitHub star count for the header pill; the static "1.2k" stays if the API is unreachable
-fetch('https://api.github.com/repos/Mineru98/ovis').then((r) => r.ok ? r.json() : null).then((d) => {
+fetch('https://api.github.com/repos/devswha/ovis').then((r) => r.ok ? r.json() : null).then((d) => {
   if (!d || typeof d.stargazers_count !== 'number') return;
   const n = d.stargazers_count, txt = n >= 1000 ? (Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
   document.querySelectorAll('[data-gh-stars]').forEach((el) => { el.textContent = txt; });
