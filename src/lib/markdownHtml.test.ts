@@ -22,7 +22,7 @@ describe("HTML blocks in a markdown file", () => {
       "",
       "<p align=\"center\">",
       "  <a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-666666\" alt=\"MIT license\"></a>",
-      "  <a href=\"https://github.com/devswha/ovis/releases/latest\"><img src=\"https://img.shields.io/github/v/release/devswha/ovis\" alt=\"Latest release\"></a>",
+      "  <a href=\"https://github.com/Mineru98/ovis/releases/latest\"><img src=\"https://img.shields.io/github/v/release/Mineru98/ovis\" alt=\"Latest release\"></a>",
       "</p>",
       "",
       "<p align=\"center\">",

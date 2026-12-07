@@ -9,7 +9,7 @@ import { formatEntry, type MemoryEntry } from "./entry.ts";
 import { MemoryError, MemoryStore } from "./store.ts";
 
 const DAY = 86_400_000;
-const PROJECT = "git:github.com/devswha/ovis";
+const PROJECT = "git:github.com/mineru98/ovis";
 const draft = (change: Partial<MemoryDraft> = {}): MemoryDraft => ({ scope: "account", project: null, kind: "preference", title: "Answer in Korean, in short sentences.", body: "", expires: null, ...change });
 
 let dir: string;
@@ -57,7 +57,7 @@ describe("MemoryStore", () => {
     expect(readdirSafe("machine")).toEqual([`${machine.id}.md`]);
     expect(readdirSafe("project")).toHaveLength(1);
     const view = await store.view("/work/ovis");
-    expect(view.here).toEqual({ key: PROJECT, label: "devswha/ovis" });
+    expect(view.here).toEqual({ key: PROJECT, label: "mineru98/ovis" });
     expect(view.items.map((item) => item.id).sort()).toEqual([account.id, project.id, machine.id].sort());
     expect(view.machine.name).toBe("workstation");
   });

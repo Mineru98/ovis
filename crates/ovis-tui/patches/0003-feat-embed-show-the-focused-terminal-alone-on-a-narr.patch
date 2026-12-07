@@ -22,7 +22,7 @@ index 34fcd20..99ad35b 100644
 --- a/crates/hc-tui/src/app/embed.rs
 +++ b/crates/hc-tui/src/app/embed.rs
 @@ -1,6 +1,6 @@
- // Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
+ // Added by Ovis (https://github.com/Mineru98/ovis) for programs that embed this client.
  //! An embedding program's requests: what happens to input typed during
 -//! a recovery (`crate::embed::Embed`).
 +//! a recovery, and what a narrow screen shows (`crate::embed::Embed`).
@@ -86,7 +86,7 @@ index 01a81c0..fd9f339 100644
 --- a/crates/hc-tui/src/app/init.rs
 +++ b/crates/hc-tui/src/app/init.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's settings.
++// Modified by Ovis (https://github.com/Mineru98/ovis): an embedder's settings.
  use super::*;
  
  impl App {
@@ -104,8 +104,8 @@ index e015c43..1888754 100644
 --- a/crates/hc-tui/src/app/mod.rs
 +++ b/crates/hc-tui/src/app/mod.rs
 @@ -1,4 +1,4 @@
--// Modified by Ovis (https://github.com/devswha/ovis): the embedder's settings.
-+// Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
+-// Modified by Ovis (https://github.com/Mineru98/ovis): the embedder's settings.
++// Modified by Ovis (https://github.com/Mineru98/ovis): a narrow screen's solo pane.
  //! The interactive client: owns inventory, shared layout, pane connections
  //! and the draw scheduler. One owner for all
  //! UI/VT state; the loop awaits input, protocol notifications and
@@ -133,7 +133,7 @@ index 7784771..ce2c489 100644
 --- a/crates/hc-tui/src/app/mod_tests/mod.rs
 +++ b/crates/hc-tui/src/app/mod_tests/mod.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): the solo-pane tests.
++// Modified by Ovis (https://github.com/Mineru98/ovis): the solo-pane tests.
  //! Read-only application tests and shared fixtures.
  mod cases_1;
  mod cases_2;
@@ -151,7 +151,7 @@ index 0000000..a1a9476
 --- /dev/null
 +++ b/crates/hc-tui/src/app/mod_tests/solo_narrow.rs
 @@ -0,0 +1,58 @@
-+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
++// Added by Ovis (https://github.com/Mineru98/ovis) for programs that embed this client.
 +use super::*;
 +
 +fn split_tab(solo: bool) -> App {
@@ -215,7 +215,7 @@ index f6074cf..7bbada6 100644
 +++ b/crates/hc-tui/src/app/runtime.rs
 @@ -1,4 +1,5 @@
  // Derived from herdr src/client/shell/input.rs and composition.rs (Apache-2.0).
-+// Modified by Ovis (https://github.com/devswha/ovis): a narrow screen's solo pane.
++// Modified by Ovis (https://github.com/Mineru98/ovis): a narrow screen's solo pane.
  use super::*;
  
  impl App {

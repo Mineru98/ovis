@@ -27,7 +27,7 @@ index 0000000..34fcd20
 --- /dev/null
 +++ b/crates/hc-tui/src/app/embed.rs
 @@ -0,0 +1,11 @@
-+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
++// Added by Ovis (https://github.com/Mineru98/ovis) for programs that embed this client.
 +//! An embedding program's requests: what happens to input typed during
 +//! a recovery (`crate::embed::Embed`).
 +use super::*;
@@ -43,7 +43,7 @@ index 676f614..e015c43 100644
 --- a/crates/hc-tui/src/app/mod.rs
 +++ b/crates/hc-tui/src/app/mod.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): the embedder's settings.
++// Modified by Ovis (https://github.com/Mineru98/ovis): the embedder's settings.
  //! The interactive client: owns inventory, shared layout, pane connections
  //! and the draw scheduler. One owner for all
  //! UI/VT state; the loop awaits input, protocol notifications and
@@ -61,7 +61,7 @@ index 0000000..362021e
 --- /dev/null
 +++ b/crates/hc-tui/src/app/pane/discard_on_recovery_tests.rs
 @@ -0,0 +1,53 @@
-+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
++// Added by Ovis (https://github.com/Mineru98/ovis) for programs that embed this client.
 +use super::*;
 +
 +fn down(pane: &mut Pane) {
@@ -119,7 +119,7 @@ index 3362fba..282e3cc 100644
 --- a/crates/hc-tui/src/app/pane/lifecycle.rs
 +++ b/crates/hc-tui/src/app/pane/lifecycle.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
++// Modified by Ovis (https://github.com/Mineru98/ovis): an embedder's recovery policy.
  //! Pane attach lifecycle: spawn/teardown, allocation and control
  //! pushes, pending-input accounting. `impl Pane` continues here —
  //! sibling files share the module's private state.
@@ -141,7 +141,7 @@ index 80b0d51..3b14da6 100644
 +++ b/crates/hc-tui/src/app/pane/mod.rs
 @@ -1,4 +1,5 @@
  // Derived in part from herdr src/pane/terminal.rs (Apache-2.0).
-+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
++// Modified by Ovis (https://github.com/Mineru98/ovis): an embedder's recovery policy.
  //! One pane connection: attach lifecycle, role (input/observe/size holder),
  //! VT state, credit, input backpressure and reattach policy — all owned
  //! here so the app loop only sees `PaneEv` events and drawing state.
@@ -188,7 +188,7 @@ index 3c549f4..6c95012 100644
 --- a/crates/hc-tui/src/app/pane/open.rs
 +++ b/crates/hc-tui/src/app/pane/open.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): an embedder's recovery policy.
++// Modified by Ovis (https://github.com/Mineru98/ovis): an embedder's recovery policy.
  //! Initial attach state and verified program identity.
  use super::*;
  
@@ -206,7 +206,7 @@ index 0000000..02e939a
 --- /dev/null
 +++ b/crates/hc-tui/src/app/pane/recovery_policy.rs
 @@ -0,0 +1,37 @@
-+// Added by Ovis (https://github.com/devswha/ovis) for programs that embed this client.
++// Added by Ovis (https://github.com/Mineru98/ovis) for programs that embed this client.
 +//! An embedder's policy for input typed while a wire recovers: refused
 +//! with the usual notice instead of queued for the recovered wire.
 +use std::sync::atomic::{AtomicBool, Ordering};
@@ -248,7 +248,7 @@ index 82e6c45..7daa01a 100644
 --- a/crates/hc-tui/src/app/pane/tests.rs
 +++ b/crates/hc-tui/src/app/pane/tests.rs
 @@ -1,3 +1,4 @@
-+// Modified by Ovis (https://github.com/devswha/ovis): the recovery policy's tests.
++// Modified by Ovis (https://github.com/Mineru98/ovis): the recovery policy's tests.
  //! Fake-core pane tests: a real `Attach` over duplex wires, the scripted
  //! `testcore` server, and direct `Pane` driving. No real sessions.
  

@@ -75,9 +75,9 @@ describe("previewElements", () => {
       `## [0.${no}.0] - 2026-11-21`, "", "### Added",
       "- The desktop app opens a file beside the pane, in a profile of its own, and an agent's tabs keep",
       "  cookies of their own and take input only once you take control (on Linux under X11).",
-      `  ([#${no}](https://github.com/devswha/ovis/pull/${no}))`, "", "### Fixed",
+      `  ([#${no}](https://github.com/Mineru98/ovis/pull/${no}))`, "", "### Fixed",
       "- A `code span` in Settings → Devices and PCs no longer wraps; see [the guide](docs/guide.md#install).",
-      `  ([#${no + 1}](https://github.com/devswha/ovis/pull/${no + 1}))`, "", "",
+      `  ([#${no + 1}](https://github.com/Mineru98/ovis/pull/${no + 1}))`, "", "",
     ].join("\n");
     let changelog = "# Changelog\n\n";
     for (let no = 1; changelog.length < TEXT_PREVIEW_BYTES; no += 2) changelog += release(no);
