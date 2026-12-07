@@ -1,0 +1,12 @@
+# herdr 0.9.3, throwaway HOME. v0.5.14 (devswha.ovis, server running) -> this branch (mineru98.ovis)
+## listed after 'herdr plugin install' of the branch
+- devswha.ovis  [github:Mineru98/ovis@v0.5.14]
+- mineru98.ovis [github:Mineru98/ovis@feat/34-upstream-screen-cleanup]
+## plugin log
+devswha.ovis start succeeded :: Ovis listening at http://127.0.0.1:17934
+mineru98.ovis start succeeded :: stopped Ovis (pid 3064791) / Ovis: moved from the old plugin id devswha.ovis to mineru98.ovis / Ovis listening at http://127.0.0.1:17934
+mineru98.ovis start succeeded :: Ovis already running at http://127.0.0.1:17934
+## listed after mineru98.ovis.start
+- mineru98.ovis (Ovis) enabled [github:Mineru98/ovis@feat/34-upstream-screen-cleanup]
+## settings file in the new config dir
+600 home/.config/herdr/plugins/config/mineru98.ovis/env

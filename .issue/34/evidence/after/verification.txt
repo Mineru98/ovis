@@ -1,0 +1,12 @@
+# at 0dc789beb unless noted
+bun run check fast (at f8c80dbf1, merged with origin/main): exit 0; types, themes, typecheck, build, unit tests ok (27371 pass, 0 fail, 293 skip)
+after the review fixes: tsc ok; 176 push/installer tests pass; scripts/setup-dialog-demo-regression.ts exit 0
+scripts/verify-ui.ts: 4/4 cells pass (desktop and phone, dark and light), overflow 0px
+failed relay read injected into the built demo: setup guide offers only Same Wi-Fi and Tailscale, no store badges (1280 and 390 wide)
+
+real-server browser regressions (isolated ovis-test herdr session)
+  exit 0: relay-panel, add-pc-more-relay, my-pcs-ways, relay-pairing-prompt, portal, unconfirmed-pc-notice,
+          relay-second-device-join, relay-account-pcs, relay-e2e
+  exit 1, the same wait on origin/main 8e36cfc00 without this change: connect-dialog-scroll, relay-first-link, pc-add-guidance (#52)
+not run: Docker install tests (join.contract, fresh-install-docker), PowerShell tests, the verify-pending-lease and
+verify-turn-gate model checks (their modelled sources are unchanged; only pins of code that lost counting calls were re-recorded)
