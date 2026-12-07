@@ -4,10 +4,8 @@
  * `ovis-dist.tar.gz`), `ovis-server.SHA256SUMS`, and `ovis-server.json.sig`, an Ed25519 signature over the
  * manifest's exact bytes, base64 on one line.
  *
- * The private key lives only in the secret OVIS_SERVER_SIGNING_KEY (a PKCS#8 PEM) of the environment release-signing, which
- * only main may use, never in a repository secret, and with the owner
- * offline; the public key is 32 raw bytes in base64. This file imports Node's built-ins alone, so the release job
- * that signs runs it without installing a single package next to the key.
+ * Signing reads a PKCS#8 PEM private key from OVIS_SERVER_SIGNING_KEY. Keep the private key securely outside the
+ * repository and never upload it. The public key is 32 raw bytes in base64.
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,13 +21,12 @@ export const MANIFEST = "ovis-server.json";
 export const SIGNATURE = `${MANIFEST}.sig`;
 /** not plain SHA256SUMS: the release also carries the Rust PTY host's, under that name */
 export const SUMS = "ovis-server.SHA256SUMS";
-/** the environment release-signing's secret, and the variable the sign step reads it from */
 export const SIGNING_KEY_VARIABLE = "OVIS_SERVER_SIGNING_KEY";
 export const KEY_FILE = "ovis-server-signing-key.pem";
 export const DIST_ARCHIVE = "ovis-dist.tar.gz";
 /**
- * The public half of OVIS_SERVER_SIGNING_KEY: the release's sign and publish jobs refuse a manifest it does not verify,
- * and install.sh, install.ps1 and scripts/plugin-launch.ts trust no other key. A new key changes this line and the two
+ * The public half of OVIS_SERVER_SIGNING_KEY: the sign command checks the key against it by default, and install.sh,
+ * install.ps1 and scripts/plugin-launch.ts trust no other key. A new key changes this line and the two
  * installers' copies of it (scripts/server-manifest.test.ts holds them equal).
  */
 export const RELEASE_PUBLIC_KEY = "0CT5RYY+AGc2+IO+jl6ozxwC1iNqxi2Fd69g0fB+cw8=";

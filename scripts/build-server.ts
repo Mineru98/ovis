@@ -72,10 +72,9 @@ async function main(args: string[]): Promise<void> {
   } else if (verb === "sign") {
     const expected = flags(rest, ["--public-key"]).get("--public-key") ?? RELEASE_PUBLIC_KEY;
     const key = process.env[SIGNING_KEY_VARIABLE]?.trim();
-    if (!key) fail(`${SIGNING_KEY_VARIABLE} is not set, so ovis-server.json cannot be signed and the release must not be published. The owner adds the secret ${SIGNING_KEY_VARIABLE} to the environment release-signing (docs/development.md, "The server binary's signing key").`);
+    if (!key) fail(`${SIGNING_KEY_VARIABLE} is not set, so ovis-server.json cannot be signed and the release must not be published. Set ${SIGNING_KEY_VARIABLE} to the PKCS#8 PEM private key matching the expected public key (the pinned key by default). Keep the private key securely outside the repository. Never upload it.`);
     let publicKey = "";
     try {
-      // checked before anything is written: a key in the secret that is not the committed one must fail the release
       const offered = publicKeyOf(`${key}\n`);
       if (offered !== expected) fail(`${SIGNING_KEY_VARIABLE} is the key ${offered}, not ${expected}, which scripts/server-manifest.ts commits and every installer trusts: nothing was signed`);
       publicKey = signManifest(out, `${key}\n`);

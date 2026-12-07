@@ -196,13 +196,22 @@ describe("bun scripts/build-server.ts", () => {
     expect(cli(["verify", dir, "--public-key", publicKey]).code).toBe(0);
   });
 
-  it("sign refuses without the signing key and names the secret", () => {
+  it("sign explains how to provide a missing key without uploading it", () => {
     const dir = releaseDir();
     writeManifest(dir, { version: "1.2.3", sources });
-    const result = cli(["sign", dir], { OVIS_SERVER_SIGNING_KEY: "" });
-    expect(result.code).toBe(1);
-    expect(result.err).toContain("OVIS_SERVER_SIGNING_KEY");
-    expect(() => statSync(join(dir, SIGNATURE))).toThrow();
+    const environments: Record<string, string>[] = [{}, { OVIS_SERVER_SIGNING_KEY: "" }];
+    for (const env of environments) {
+      const result = cli(["sign", dir], env);
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("OVIS_SERVER_SIGNING_KEY is not set");
+      expect(result.err).toContain("PKCS#8 PEM private key");
+      expect(result.err).toContain("matching the expected public key (the pinned key by default)");
+      expect(result.err).toContain("outside the repository");
+      expect(result.err).toContain("Never upload it");
+      expect(result.err).not.toMatch(/release-signing|secret|docs\/development\.md/i);
+      expect(() => statSync(join(dir, SIGNATURE))).toThrow();
+    }
   });
 
   it("verify accepts a signed release and exits 1 naming a changed platform; no variable stands in for the committed key", () => {
