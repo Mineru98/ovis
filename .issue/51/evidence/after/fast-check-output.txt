@@ -1,0 +1,8 @@
+unit: 27360 pass, 0 fail, 309 skip in 1344 files, 8 at a time, 160.3s
+
+SKIP   workflow syntax (0.0s)
+ok     generated types are fresh (0.0s)
+ok     generated themes are fresh (0.2s)
+ok     typecheck (5.2s)
+ok     build (4.3s)
+ok     unit tests (160.4s)

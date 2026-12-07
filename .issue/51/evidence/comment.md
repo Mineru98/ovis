@@ -6,7 +6,7 @@ The installer test now sends one Ctrl-C after the add stand-in starts waiting. T
 
 The unmodified focused test passed in the clean worktree. In a temporary copy, a one-second delay after `add_pc` exposed a second Ctrl-C after the installer's signal trap was removed. The test failed with exit 130. Under the same artificial delay, a single Ctrl-C passed. This demonstrates a possible mechanism, not proof of the original intermittent run's cause.
 
-This is a test coordination change, so screenshots are not applicable. The before and after test output is in the evidence directory.
+This is a test coordination change, so screenshots are not applicable. The evidence directory contains the before and after commands, focused output, repeated-run totals and verbatim installer and fast-check output summaries. Full raw logs remain local because they contain private paths and secret-shaped test strings.
 
 ## Changed files
 
