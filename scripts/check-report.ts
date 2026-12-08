@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, readlinkSync, readSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { withoutHerdr } from "./check-env.ts";
 
 export type CheckStepStatus = "success" | "failure" | "skipped" | "not-run" | "interrupted";
 
@@ -122,7 +123,7 @@ export function sourceIdentity(cwd: string, excludedUntrackedPaths: readonly str
     fingerprint: null,
     reason: boundedReason(reason),
   });
-  const git = (args: string[]) => spawnSync("git", ["-C", cwd, ...args], { encoding: "buffer", maxBuffer: 256 * 1024 * 1024 });
+  const git = (args: string[]) => spawnSync("git", ["-C", cwd, ...args], { encoding: "buffer", maxBuffer: 256 * 1024 * 1024, env: withoutHerdr(process.env) });
   const headResult = git(["rev-parse", "--verify", "HEAD"]);
   const head = headResult.status === 0 ? headResult.stdout.toString("utf8").trim() || null : null;
   const branchResult = git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -206,7 +207,7 @@ export function baseRevision(cwd: string, env: Record<string, string | undefined
   }
   if (!sha && branch) {
     try {
-      const result = spawnSync("git", ["-C", cwd, "rev-parse", "--verify", "--quiet", "--end-of-options", `${branch}^{commit}`], { encoding: "utf8", timeout: 5_000 });
+      const result = spawnSync("git", ["-C", cwd, "rev-parse", "--verify", "--quiet", "--end-of-options", `${branch}^{commit}`], { encoding: "utf8", timeout: 5_000, env: withoutHerdr(process.env) });
       if (result.status === 0) sha = result.stdout.trim() || null;
     } catch {}
   }
