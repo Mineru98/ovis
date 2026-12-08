@@ -7,8 +7,8 @@ import { activePluginScript } from "./plugin-runtime.ts";
 /**
  * install.sh's `ovis` command and its `--add` step. The launcher's functions are cut out of install.sh
  * itself and run under /bin/sh with a HOME of their own; the whole script is run as `curl … | sh` runs
- * it, on a PATH that holds only what it needs. herdr, node, curl and the plugin's script are stand-ins,
- * so nothing is installed, no herdr is touched, nothing is fetched and no account is asked.
+ * it, on a PATH that holds only what it needs. herdr, node and curl are stand-ins. The plugin is also a stand-in
+ * except in the real-add cancellation test, which uses a local server. No live herdr or account is touched.
  */
 
 const ROOT = join(import.meta.dir, "..");
@@ -197,7 +197,9 @@ class Pc {
     return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : [];
   }
   environment(extra: Record<string, string> = {}): Record<string, string> {
-    return { PATH: this.bin, HOME: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_FROM_SOURCE: "1", ...extra };
+    return { PATH: this.bin, HOME: this.scratch, SCRATCH: this.scratch, SHELL: "/bin/sh", TERM: "xterm", OVIS_FROM_SOURCE: "1", HERDR_TEST_MODE: "unit",
+      XDG_CONFIG_HOME: join(this.scratch, ".config"), XDG_CACHE_HOME: join(this.scratch, ".cache"),
+      XDG_DATA_HOME: join(this.scratch, ".local", "share"), XDG_STATE_HOME: join(this.scratch, ".local", "state"), XDG_RUNTIME_DIR: this.scratch, ...extra };
   }
 
   sh(call: string, extra?: Record<string, string>): { code: number; out: string } {
@@ -1099,6 +1101,44 @@ describe.skipIf(platform() === "win32")("install.sh --add", () => {
       expect(pc.addCalls()).toHaveLength(1);
       expect(out).toContain(ADD_LINE);
       expect(out).toContain(TOKEN_LINE);
+    });
+
+    // util-linux script(1) supplies the controlling PTY on Linux; macOS script has different options.
+    it.concurrent("one Ctrl-C stops the real add while the installer succeeds", async () => {
+      const pc = new Pc().flag("running");
+      rmSync(join(pc.bin, "bun"));
+      writeFileSync(join(pc.bin, "bun"), `#!/bin/sh\nexec "${process.execPath}" --no-install "$@"\n`, { mode: 0o755 });
+      const scripts = join(pc.scratch, "plugin", "scripts");
+      for (const file of ["plugin.ts", "plugin-link.ts"]) {
+        rmSync(join(scripts, file));
+        symlinkSync(join(ROOT, "scripts", file), join(scripts, file));
+      }
+      const requests: string[] = [];
+      const server = Bun.serve({
+        hostname: "127.0.0.1", port: 0,
+        fetch(request) {
+          const path = new URL(request.url).pathname;
+          requests.push(path);
+          if (path === "/api/health") return Response.json({ ok: true, herdr: {}, auth: { required: false, authenticated: true } });
+          if (path === "/api/account/status") return Response.json({ account: "acct_test", enrolling: true });
+          return new Response("unexpected request", { status: 404 });
+        },
+      });
+      try {
+        const env = { PORT: String(server.port), OVIS_ACCOUNT_SERVICE_URL: "off" };
+        const ready = "Waiting for them; press Ctrl+C to stop.";
+        const { out, exitCode } = await pc.atTerminal("--add", env, { after: ready, text: CTRL_C, once: true });
+        expect(out).toContain(ready);
+        expect(out).toContain("Stopped.");
+        expect(out.indexOf("Stopped.")).toBeGreaterThan(out.indexOf(ready));
+        expect(exitCode, out).toBe(0);
+        expect(out).toContain(ADD_LINE);
+        expect(existsSync(pc.launcher)).toBe(true);
+        expect(requests).toContain("/api/account/status");
+        expect(requests.every((path) => path === "/api/health" || path === "/api/account/status")).toBe(true);
+      } finally {
+        server.stop(true);
+      }
     });
   });
 });
