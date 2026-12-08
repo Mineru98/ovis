@@ -1,0 +1,58 @@
+$ bun scripts/check.ts run bun scripts/relay-offline-reasons-regression.ts
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/a8176ddc-099c-4f33-b2e1-75c951d6718d/report.json
+check: warning: local Node v24.22.1 differs from CI Node 22
+
+check: herdr session check-cb3f86, config and state in /tmp/hwc-0Pw9dR
+
+=== run: bun scripts/relay-offline-reasons-regression.ts
+{"time":"2026-12-08T12:02:03.861Z","event":"herdr.rpc.failed","episode_id":"b40a821e-4b79-4bfe-8a41-37bb52a4e7c2","operation":"session.snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxenfu8f-1","phase":"connect","elapsed_ms":6,"timeout_ms":10000,"pending":1}
+{"time":"2026-12-08T12:02:03.862Z","event":"machine.local.failed","episode_id":"56bd70ed-bd38-4c7c-aac2-5f4456b14b39","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":8}
+{"time":"2026-12-08T12:02:04.023Z","event":"machine.local.failed","episode_id":"4fa0053f-4bd7-47f1-a4db-8350252e0af7","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":5}
+{"time":"2026-12-08T12:02:05.404Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.415Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.422Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.448Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.496Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.502Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.557Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.628Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.697Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.706Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:05.740Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.796Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.838Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.895Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.916Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.920Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.948Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:05.971Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:06.004Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:06.392Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.394Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.830Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.836Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.877Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.878Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.880Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.885Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.943Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:06.945Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:07.389Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:07.389Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:07.392Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:07.438Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:16.046Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T12:02:32.034Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:32.138Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:32.146Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:33.864Z","event":"herdr.rpc.failed","episode_id":"b40a821e-4b79-4bfe-8a41-37bb52a4e7c2","operation":"session.snapshot","code":"connect_failed","failures":56,"suppressed":54,"since_first_failure_ms":30003,"request_id":"br-mxenghdz-96","phase":"connect","elapsed_ms":0,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T12:02:38.856Z","event":"machine.local.failed","episode_id":"56bd70ed-bd38-4c7c-aac2-5f4456b14b39","operation":"snapshot","code":"connect_failed","failures":8,"suppressed":6,"since_first_failure_ms":34994,"elapsed_ms":0}
+{"time":"2026-12-08T12:02:39.019Z","event":"machine.local.failed","episode_id":"4fa0053f-4bd7-47f1-a4db-8350252e0af7","operation":"snapshot","code":"connect_failed","failures":8,"suppressed":6,"since_first_failure_ms":34996,"elapsed_ms":0}
+{"time":"2026-12-08T12:02:40.561Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-08T12:02:47.577Z","event":"relay.session.closed","reason":"auth_failed"}
+PASS 390-light-en: stopped pc-a is noted Off on My PCs and Open ends on Machine offline with Try again; with the relay out of reach Open on m1-box ends on Could not reach this machine, and Try again reaches it once the relay is back (revoked)
+PASS 390-dark-en: stopped pc-a is noted Off on My PCs and Open ends on Machine offline with Try again; with the relay out of reach Open on m1-box ends on Could not reach this machine, and Try again reaches it once the relay is back (revoked)
+PASS 1280-light-en: stopped pc-a is noted Off on My PCs and Open ends on Machine offline with Try again; with the relay out of reach Open on m1-box ends on Could not reach this machine, and Try again reaches it once the relay is back (revoked)
+PASS 1280-dark-en: stopped pc-a is noted Off on My PCs and Open ends on Machine offline with Try again; with the relay out of reach Open on m1-box ends on Could not reach this machine, and Try again reaches it once the relay is back (revoked)
+PASS 390-light-ko: stopped pc-a is noted Off on My PCs and Open ends on Machine offline with Try again; with the relay out of reach Open on m1-box ends on Could not reach this machine, and Try again reaches it once the relay is back (revoked)
+relay-offline-reasons-regression: 44 s

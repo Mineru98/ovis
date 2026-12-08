@@ -1,0 +1,22 @@
+$ bun scripts/check.ts run bun scripts/relay-offline-reasons-regression.ts
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/4057c587-f18d-4958-ac80-268363b85554/report.json
+check: warning: local Node v24.22.1 differs from CI Node 22
+
+check: herdr session check-d79eb3, config and state in /tmp/hwc-EqAV7R
+
+=== run: bun scripts/relay-offline-reasons-regression.ts
+{"time":"2026-12-08T11:59:37.633Z","event":"herdr.rpc.failed","episode_id":"f6f5be86-7070-4e6e-a164-9214f9015121","operation":"session.snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxencpej-1","phase":"connect","elapsed_ms":6,"timeout_ms":10000,"pending":1}
+{"time":"2026-12-08T11:59:37.633Z","event":"machine.local.failed","episode_id":"5d1b4b76-4e75-4250-b306-e30bea0e3536","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":8}
+{"time":"2026-12-08T11:59:37.707Z","event":"machine.local.failed","episode_id":"e7502a4b-018e-4dfe-83e9-f524fa8f59b4","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":3}
+{"time":"2026-12-08T12:00:07.635Z","event":"herdr.rpc.failed","episode_id":"f6f5be86-7070-4e6e-a164-9214f9015121","operation":"session.snapshot","code":"connect_failed","failures":59,"suppressed":57,"since_first_failure_ms":30003,"request_id":"br-mxendck3-99","phase":"connect","elapsed_ms":0,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T12:00:12.628Z","event":"machine.local.failed","episode_id":"5d1b4b76-4e75-4250-b306-e30bea0e3536","operation":"snapshot","code":"connect_failed","failures":8,"suppressed":6,"since_first_failure_ms":34995,"elapsed_ms":0}
+{"time":"2026-12-08T12:00:12.704Z","event":"machine.local.failed","episode_id":"e7502a4b-018e-4dfe-83e9-f524fa8f59b4","operation":"snapshot","code":"connect_failed","failures":8,"suppressed":6,"since_first_failure_ms":34997,"elapsed_ms":0}
+FAIL 390-light-en: precondition: sign in: click: Timeout 45000ms exceeded. | Call log: | [2m  - waiting for locator('.account-provider').first()[22m | 
+FAIL 390-dark-en: precondition: sign in: click: Timeout 45000ms exceeded. | Call log: | [2m  - waiting for locator('.account-provider').first()[22m | 
+FAIL 1280-light-en: precondition: sign in: click: Timeout 45000ms exceeded. | Call log: | [2m  - waiting for locator('.account-provider').first()[22m | 
+FAIL 1280-dark-en: precondition: sign in: click: Timeout 45000ms exceeded. | Call log: | [2m  - waiting for locator('.account-provider').first()[22m | 
+FAIL 390-light-ko: precondition: sign in: click: Timeout 45000ms exceeded. | Call log: | [2m  - waiting for locator('.account-provider').first()[22m | 
+relay-offline-reasons-regression: 46 s
+check: run exited with code 1
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/4057c587-f18d-4958-ac80-268363b85554/report.json
+error: script "check" exited with code 1

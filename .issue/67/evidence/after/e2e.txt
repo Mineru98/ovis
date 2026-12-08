@@ -1,0 +1,32 @@
+$ bun scripts/check.ts run bun "scripts/relay-e2e-regression.ts"
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/ad91ac6e-8313-4014-8dd8-7b92f997b5dd/report.json
+check: warning: local Node v24.22.1 differs from CI Node 22
+
+check: herdr session check-980ddc, config and state in /tmp/hwc-AupTAZ
+
+=== run: bun scripts/relay-e2e-regression.ts
+{"time":"2026-12-08T11:59:12.454Z","event":"herdr.rpc.failed","episode_id":"7e918f3a-8d1f-4db2-b1cf-562c0eb5c3ed","operation":"ping","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxenc5yw-1","phase":"connect","elapsed_ms":13,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T11:59:12.556Z","event":"herdr.rpc.recovered","episode_id":"7e918f3a-8d1f-4db2-b1cf-562c0eb5c3ed","operation":"ping","code":"connect_failed","failures":2,"suppressed":1,"since_first_failure_ms":102,"request_id":"br-mxenc623-3","phase":"response","elapsed_ms":1,"connect_ms":0,"timeout_ms":10000,"pending":0}
+PTY host: Rust (/home/mineru/Documents/Github/ovis/crates/pty-sidecar/target/release/ovis-pty-sidecar)
+shell http://127.0.0.1:43779; PCs http://127.0.0.1:37895 and http://127.0.0.1:33973; relay ws://127.0.0.1:44311 as wss://relay.test; both relays turned on through POST /api/relay/start
+{"time":"2026-12-08T11:59:13.333Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+paired: http://127.0.0.1:43779/s/fdcf49287a763e4126b3570a19b3e250/#offer=… -> confirm -> app; device 8e80e26323c58188 enrolled via the relay, key not extractable
+terminal: workspace opened from the sidebar, pane w2:p1 attached, typed "echo relay-ok" + Enter -> relay-ok in xterm and in herdr's pane.read
+roster: workspace w3 created in herdr -> its sidebar row arrived over the relay's event stream
+{"time":"2026-12-08T11:59:14.668Z","event":"websocket.failed","episode_id":"8f51c3f7-4fbb-420b-a76d-b927df6e89c1","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1006}
+{"time":"2026-12-08T11:59:14.669Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-08T11:59:14.813Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+reload: http://127.0.0.1:43779/s/fdcf49287a763e4126b3570a19b3e250/#ws=w2-relay-e2e&pane=w2%3Ap1&view=terminal -> app from IndexedDB, no pairing question, PC still lists 1 device(s)
+{"time":"2026-12-08T11:59:15.042Z","event":"relay.session.closed","reason":"carrier_lost"}
+relay down: relay stopped mid-session -> "Reconnecting to Ovis…" after 4000 ms of page time (the grace), with "held-e7218c" held; a second tab opening the paired PC shows relay-unreachable
+{"time":"2026-12-08T11:59:18.535Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-08T11:59:20.671Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+relay back: relay restarted on a new port, both PCs resynced by themselves, the app reconnected; "held-e7218c" waits in the draft, not in the pane; Try again on the second tab -> app
+{"time":"2026-12-08T11:59:20.849Z","event":"relay.session.closed","reason":"carrier_lost"}
+storage: 53 entries, no relay secret; network: 119 requests, all on http://127.0.0.1:43779 or wss://relay.test, none to http://127.0.0.1:37895 or http://127.0.0.1:33973
+{"time":"2026-12-08T11:59:20.881Z","event":"relay.session.closed","reason":"auth_revoked"}
+{"time":"2026-12-08T11:59:21.130Z","event":"relay.session.closed","reason":"auth_failed"}
+revoked: DELETE http://127.0.0.1:37895/api/devices/8e80e26323c58188 -> revoked screen, app unmounted, key deleted
+csp: 2 pages watched under the shell policy, no violation
+PASS relay end to end
+check: ended processes left running in step process group 1018835
