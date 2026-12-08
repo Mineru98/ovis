@@ -1,0 +1,130 @@
+TEMP=/tmp/ovis64-repro.Q6j4QY
+PLUGIN FIRST
+0.5.16
+old .env:600 env:600 
+
+new .env:600 env:600 .ovis-migration-complete:600 
+
+PLUGIN PARTIAL DELETE
+old .env:600 env:600 
+
+new env:600 .ovis-migration-complete:600 
+
+0.5.16
+old .env:600 env:600 
+
+new env:600 .ovis-migration-complete:600 
+
+PLUGIN FULL DELETE
+old .env:600 env:600 
+
+new .ovis-migration-complete:600 
+
+0.5.16
+old .env:600 env:600 
+
+new .ovis-migration-complete:600 
+
+INSTALL FIRST
+Ovis: source installation uses private Mineru98/ovis and requires Git credentials with access
+Ovis: moving the installed plugin devswha.ovis to mineru98.ovis; its settings and token come along
+Ovis: already installed as a herdr plugin; Settings → Updates keeps it current
+Ovis: the Rust PTY host does not run on this PC (/tmp/ovis64-repro.Q6j4QY/home/../root/bin/ovis-pty-sidecar: missing, or in a folder that cannot run programs), so herdr's terminals are mirrored: run this again later, or build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml in /tmp/ovis64-repro.Q6j4QY/home/../root
+
+Ovis: on this PC: http://127.0.0.1:54321
+Ovis: no phone address yet, and this version cannot set one up: update it in Settings → Updates, then run this again
+
+Ovis: Ovis runs now at http://127.0.0.1:54321, and starts whenever herdr does. See it: /tmp/ovis64-repro.Q6j4QY/home/.local/bin/ovis status. Stop it: /tmp/ovis64-repro.Q6j4QY/home/.local/bin/ovis stop
+Ovis: this Ovis is from before it could add a PC to an account from its terminal: update it in Settings → Updates, then run this installer again
+Ovis: on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC (https://github.com/Mineru98/ovis-releases)
+install_exit=0
+old .env:600 env:600 
+
+new .env:600 env:600 .ovis-migration-complete:600 
+
+INSTALL PARTIAL DELETE
+old .env:600 env:600 
+
+new env:600 .ovis-migration-complete:600 
+
+Ovis: source installation uses private Mineru98/ovis and requires Git credentials with access
+Ovis: moving the installed plugin devswha.ovis to mineru98.ovis; its settings and token come along
+Ovis: already installed as a herdr plugin; Settings → Updates keeps it current
+Ovis: the Rust PTY host does not run on this PC (/tmp/ovis64-repro.Q6j4QY/home/../root/bin/ovis-pty-sidecar: missing, or in a folder that cannot run programs), so herdr's terminals are mirrored: run this again later, or build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml in /tmp/ovis64-repro.Q6j4QY/home/../root
+
+Ovis: on this PC: http://127.0.0.1:54321
+Ovis: no phone address yet, and this version cannot set one up: update it in Settings → Updates, then run this again
+
+Ovis: Ovis runs now at http://127.0.0.1:54321, and starts whenever herdr does. See it: /tmp/ovis64-repro.Q6j4QY/home/.local/bin/ovis status. Stop it: /tmp/ovis64-repro.Q6j4QY/home/.local/bin/ovis stop
+Ovis: this Ovis is from before it could add a PC to an account from its terminal: update it in Settings → Updates, then run this installer again
+Ovis: on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC (https://github.com/Mineru98/ovis-releases)
+install_exit=0
+old .env:600 env:600 
+
+new env:600 .ovis-migration-complete:600 
+
+INSTALL FULL DELETE
+old .env:600 env:600 
+
+new .ovis-migration-complete:600 
+
+Ovis: source installation uses private Mineru98/ovis and requires Git credentials with access
+Ovis: moving the installed plugin devswha.ovis to mineru98.ovis; its settings and token come along
+Ovis: already installed as a herdr plugin; Settings → Updates keeps it current
+Ovis: the Rust PTY host does not run on this PC (/tmp/ovis64-repro.Q6j4QY/home/../root/bin/ovis-pty-sidecar: missing, or in a folder that cannot run programs), so herdr's terminals are mirrored: run this again later, or build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml in /tmp/ovis64-repro.Q6j4QY/home/../root
+
+Ovis: on this PC: http://127.0.0.1:54321
+Ovis: no phone address yet, and this version cannot set one up: update it in Settings → Updates, then run this again
+
+Ovis: Ovis runs now at http://127.0.0.1:54321, and starts whenever herdr does. See it: /tmp/ovis64-repro.Q6j4QY/home/.local/bin/ovis status. Stop it: /tmp/ovis64-repro.Q6j4QY/home/.local/bin/ovis stop
+Ovis: this Ovis is from before it could add a PC to an account from its terminal: update it in Settings → Updates, then run this installer again
+Ovis: on a PC other people log in to, set OVIS_TOKEN first: without it any local user counts as this PC (https://github.com/Mineru98/ovis-releases)
+install_exit=0
+old .env:600 env:600 
+
+new .ovis-migration-complete:600 
+
+FAKE HERDR CALLS
+--version
+plugin list
+plugin list
+plugin list
+plugin list --json
+plugin list
+plugin list --json
+plugin list --json
+plugin config-dir devswha.ovis
+plugin config-dir mineru98.ovis
+plugin config-dir devswha.ovis
+plugin uninstall devswha.ovis
+plugin config-dir mineru98.ovis
+status server --json
+plugin action invoke mineru98.ovis.start
+--version
+plugin list
+plugin list
+plugin list
+plugin list --json
+plugin list
+plugin list --json
+plugin list --json
+plugin config-dir devswha.ovis
+plugin config-dir mineru98.ovis
+plugin uninstall devswha.ovis
+plugin config-dir mineru98.ovis
+status server --json
+plugin action invoke mineru98.ovis.start
+--version
+plugin list
+plugin list
+plugin list
+plugin list --json
+plugin list
+plugin list --json
+plugin list --json
+plugin config-dir devswha.ovis
+plugin config-dir mineru98.ovis
+plugin uninstall devswha.ovis
+plugin config-dir mineru98.ovis
+status server --json
+plugin action invoke mineru98.ovis.start
