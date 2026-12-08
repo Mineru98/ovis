@@ -29,6 +29,47 @@
   gap: var(--space-1);
 }
 
+.saved-prompt .saved-prompt-grip {
+  cursor: grab;
+  /* a finger on the handle drags the row, never scrolls the list */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.saved-prompt.is-dragging {
+  opacity: 0.55;
+}
+
+.saved-prompt.is-dragging .saved-prompt-grip {
+  cursor: grabbing;
+}
+
+.saved-prompt.is-drop-before,
+.saved-prompt.is-drop-after {
+  position: relative;
+}
+
+.saved-prompt.is-drop-before::before,
+.saved-prompt.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--space-half);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.saved-prompt.is-drop-before::before {
+  top: calc(-1 * var(--space-half));
+}
+
+.saved-prompt.is-drop-after::after {
+  bottom: calc(-1 * var(--space-half));
+}
+
 .saved-prompt-use {
   display: flex;
   flex: 1 1 auto;

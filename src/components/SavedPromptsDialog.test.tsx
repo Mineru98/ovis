@@ -84,6 +84,85 @@ describe("saved prompts dialog (#12)", () => {
     expect(closed).toBe(0);
   });
 
+  const three = [
+    { id: "a", title: "A", prompt: "a" },
+    { id: "b", title: "B", prompt: "b" },
+    { id: "c", title: "C", prompt: "c" },
+  ];
+  const grip = (title: string) => button(`Reorder “${title}”`)!;
+  const shown = () => [...doc().querySelectorAll(".saved-prompt-title")].map((item) => item.textContent);
+  const press = (target: Element, key: string) => act(async () => {
+    target.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  });
+  const drag = (target: Element, type: string, clientY: number) => act(async () => {
+    target.dispatchEvent(new window.PointerEvent(type, { pointerId: 1, isPrimary: true, button: 0, clientY, bubbles: true, cancelable: true }));
+  });
+  /** the test DOM has no layout: rows 40 px tall, one under another */
+  const layOut = () => doc().querySelectorAll(".saved-prompt").forEach((item, index) => {
+    item.getBoundingClientRect = () => ({ top: index * 40, bottom: index * 40 + 40, height: 40 }) as DOMRect;
+  });
+
+  it("Up and Down on a handle move its prompt, save the order and keep the focus there", async () => {
+    await draw(three);
+    grip("C").focus();
+    await press(grip("C"), "ArrowUp");
+    await press(grip("C"), "ArrowUp");
+    // already first: stays
+    await press(grip("C"), "ArrowUp");
+    expect(saved()?.map((entry) => entry.id)).toEqual(["c", "a", "b"]);
+    expect(shown()).toEqual(["C", "A", "B"]);
+    expect(doc().activeElement).toBe(grip("C"));
+    expect(doc().querySelector("[aria-live]")?.textContent).toBe("Moved “C” to 1 of 3");
+    await press(grip("C"), "ArrowDown");
+    expect(saved()?.map((entry) => entry.id)).toEqual(["a", "c", "b"]);
+    expect(doc().activeElement).toBe(grip("C"));
+  });
+
+  it("dragging a handle moves its prompt on the lift", async () => {
+    await draw(three);
+    layOut();
+    await drag(grip("A"), "pointerdown", 20);
+    await drag(grip("A"), "pointermove", 110);
+    expect(shown()).toEqual(["A", "B", "C"]);
+    await drag(grip("A"), "pointerup", 110);
+    expect(saved()?.map((entry) => entry.id)).toEqual(["b", "c", "a"]);
+    expect(shown()).toEqual(["B", "C", "A"]);
+    expect(inserted).toEqual([]);
+  });
+
+  it("a drag cancelled by the browser or by Escape changes nothing, and the Escape leaves the dialog open", async () => {
+    await draw(three);
+    layOut();
+    for (const cancel of [() => drag(grip("A"), "pointercancel", 110), () => press(grip("A"), "Escape")]) {
+      await drag(grip("A"), "pointerdown", 20);
+      await drag(grip("A"), "pointermove", 110);
+      await cancel();
+      await drag(grip("A"), "pointerup", 110);
+    }
+    expect(saved()?.map((entry) => entry.id)).toEqual(["a", "b", "c"]);
+    expect(closed).toBe(0);
+  });
+
+  it("scrolls a moved prompt back into view, by key and by drag", async () => {
+    await draw(three);
+    layOut();
+    const scrolled: (string | null | undefined)[] = [];
+    (window.HTMLElement.prototype as unknown as { scrollIntoView: () => void }).scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.querySelector(".saved-prompt-title")?.textContent);
+    };
+    await press(grip("A"), "ArrowDown");
+    expect(scrolled).toEqual(["A"]);
+    layOut();
+    await drag(grip("B"), "pointerdown", 20);
+    await drag(grip("B"), "pointerup", 110);
+    expect(scrolled).toEqual(["A", "B"]);
+  });
+
+  it("shows no handle for a single prompt", async () => {
+    await draw();
+    expect(doc().querySelector(".saved-prompt-grip")).toBeNull();
+  });
+
   it("adds a prompt only with both a title and a prompt, of any length, and deletes it after asking", async () => {
     await draw([]);
     await act(async () => button("New prompt")!.click());

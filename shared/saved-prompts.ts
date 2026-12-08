@@ -6,6 +6,8 @@
  * Its own file: the browser and the server import it, as shared/custom-commands.ts.
  */
 
+import { rebasePreferenceList } from "./preferences-list.ts";
+
 export interface SavedPrompt {
   /** stays when the title or the prompt is edited, so two devices' edits of different prompts both stay */
   id: string;
@@ -32,17 +34,18 @@ export function sanitizeSavedPrompts(value: unknown): SavedPrompt[] {
 /**
  * Another device's saved list laid under this device's unsent edits, by id: what was added here is kept, what was
  * deleted here stays deleted, a prompt edited here keeps this device's text, and everything else is the other
- * device's, in its order. `reference` is the list this device last agreed on with the server.
+ * device's. The list's order is the other device's too, unless the prompts were reordered here
+ * (shared/preferences-list.ts). `reference` is the list this device last agreed on with the server.
  */
 export function rebaseSavedPrompts(reference: readonly SavedPrompt[], mine: readonly SavedPrompt[], remote: readonly SavedPrompt[]): SavedPrompt[] {
   const was = new Map(reference.map((entry) => [entry.id, entry]));
   const here = new Map(mine.map((entry) => [entry.id, entry]));
-  const kept = remote.flatMap((entry) => {
-    const edited = here.get(entry.id);
-    if (edited === undefined) return was.has(entry.id) ? [] : [entry];
-    const before = was.get(entry.id);
-    return [before !== undefined && edited.title === before.title && edited.prompt === before.prompt ? entry : edited];
-  });
-  const added = mine.filter((entry) => !was.has(entry.id) && !remote.some((other) => other.id === entry.id));
-  return sanitizeSavedPrompts([...kept, ...added]);
+  const there = new Map(remote.map((entry) => [entry.id, entry]));
+  const ids = (list: readonly SavedPrompt[]): string[] => list.map((entry) => entry.id);
+  return sanitizeSavedPrompts(rebasePreferenceList(ids(reference), ids(mine), ids(remote)).map((id) => {
+    const edited = here.get(id);
+    const before = was.get(id);
+    const untouched = edited === undefined || (before !== undefined && edited.title === before.title && edited.prompt === before.prompt);
+    return untouched ? there.get(id) : edited;
+  }));
 }
