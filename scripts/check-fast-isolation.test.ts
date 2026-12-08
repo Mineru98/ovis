@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 test("fast steps and their children do not inherit a host herdr session", () => {
   const root = mkdtempSync(join(tmpdir(), "check-fast-env-"));
   try {
-    const env: Record<string, string | undefined> = { ...process.env, HOME: root, XDG_CONFIG_HOME: root, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join(root, "no-global-config"), HERDR_SOCKET: "/sentinel/socket", HERDR_SOCKET_PATH: "/sentinel/path", HERDR_PANE_ID: "sentinel-pane", HERDR_SOMETHING_NEW: "sentinel-new", HC_SOCKET: "/sentinel/hc", CHECK_DIR: ".check" };
+    const env: Record<string, string | undefined> = { ...process.env, HOME: root, XDG_CONFIG_HOME: root, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join(root, "no-global-config"), HERDR_SOCKET: "/sentinel/socket", HERDR_SOCKET_PATH: "/sentinel/path", HERDR_PANE_ID: "sentinel-pane", HERDR_SOMETHING_NEW: "sentinel-new", HC_SOCKET: "/sentinel/hc", HC_SESSION: "sentinel-session", CHECK_DIR: ".check" };
     delete env["CHECK_REPORT"];
     delete env["GITHUB_EVENT_NAME"];
     delete env["GITHUB_EVENT_PATH"];
@@ -36,7 +36,7 @@ test("fast steps and their children do not inherit a host herdr session", () => 
     expect(home).not.toBe(root);
     expect(home).toContain("ovis-fast-");
     for (const pair of observations) for (const seen of pair) {
-      for (const name of ["HERDR_SOCKET", "HERDR_SOCKET_PATH", "HERDR_PANE_ID", "HERDR_SOMETHING_NEW", "HC_SOCKET"]) expect(seen[name]).toBeUndefined();
+      for (const name of ["HERDR_SOCKET", "HERDR_SOCKET_PATH", "HERDR_PANE_ID", "HERDR_SOMETHING_NEW", "HC_SOCKET", "HC_SESSION"]) expect(seen[name]).toBeUndefined();
       expect(seen["HOME"]).toBe(home);
       for (const name of ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"]) expect(seen[name]!.startsWith(`${home}${sep}`)).toBe(true);
     }

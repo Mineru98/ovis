@@ -1362,7 +1362,7 @@ export async function main(groupSeams: GroupSeams & {
   const identity = spawnSync("git", ["config", "user.email"], { encoding: "utf8" }).stdout?.trim()
     ? {}
     : { GIT_AUTHOR_NAME: "check", GIT_AUTHOR_EMAIL: "check@example.invalid", GIT_COMMITTER_NAME: "check", GIT_COMMITTER_EMAIL: "check@example.invalid" };
-  const plain = Object.fromEntries(Object.entries({ ...process.env, ...identity }).filter(([name]) => !name.startsWith("HERDR_") && name !== "HC_SOCKET"));
+  const plain = Object.fromEntries(Object.entries({ ...process.env, ...identity }).filter(([name]) => !name.startsWith("HERDR_") && name !== "HC_SOCKET" && name !== "HC_SESSION"));
   if (todo.fast || todo.concurrent) {
     const home = mkdtempSync(join(tmpdir(), "ovis-fast-"));
     stops.push(() => rmSync(home, { recursive: true, force: true }));
