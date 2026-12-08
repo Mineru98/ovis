@@ -32,7 +32,7 @@ import { launcherPaths, ovisLauncherBin } from "../server/launcher-bin.ts";
 import { compareVersions } from "../server/release-notes.ts";
 import { version as builtVersion } from "../package.json";
 import { spawn } from "node:child_process";
-import { appendFileSync, chmodSync, closeSync, constants, copyFileSync, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, constants, copyFileSync, existsSync, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, hostname, platform, uptime } from "node:os";
 import { basename, delimiter, dirname, join, resolve, sep } from "node:path";
 
@@ -133,27 +133,54 @@ const PHONE_AGAIN = platform() === "win32"
   ? "Windows is not supported by this fork"
   : "curl -fsSL https://raw.githubusercontent.com/Mineru98/ovis-releases/main/install.sh | sh";
 
-/**
- * herdr keeps a plugin's config dir by its id (`plugins/config/<id>`), so the settings and token an install wrote under
- * an old id are copied to this id's dir, from the newest old id that has any. A file this id has of its own is never
- * overwritten, and files that are still exact copies are a copy cut off, which this finishes. The old dirs stay: a
- * plugin under an old id, still installed until it is moved, reads its own.
- */
 function adoptLegacyConfig(dir: string): void {
   if (basename(dir) !== PLUGIN_ID) return;
-  const present = ENV_FILES.filter((name) => existsSync(join(dir, name)));
-  const legacy = LEGACY_PLUGIN_IDS.map((id) => join(dirname(dir), id)).find((old) => ENV_FILES.some((name) => existsSync(join(old, name)))
-    && present.every((name) => existsSync(join(old, name)) && readFileSync(join(old, name)).equals(readFileSync(join(dir, name)))));
-  if (legacy === undefined) return;
-  for (const name of ENV_FILES) {
-    const from = join(legacy, name);
-    if (present.includes(name) || !existsSync(from)) continue;
+  const pending = join(dir, ".ovis-migration-pending");
+  const complete = join(dir, ".ovis-migration-complete");
+  if (existsSync(complete)) return;
+  if (!existsSync(pending)) {
+    const hasSettings = ENV_FILES.some((name) => existsSync(join(dir, name)));
+    const source = LEGACY_PLUGIN_IDS.find((id) => ENV_FILES.some((name) => existsSync(join(dirname(dir), id, name))));
+    if (source === undefined) return;
+    const old = join(dirname(dir), source);
+    if (hasSettings && ENV_FILES.some((name) => existsSync(join(old, name)) && !existsSync(join(dir, name)))) {
+      const restore = platform() === "win32"
+        ? "Use File Explorer to copy only the file you want into the new directory."
+        : 'Copy only the file you want with cp -pi "OLD_FILE" "NEW_FILE", replacing those paths.';
+      process.stderr.write(`Ovis: Existing settings were kept. A missing file may have been deleted or an earlier migration may have stopped. Compare ${old} and ${dir}. ${restore} Do not overwrite current settings.\n`);
+    }
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const partial = join(dir, `${name}.tmp`);
-    copyFileSync(from, partial);
-    // the token is in there: keep the old file's owner-only mode
-    chmodSync(partial, statSync(from).mode & 0o777);
-    renameSync(partial, join(dir, name));
+    const recordDir = mkdtempSync(join(dir, ".ovis-migration-"));
+    try {
+      const record = join(recordDir, "record");
+      writeFileSync(record, `1 ${source}\n`, { mode: 0o600 });
+      try { linkSync(record, hasSettings ? complete : pending); } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    } finally {
+      rmSync(recordDir, { recursive: true, force: true });
+    }
+  }
+  if (existsSync(complete) || !existsSync(pending)) return;
+  const source = readFileSync(pending, "utf8").trim().replace(/^1 /, "");
+  if (!LEGACY_PLUGIN_IDS.some((id) => id === source)) throw new Error("Invalid config migration record");
+  if (!existsSync(join(dirname(dir), source))) throw new Error("Config migration source is unavailable");
+  const temp = mkdtempSync(join(dir, ".ovis-migration-"));
+  try {
+    for (const name of ENV_FILES) {
+      const from = join(dirname(dir), source, name);
+      const target = join(dir, name);
+      if (!existsSync(from) || existsSync(target)) continue;
+      const partial = join(temp, name);
+      copyFileSync(from, partial);
+      chmodSync(partial, statSync(from).mode & 0o777);
+      try { linkSync(partial, target); } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
+    renameSync(pending, complete);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
   }
 }
 
