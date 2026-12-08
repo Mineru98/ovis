@@ -248,3 +248,40 @@ describe("the desktop app's update line", () => {
     expect(line(null)).toBe("");
   });
 });
+
+describe("an install under an old plugin id", () => {
+  const model = (patch: Partial<UpdateStatus>): UpdatesModel => updates({ ...blocked, blocked_reason: null, ...patch });
+  const commands = (html: string): string[] => [...html.matchAll(/<code[^>]*>([^<]*)<\/code>/g)].map((match) => match[1]!);
+  const start = "herdr plugin action invoke mineru98.ovis.start";
+
+  it.each([true, false])("shows a source install the commands that keep it on source (bare %p)", (bare) => {
+    const html = render(bare, model({ legacy_plugin: { id: "devswha.ovis", from_source: true } }));
+    expect(html).toContain("old plugin id devswha.ovis");
+    expect(commands(html)).toEqual(["OVIS_FROM_SOURCE=1 herdr plugin install Mineru98/ovis", start]);
+  });
+
+  it.each([true, false])("shows a compiled install the plain install command (bare %p)", (bare) => {
+    const html = render(bare, model({ managed: false, legacy_plugin: { id: "devswha.herdr-web-ui", from_source: false } }));
+    expect(html).toContain("old plugin id devswha.herdr-web-ui");
+    expect(commands(html)).toEqual(["herdr plugin install Mineru98/ovis", start]);
+  });
+
+  it("keeps the commands beside the reason updates are blocked", () => {
+    const html = render(true, model({ blocked_reason: blocked.blocked_reason, legacy_plugin: { id: "devswha.ovis", from_source: true } }));
+    expect(html).toContain("Switch the source checkout to main to update.");
+    expect(commands(html)).toHaveLength(2);
+  });
+
+  it.each([undefined, null])("says nothing without one (%p)", (legacy_plugin) => {
+    for (const bare of [true, false]) {
+      const html = render(bare, model({ legacy_plugin }));
+      expect(html).not.toContain("plugin id");
+      expect(commands(html)).toEqual([]);
+    }
+  });
+
+  it("waits while an install runs", () => {
+    const running = { ...model({ phase: "building", legacy_plugin: { id: "devswha.ovis", from_source: true } }), busy: true };
+    for (const bare of [true, false]) expect(commands(render(bare, running))).toEqual([]);
+  });
+});

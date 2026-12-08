@@ -72,4 +72,8 @@ export const UPDATES_ZH: Record<string, string> = {
   "The update did not go through: {error}": "更新未完成：{error}",
   "Update": "更新",
   "This phone's preview app. A check downloads a newer preview, and Restart to Update installs it.": "此手机上的预览版应用。检查会下载更新的预览版，“重启以更新”会安装它。",
+  "herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.": "herdr 中此安装仍以旧插件 ID {id} 登记，在这里更新不会改变它。要迁移到 {next}，请在这台 PC 的终端中按顺序运行以下命令。",
+  "Copy the install command": "复制安装命令",
+  "Copy the start command": "复制启动命令",
+  "Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.": "设置和令牌会复制过去，旧插件会被移除。Ovis 将重新启动，因此本页面会重新连接，herdr 窗格继续运行。",
 };

@@ -185,6 +185,10 @@ and `scripts/plugin.ts` run by Bun) when `OVIS_FROM_SOURCE=1` is set (a develope
   config dir (never over files of its own), and uninstalls the old id. The one-line installer does
   the same. If the old server does not stop, the old plugin stays and `herdr plugin log list` says
   what to run. Windows does not move by itself.
+  Updating in **Settings → About** does not change the id; on Linux and macOS that page shows both
+  commands for such an install. For one that runs from source, it adds `OVIS_FROM_SOURCE=1` to the
+  install command, so the new install runs from source too and keeps updating from Settings (the
+  compiled server does not).
 
 Start it now. Otherwise it starts the next time herdr starts:
 

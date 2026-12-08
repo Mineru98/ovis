@@ -72,4 +72,8 @@ export const UPDATES_KO: Record<string, string> = {
   "The update did not go through: {error}": "업데이트하지 못했습니다: {error}",
   "Update": "업데이트",
   "This phone's preview app. A check downloads a newer preview, and Restart to Update installs it.": "이 휴대폰의 미리보기 앱입니다. 확인하면 새 미리보기를 내려받고, '다시 시작해서 업데이트'로 설치합니다.",
+  "herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.": "herdr에는 이 설치가 아직 예전 플러그인 ID({id})로 등록되어 있고, 여기서 업데이트해도 바뀌지 않습니다. 새 ID({next})로 옮기려면 이 PC의 터미널에서 아래 명령을 순서대로 실행하세요.",
+  "Copy the install command": "설치 명령 복사",
+  "Copy the start command": "시작 명령 복사",
+  "Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.": "설정과 토큰은 새 플러그인으로 복사되고 예전 플러그인은 제거됩니다. Ovis가 다시 시작되면 이 페이지도 다시 연결되며, herdr 패널은 계속 실행됩니다.",
 };

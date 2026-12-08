@@ -1,6 +1,8 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Download, Info, X } from "lucide-react";
 import { CHECKOUT_CHANGED_REASON, DESKTOP_APP_UPDATES, SUMMARY_GROUPS, type SummaryGroup, type UpdateNotes, type UpdateStatus } from "../../shared/update.ts";
+import { PLUGIN_ID } from "../../shared/plugin-id.ts";
+import { copyText } from "../lib/clipboard.ts";
 import { useHerdrUpdate } from "../lib/herdrUpdate.ts";
 import { runningAppVersion, runningHerdrVersion, staleClientVersion, versionLabel } from "../lib/runningVersion.ts";
 import { useSettings } from "../lib/settings.ts";
@@ -82,6 +84,32 @@ function UpdateProgress({ status, fallback }: { status: UpdateStatus | null; fal
   return <ProgressLine className="update-progress" label={label} count={view?.step ?? null} percent={view?.percent ?? null} />;
 }
 
+function CommandLine({ command, copyLabel }: { command: string; copyLabel: string }) {
+  const t = useT();
+  const commandRef = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return <div className="update-actions">
+    <code ref={commandRef} className="settings-integration-command">{command}</code>
+    <button type="button" className="btn" aria-label={copyLabel} onClick={() => void copyText(command, commandRef.current).then(setCopied)}>{t(copied ? "Copied" : "Copy")}</button>
+  </div>;
+}
+
+function LegacyPluginSteps({ plugin }: { plugin: NonNullable<UpdateStatus["legacy_plugin"]> }) {
+  const t = useT();
+  const install = "herdr plugin install Mineru98/ovis";
+  return <>
+    <p className="settings-hint">{t("herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.", { id: plugin.id, next: PLUGIN_ID })}</p>
+    <CommandLine command={plugin.from_source ? `OVIS_FROM_SOURCE=1 ${install}` : install} copyLabel={t("Copy the install command")} />
+    <CommandLine command={`herdr plugin action invoke ${PLUGIN_ID}.start`} copyLabel={t("Copy the start command")} />
+    <p className="settings-hint">{t("Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.")}</p>
+  </>;
+}
+
 /** The app's own version and check, in About's row (desktop app): the app downloads updates by itself, and this checks now */
 function AppUpdateRow({ app }: { app: DesktopAppUpdate }) {
   const t = useT();
@@ -151,6 +179,7 @@ export function UpdateControls({ updates, bridgesFollow = false }: { updates: Up
             ? <button type="button" className="btn btn-primary" disabled={busy || offered === null} onClick={() => { if (offered) void request({ command: "install", expected_revision: offered }); }}>{t("Update and restart")}</button>
             : <button type="button" className="btn" disabled={busy} onClick={() => void request({ command: "check" })}>{t("Check for updates")}</button>)}
         </SettingsRow>}
+        {status?.legacy_plugin && <div className="settings-item"><LegacyPluginSteps plugin={status.legacy_plugin} /></div>}
         {notes && <div className="settings-item"><ReleaseNotes notes={notes} label={t("What's new")} /></div>}
         {installed && installed.releases.length > 0 && <div className="settings-item"><ReleaseNotes notes={installed} label={t("What the last update brought")} /></div>}
       </div>
@@ -167,6 +196,7 @@ export function UpdateControls({ updates, bridgesFollow = false }: { updates: Up
     </p>}
     {restart && !error && !status?.error && blocked && <p className="settings-hint">{blocked}</p>}
     {!installing && failure === "restart" && <p className="settings-hint">{t("Restart Ovis on this PC to update from here: the server running now cannot install exactly the release shown.")}</p>}
+    {!installing && status?.legacy_plugin && <LegacyPluginSteps plugin={status.legacy_plugin} />}
     {notes && <ReleaseNotes notes={notes} label={t("What's new")} />}
     {installed && installed.releases.length > 0 && <ReleaseNotes notes={installed} label={t("What the last update brought")} />}
     {status?.managed && <>

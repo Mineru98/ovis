@@ -26,6 +26,13 @@ export interface UpdateStatus {
    */
   served_revision?: string | null;
   /**
+   * herdr still lists the checkout this server came from under an old plugin id, which no update from
+   * here changes: `id` is that id, `from_source` whether the server runs from source rather than the
+   * compiled binary. Null otherwise. Read by the bridge when a tab asks. Absent from an older server
+   * and from one that no supervisor or launcher runs. Sent whatever `managed` says.
+   */
+  legacy_plugin?: { id: string; from_source: boolean } | null;
+  /**
    * A stable name for `error` where the client words it itself: `update_offer_changed` when a
    * manual install found a different release on offer than the one it was asked for, and so
    * installed nothing. Absent or null otherwise, and from a supervisor older than the field.

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { isJsonObject, jsonResponse, setRequestRoute } from "./http.ts";
 import { ASSETS, COMPILED } from "./entries.ts";
+import { legacyPluginReader } from "./legacy-plugin.ts";
 
 export interface UpdateService {
   status(): UpdateStatus;
@@ -10,6 +11,7 @@ export interface UpdateService {
   installed(): InstalledNotes;
   request(request: UpdateRequest): void;
   servedRevision?(): Promise<string | null>;
+  legacyPlugin?(): Promise<UpdateStatus["legacy_plugin"]>;
 }
 
 export function servedRevision(directory: string, since = Date.now()): () => Promise<string | null> {
@@ -53,7 +55,7 @@ export function connectUpdater(channel?: SupervisorChannel): UpdateService {
     notes: () => notes,
     installed: () => installed,
     request: (request) => supervisor?.send(updateIpcMessage(request)),
-    ...(managed ? { servedRevision: servedRevision(COMPILED ? ASSETS : process.cwd()) } : {}),
+    ...(managed ? { servedRevision: servedRevision(COMPILED ? ASSETS : process.cwd()), legacyPlugin: legacyPluginReader() } : {}),
   };
 }
 
@@ -132,7 +134,8 @@ export function handleUpdateRequest(request: Request, pathname: string, service?
   const fail = (code: string, message: string, http: number) => reply({ error: { code, message } }, http);
   if (pathname === "/api/updates" && request.method === "GET") {
     setRequestRoute(pathname);
-    return Promise.all([withServed(status, service), where?.().catch(() => undefined)]).then(([value, at]) => reply(at ? { ...value, ...at } : value));
+    return Promise.all([withServed(status, service), service?.legacyPlugin?.(), where?.().catch(() => undefined)])
+      .then(([value, legacy, at]) => reply({ ...value, ...(legacy === undefined ? {} : { legacy_plugin: legacy }), ...at }));
   }
   if (pathname === "/api/updates/notes" && request.method === "GET") { setRequestRoute(pathname); return reply(service?.notes() ?? noUpdateNotes()); }
   if (pathname === "/api/updates/installed" && request.method === "GET") { setRequestRoute(pathname); return reply(service?.installed() ?? noInstalledNotes()); }
