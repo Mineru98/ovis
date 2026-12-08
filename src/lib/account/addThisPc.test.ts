@@ -121,6 +121,22 @@ test("a pass setup that never answers does not hold Add this PC either", async (
   } finally { fetchSpy.mockRestore(); }
 });
 
+test("reopening an add window accepts a structured offer and asks older servers for local-only too", async () => {
+  const publicKey = exportPublicKey(generateKeyPair().publicKey);
+  const serverId = deriveServerId(importPublicKey(publicKey));
+  const headers: Headers[] = [];
+  const answer = async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    headers.push(new Headers(init?.headers));
+    return Response.json({ offer: { v: 1, server_id: serverId, server_public_key: publicKey, relay: "wss://relay.test" }, window_id: "1".repeat(32) });
+  };
+  setTransport({ ...nativeTransport, fetch: answer });
+  try {
+    expect(await reopenAddWindow()).toEqual({ serverId, windowId: "1".repeat(32) });
+    expect(headers[0]!.get("x-ovis-local-only")).toBe("1");
+    expect(headers[0]!.get("x-ovis-offer")).toBe("1");
+  } finally { setTransport(nativeTransport); }
+});
+
 test("reopening the add window asks the link route alone, for an approve-here window", async () => {
   const asked: { path: string; localOnly: string | null }[] = [];
   const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {

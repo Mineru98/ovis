@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 import type { DeviceConnection } from "../../shared/access.ts";
 import { isSignInMethod, type SignInMethod } from "../../shared/account-devices-api.ts";
-import { encodeOffer, relayEndpoint } from "../../shared/relay-offer.ts";
+import { encodeOffer, relayEndpoint, validateOffer } from "../../shared/relay-offer.ts";
 import type { RelayOffer } from "../../shared/relay-offer.ts";
 import { parseRelayPass, relayPassAdmitsNewSessions } from "../../shared/relay-pass.ts";
 import { GLOBAL_APP, GLOBAL_RELAY, REGIONAL_APPS, REGIONAL_RELAYS } from "../../shared/relay-regions.ts";
@@ -704,17 +704,27 @@ export class RelayService {
     };
   }
 
+  private linkOffer(): RelayOffer {
+    if (!this.enabled || !this.identity || !this.services || this.blocked) throw new Error("Start the relay before pairing.");
+    if (!this.named) throw new Error("No relay is set up on this PC: name one with OVIS_RELAY_URL.");
+    return validateOffer({ v: 1, server_id: this.identity.server_id, server_public_key: this.identity.public_key, relay: this.advertised, ...offerName() });
+  }
+
   /**
    * A pairing link without a code: the phone that opens it pairs by comparing six digits with this
    * PC, and the owner approves it here (server/relay/session.ts). It holds nothing secret; asking for it
    * opens the window in which this PC takes comparisons (pairing-approvals.ts PAIRING_WINDOW_MS).
    */
   pairingLink(options: { localOnly?: boolean } = {}): { url: string; window_id: string } {
-    if (!this.enabled || !this.identity || !this.services || this.blocked) throw new Error("Start the relay before pairing.");
-    if (!this.named) throw new Error("No relay is set up on this PC: name one with OVIS_RELAY_URL.");
+    const offer = this.linkOffer();
     if (!this.app) throw new RelayAppMissingError();
-    const window_id = this.approvals.openWindow(Date.now(), options);
-    return { window_id, url: encodeOffer({ v: 1, server_id: this.identity.server_id, server_public_key: this.identity.public_key, relay: this.advertised, ...offerName() }, this.app) };
+    const url = encodeOffer(offer, this.app);
+    return { window_id: this.approvals.openWindow(Date.now(), options), url };
+  }
+
+  pairingWindow(): { offer: RelayOffer; window_id: string } {
+    const offer = this.linkOffer();
+    return { offer, window_id: this.approvals.openWindow(Date.now(), { localOnly: true }) };
   }
 
   async resetIdentity(): Promise<RelayStatus> {

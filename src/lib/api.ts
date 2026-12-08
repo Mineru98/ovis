@@ -382,6 +382,10 @@ export function requestRelayLink(options: { localOnly?: boolean } = {}): Promise
   return getJson<{ readonly url: string; readonly window_id?: string }>("/api/relay/link", { method: "POST", headers: { "x-herdr-update": "1", ...(options.localOnly ? { "x-ovis-local-only": "1" } : {}) } });
 }
 
+export function requestRelayAddWindow(): Promise<{ readonly offer?: unknown; readonly url?: unknown; readonly window_id?: string }> {
+  return getJson("/api/relay/link", { method: "POST", headers: { "x-herdr-update": "1", "x-ovis-local-only": "1", "x-ovis-offer": "1" } });
+}
+
 /** POST /api/relay/link/close: end the current pairing window, or only the named generation when supplied. */
 export function closeRelayLink(windowId?: string): Promise<{ readonly ok: true }> {
   return getJson<{ readonly ok: true }>("/api/relay/link/close", { method: "POST", headers: { "x-herdr-update": "1", ...(windowId === undefined ? {} : { "x-ovis-window": windowId }) } });

@@ -34,7 +34,7 @@ import qrcode from "qrcode-generator";
 import { isLoopbackHost } from "../server/access.ts";
 import { fleetPreview } from "../server/preview.ts";
 import { accountOsOfPlatform, type AccountOs } from "../shared/account-asker.ts";
-import { decodeOffer } from "../shared/relay-offer.ts";
+import { decodeOffer, linkOffer } from "../shared/relay-offer.ts";
 import { GLOBAL_APP, REGIONAL_APPS } from "../shared/relay-regions.ts";
 import { DEFAULT_ACCOUNT_SERVICE } from "../shared/web-policy.ts";
 import { importPublicKey } from "../shared/relay-e2ee.ts";
@@ -956,8 +956,8 @@ async function listThisPc(api: Api, service: AccountService, now: () => number, 
 }
 
 export async function openedListing(api: Api): Promise<Listing> {
-  const { url } = await api<{ url: string }>("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1" } });
-  const offer = decodeOffer(url);
+  const answer = await api<{ offer?: unknown; url?: unknown }>("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1", "x-ovis-offer": "1" } });
+  const offer = linkOffer(answer);
   if (offer === null) throw new LocalError("This PC's pairing link did not parse.");
   const label = (offer.name ?? offer.server_id.slice(0, 8)).slice(0, 48);
   const publicKey = Array.from(importPublicKey(offer.server_public_key), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -2272,7 +2272,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
         }
         desk.look();
         if (away) {
-          if (!added) await api("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1" } });
+          if (!added) await openedListing(api);
           else await status();
           openedAt = now();
           away = false;
@@ -2342,7 +2342,7 @@ async function linkToAccount(options: LinkOptions, api: Api, forced: DeviceProvi
           // every one of the last looks asks too, so the last window ends with the run, not up to 30 seconds before it,
           // whichever of them turns out to be the last in time
           if (!opened && mayOpen() && (now() - openedAt >= REOPEN_MS || last)) {
-            await api("POST", "/api/relay/link", { headers: { "x-ovis-local-only": "1" } });
+            await openedListing(api);
             openedAt = now();
           }
         }
