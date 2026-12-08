@@ -1,0 +1,16 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/relay/service.contract.test.ts:
+{"time":"2026-12-08T12:26:26.620Z","event":"herdr.rpc.failed","episode_id":"a2fd6937-e9a1-4534-8076-830bfdb69824","operation":"session.snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxeob6wr-1","phase":"connect","elapsed_ms":1,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T12:26:26.620Z","event":"machine.local.failed","episode_id":"d2901ad1-72c3-4ddf-abdb-a2856ca3ae91","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":2}
+{"time":"2026-12-08T12:26:26.679Z","event":"machine.local.failed","episode_id":"dcbb544e-0ae2-4581-92b4-cb400c0c85df","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":1}
+{"time":"2026-12-08T12:26:26.726Z","event":"machine.local.failed","episode_id":"b3df379d-0475-4cfb-97e9-5307188375cb","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":3}
+{"time":"2026-12-08T12:26:26.797Z","event":"machine.local.failed","episode_id":"8bdf7e3f-c824-4357-9a7a-5c89ea732216","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":11}
+{"time":"2026-12-08T12:26:26.804Z","event":"machine.local.failed","episode_id":"7400af9f-b15c-4ad0-b684-8a5efb1c61f4","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":3}
+{"time":"2026-12-08T12:26:26.860Z","event":"machine.local.failed","episode_id":"2d01648b-f3e9-4fcc-84fd-277c933bf3a0","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":12}
+
+ 4 pass
+ 87 filtered out
+ 0 fail
+ 41 expect() calls
+Ran 4 tests across 1 file. [466.00ms]
