@@ -12,6 +12,8 @@ import { GLOBAL_APP, GLOBAL_RELAY } from "../../shared/relay-regions.ts";
 import { normalizePairCode, PairCodeExpiredError, PairCodeGuest, splitPairCode } from "../../shared/relay-pair-code.ts";
 import { PAIR_CLOSE } from "../../relay/pair-room.ts";
 import { offerFromCode } from "../../src/lib/relay/pairCode.ts";
+import { listThisPc } from "../../src/lib/account/addThisPc.ts";
+import type { AccountService } from "../../src/lib/account/service.ts";
 import { fetchMachines } from "../../src/lib/api.ts";
 import { openRelayChannel } from "../../src/lib/relay/channel.ts";
 import { openRelayTransport } from "../../src/lib/relay/transport.ts";
@@ -32,6 +34,7 @@ import { MIN_SUPPORTED_CLIENT_VERSION } from "./client-floor.ts";
 import { bounded, deferred, TestClock } from "./test-helpers.ts";
 import { relayClock } from "./session.ts";
 import { unitHerdrOnly } from "../../scripts/test-herdr.ts";
+import { localApi, openedListing } from "../../scripts/plugin-link.ts";
 import { FakeAccountService } from "../../shared/account-service-fake.ts";
 import { newRecordId, signAccountRecord } from "../../shared/account-records.ts";
 import { herdrRpc, workspaceClose, workspaceCreate } from "../herdr/client.ts";
@@ -56,6 +59,72 @@ it("requires an explicit app for relay pairing", async () => {
   const code = await f.request("/code", "POST");
   expect(code.status).toBe(409);
   expect(await code.json()).toMatchObject({ error: { code: "relay_app_missing" } });
+  expect(f.service.approvals.windowOpen()).toBe(false);
+});
+
+it("#70: structured offers require no app and always open a local-only window", async () => {
+  const previous = process.env["OVIS_RELAY_APP_URL"];
+  delete process.env["OVIS_RELAY_APP_URL"];
+  cleanup.push(() => { if (previous === undefined) delete process.env["OVIS_RELAY_APP_URL"]; else process.env["OVIS_RELAY_APP_URL"] = previous; });
+  const f = await fixture(false, { app: undefined });
+  await f.start();
+  const response = await f.request("/link", "POST", true, { "x-ovis-offer": "1" });
+  expect(response.status).toBe(200);
+  const body = await response.json() as { offer: unknown; window_id: string; url?: string };
+  expect(validateOffer(body.offer)).toMatchObject({ server_id: f.service.currentIdentity()!.server_id, relay: `wss://127.0.0.1:${f.localRelay.port}` });
+  expect(body.url).toBeUndefined();
+  expect(body.window_id).toMatch(/^[0-9a-f]{32}$/);
+  expect(f.service.approvals.localOnlyOpen()).toBe(true);
+  expect((await f.request("/link/close", "POST", true, { "x-ovis-window": body.window_id })).status).toBe(200);
+  expect(f.service.approvals.windowOpen()).toBe(false);
+});
+
+it("#70: Add this PC opens an approve-here window and lists the PC without a hosted app", async () => {
+  const restoreHerdr = unitHerdrOnly();
+  cleanup.push(restoreHerdr);
+  const previous = process.env["OVIS_RELAY_APP_URL"];
+  delete process.env["OVIS_RELAY_APP_URL"];
+  cleanup.push(() => { if (previous === undefined) delete process.env["OVIS_RELAY_APP_URL"]; else process.env["OVIS_RELAY_APP_URL"] = previous; });
+  const f = await fixture(false, { app: undefined });
+  await f.start();
+  expect(f.service.status().app).toBe("");
+  const identity = f.service.currentIdentity();
+  expect(identity).not.toBeNull();
+  const listings: { id: string; entry: { public_key: string; relay: string } }[] = [];
+  const account = {
+    session: async () => ({ account: "acct_1" }),
+    forSignIn() { return this; },
+    listPcs: async () => [],
+    putPc: async (id: string, entry: { public_key: string; relay: string }) => { listings.push({ id, entry }); },
+  } as unknown as AccountService;
+  setTransport({ ...nativeTransport, fetch: (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set("origin", f.base);
+    return fetch(new URL(String(input), f.base), { ...init, headers });
+  } });
+  cleanup.push(() => setTransport(nativeTransport));
+  const listed = await listThisPc(account, { relistMs: 540_000 });
+  expect(listed.serverId).toBe(identity!.server_id);
+  expect(listings).toEqual([expect.objectContaining({ id: identity!.server_id, entry: expect.objectContaining({
+    public_key: bytesToHex(importPublicKey(identity!.public_key)), relay: `wss://127.0.0.1:${f.localRelay.port}`,
+  }) })]);
+  expect(f.service.approvals.windowOpen()).toBe(true);
+  expect(f.service.approvals.localOnlyOpen()).toBe(true);
+  const cliApi = localApi({ origin: f.base, headers: {}, accountService: null, out: () => {}, lines: { next: async () => ({ done: true, value: undefined }) }, signal: new AbortController().signal });
+  const cli = await openedListing(cliApi);
+  expect(cli.serverId).toBe(identity!.server_id);
+  expect(cli.entry).toMatchObject({ public_key: bytesToHex(importPublicKey(identity!.public_key)), relay: `wss://127.0.0.1:${f.localRelay.port}` });
+  await f.restart();
+  expect(f.service.approvals.localOnlyOpen()).toBe(true);
+  const approvals = f.service.approvals;
+  const request = approvals.ask("Account device", "123456", Date.now() + 90_000, { intent: "account", key: "fixture-key", deviceId: "fixture-device" });
+  expect(request).not.toBeNull();
+  const local = approvals.list();
+  expect(local).toEqual([expect.objectContaining({ label: "Account device", local_only: true })]);
+  expect(approvals.remoteList()).toEqual([]);
+  expect(approvals.decideRemote(local[0]!.id, true, "123456", { id: "member", label: "Member", role: "drive" })).toEqual({ outcome: "gone" });
+  expect(approvals.decide(local[0]!.id, true)).toBe(true);
+  expect(await request!.decision).toEqual({ approved: true });
 });
 
 async function fixture(serveOnly?: boolean, options: Partial<RelayServiceOptions> = {}, appOptions: NonNullable<Parameters<typeof createServer>[0]> = {}) {
@@ -697,6 +766,12 @@ it("starts, decodes an offer, pairs, authenticates, and carries full HTTP and WS
     expect(refused.status).toBe(403);
     expect(await refused.json()).toMatchObject({ error: { code: "local_required" } });
   }
+  // #70: a relayed device opens no approval window and gets no offer (x-ovis-offer and x-ovis-local-only never cross the relay)
+  f.service.approvals.closeWindow();
+  const link = await returning.http("/api/relay/link", { method: "POST", headers: [["x-herdr-update", "1"]] });
+  expect(link.status).toBe(403);
+  expect(await link.json()).toMatchObject({ error: { code: "local_required" } });
+  expect(f.service.approvals.windowOpen()).toBe(false);
 });
 
 it("names the oldest client it supports in its WELCOME: the one floor, or the one a test gives it", async () => {

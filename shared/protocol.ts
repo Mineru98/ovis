@@ -247,7 +247,8 @@ export type { DevicePairedEvent, DevicePairedSeenEvent, DeviceRemovedEvent, Pair
  *  POST   /api/relay/offer/keep          -> AccountPairingState; JSON { id }: such a code read by its pairing.id;
  *         400 invalid_body without one
  *  POST   /api/relay/link                -> { url, window_id }; a pairing link without a code, for pairing by comparing
- *         digits (docs/relay.md); 409 relay_off while off
+ *         digits (docs/relay.md); 409 relay_off while off. With `x-ovis-offer: 1`, returns { offer, window_id }
+ *         without a hosted app URL and opens a local-only window, even without `x-ovis-local-only: 1`.
  *  POST   /api/relay/link/close          -> { ok: true }; ends the current window and declines its comparisons.
  *         With `x-ovis-window: <window_id>`, a stale close does nothing. From this PC only (403 through the relay).
  *         500 internal_error when the saved window could not be cleared (closed until a restart)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { exportPublicKey, generateKeyPair } from "./relay-e2ee.ts";
-import { decodeOffer, encodeOffer, validateOffer, type RelayOffer } from "./relay-offer.ts";
+import { decodeOffer, encodeOffer, linkOffer, validateOffer, type RelayOffer } from "./relay-offer.ts";
 
 const SERVER_ID = "0123456789abcdef0123456789abcdef";
 const OTHER_ID = "fedcba9876543210fedcba9876543210";
@@ -14,6 +14,16 @@ const b64url = (value: unknown): string => Buffer.from(typeof value === "string"
 const urlWith = (payload: string, id = SERVER_ID): string => `${APP}/s/${id}/#offer=${payload}`;
 
 describe("relay offer", () => {
+  it("accepts validated structured offers and legacy links, but never falls back from a malformed offer", () => {
+    const good = offer();
+    const url = encodeOffer(good, APP);
+    expect(linkOffer({ offer: good })).toEqual(good);
+    expect(linkOffer({ url })).toEqual(good);
+    expect(() => linkOffer({ offer: { ...good, relay: "ws://unsafe.example" }, url })).toThrow();
+    expect(() => linkOffer({ offer: null, url })).toThrow();
+    expect(() => linkOffer({})).toThrow();
+  });
+
   it("round-trips through a per-PC URL", () => {
     const full = offer({ code: "012345", name: "Home PC é" });
     const url = encodeOffer(full, `${APP}/`);

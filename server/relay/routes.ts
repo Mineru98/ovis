@@ -145,7 +145,9 @@ export async function handleRelayRequest(request: Request, pathname: string, con
         // the PC's own screen waiting to be added to an account: what that link brings is approved here only
         // a query string is refused for every relay control (updateRequestAllowed), so the flag travels as a header,
         // which another site cannot set without a preflight the PC never answers
-        return reply(service.pairingLink({ localOnly: request.headers.get("x-ovis-local-only") === "1" }));
+        return reply(request.headers.get("x-ovis-offer") === "1"
+          ? service.pairingWindow()
+          : service.pairingLink({ localOnly: request.headers.get("x-ovis-local-only") === "1" }));
       case RELAY_CONTROLS.close:
         setRequestRoute("/api/relay/link/close");
         // Automatic cleanup may name its own window. A stale close has no effect.

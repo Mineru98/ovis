@@ -6,8 +6,8 @@
  */
 import type { AccountOs } from "../../../shared/account-asker.ts";
 import { importPublicKey } from "../../../shared/relay-e2ee.ts";
-import { decodeOffer, type RelayOffer } from "../../../shared/relay-offer.ts";
-import { closeRelayLink, fetchHealth, requestRelayLink } from "../api.ts";
+import { linkOffer, type RelayOffer } from "../../../shared/relay-offer.ts";
+import { closeRelayLink, fetchHealth, requestRelayAddWindow } from "../api.ts";
 import { apiFetch } from "../api-request-id.ts";
 import { deviceOs, isLoopbackHost } from "../phone.ts";
 import { serverIdOfPath } from "../shellMode.ts";
@@ -50,8 +50,8 @@ export async function thisPcInNoAccount(): Promise<boolean> {
  * and no device of the account is rung. Returns the PC's ID for wait resumption and the window ID for cleanup.
  */
 export async function reopenAddWindow(): Promise<{ readonly serverId: string | null; readonly windowId: string | undefined }> {
-  const { url, windowId } = await openAddWindow();
-  try { return { serverId: decodeOffer(url)?.server_id ?? null, windowId }; }
+  const { answer, windowId } = await openAddWindow();
+  try { return { serverId: linkOffer(answer)?.server_id ?? null, windowId }; }
   catch { return { serverId: null, windowId }; }
 }
 
@@ -70,10 +70,11 @@ export function closeAddWindow(windowId?: string): Promise<{ readonly ok: true }
   return sent;
 }
 
-async function openAddWindow(): Promise<{ readonly url: string; readonly windowId: string | undefined }> {
+async function openAddWindow(): Promise<{ readonly answer: { readonly offer?: unknown; readonly url?: unknown }; readonly windowId: string | undefined }> {
   for (let seen: Promise<unknown> | null = null; seen !== closing;) { seen = closing; await seen; }
-  const { url, window_id } = await requestRelayLink({ localOnly: true });
-  return { url, windowId: typeof window_id === "string" && /^[0-9a-f]{32}$/.test(window_id) ? window_id : undefined };
+  const answer = await requestRelayAddWindow();
+  const { window_id } = answer;
+  return { answer, windowId: typeof window_id === "string" && /^[0-9a-f]{32}$/.test(window_id) ? window_id : undefined };
 }
 
 /**
@@ -203,9 +204,9 @@ export async function listThisPc(service: AccountService, options: { relistMs: n
   if (wait !== undefined && !await pcAnswers(wait.serverId)) throw new AddPcWaitOver("pc");
   // stopped while that was asked: no window is asked for after Stop waiting closed it
   if (wait !== undefined && !wait.running()) throw new AddPcWaitOver("ended");
-  const { url, windowId } = await openAddWindow();
+  const { answer, windowId } = await openAddWindow();
   if (windowId !== undefined) options.opened?.(windowId);
-  const offer = decodeOffer(url);
+  const offer = linkOffer(answer);
   if (offer === null) throw new Error("This PC's pairing link did not parse");
   if (wait !== undefined && offer.server_id !== wait.serverId) throw new AddPcWaitOver("pc");
   // given up while the window was being opened: nothing more is read or written for it

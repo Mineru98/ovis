@@ -47,6 +47,12 @@ export function decodeOffer(url: string): RelayOffer | null {
   return offer;
 }
 
+export function linkOffer(answer: { readonly offer?: unknown; readonly url?: unknown }): RelayOffer | null {
+  if (answer.offer !== undefined) return validateOffer(answer.offer);
+  if (typeof answer.url !== "string") throw new Error("Invalid pairing link answer");
+  return decodeOffer(answer.url);
+}
+
 export function validateOffer(value: unknown): RelayOffer {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Invalid offer");
   const o = value as Record<string, unknown>;
