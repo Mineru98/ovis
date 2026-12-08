@@ -1177,23 +1177,26 @@ function PhonePanel(props: MethodProps) {
   if (relay.status === null && !relay.unsupported && !relay.readFailed) return <p className="setup-muted"><LoaderCircle aria-hidden="true" className="setup-spin" /></p>;
   // no status (the read failed, or a server with no relay route) is no relay to offer
   const named = relay.status !== null && relay.status.named !== false;
-  return <PhonePath key={String(named)} named={named} {...props} />;
+  return <PhonePath named={named} {...props} />;
 }
 
 /** With no relay named there is no Anywhere, nor the store apps, which reach a PC only through a relay. */
 function PhonePath({ named, ...props }: MethodProps & { named: boolean }) {
   const t = useT();
   const facts = methodFacts(t).filter((fact) => named || fact.id !== "relay");
-  const [method, setMethod] = useState<PhoneMethod>(facts[0]!.id);
-  const [store, setStore] = useState<Store | null>(null);
+  const [userPickedMethod, setUserPickedMethod] = useState<PhoneMethod | null>(null);
+  const method = facts.find((fact) => fact.id === userPickedMethod)?.id ?? facts[0]!.id;
+  const [userPickedStore, setStore] = useState<Store | null>(null);
+  const store = named ? userPickedStore : null;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const area = useRef<HTMLDivElement>(null);
-  useShownInView(area, store ?? method);
+  const userPick = userPickedStore ?? userPickedMethod;
+  useShownInView(area, userPick);
   const [opened, setOpened] = useState<readonly PhoneMethod[]>([method]);
   useEffect(() => { setOpened((list) => list.includes(method) ? list : [...list, method]); }, [method]);
   // while the relay starts, no other way is picked (#3962 CodeRabbit): its start could close the gate and spend that way's code
   const relayBusy = useRelayStarting();
-  const pick = (next: PhoneMethod): void => { if (relayBusy && next !== method) return; setStore(null); setMethod(next); };
+  const pick = (next: PhoneMethod): void => { if (relayBusy && next !== method) return; setStore(null); setUserPickedMethod(next); };
   const onKey = (event: ReactKeyboardEvent, index: number): void => {
     const next = event.key === "ArrowRight" ? (index + 1) % facts.length : event.key === "ArrowLeft" ? (index + facts.length - 1) % facts.length : null;
     if (next === null || relayBusy) return;
@@ -1222,8 +1225,8 @@ function PhonePath({ named, ...props }: MethodProps & { named: boolean }) {
         <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">{named ? 3 : 2}</span>{t("Scan with your phone")}</span>
         <div id="setup-path-panel" role="tabpanel" aria-labelledby={`setup-path-tab-${method}`} className="setup-method-area" ref={area}>
           {store !== null && <StoreQr store={store} />}
-          {/* a way once opened stays mounted while hidden: going back to it asks for no new code (one only on New code) */}
-          {opened.map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} named={named} shown={way === method} {...props} /></div>)}
+          {/* a way once opened stays mounted while hidden and still offered: going back to it asks for no new code (one only on New code) */}
+          {opened.filter((way) => facts.some((fact) => fact.id === way)).map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} named={named} shown={way === method} {...props} /></div>)}
         </div>
       </li>
     </ol>
