@@ -722,6 +722,110 @@ try {
     console.log("PASS a phone paired while its way was hidden is said once the way is shown again (1920x1080)");
   }
 
+  {
+    type RelayRead = "fails" | "named" | "unnamed";
+    const PAST_RELAY_POLL = "00:16";
+    const open = async (options: Parameters<typeof appContext>[1]) => {
+      const context = await appContext(browser!, { colorScheme: "dark", ...options });
+      await context.addInitScript(([guide]) => {
+        localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
+        localStorage.setItem("ovis:setup-guide", guide);
+        const stand = window as unknown as { relayRead: string; codesAsked: number };
+        stand.relayRead = "fails";
+        stand.codesAsked = 0;
+        let inner = window.fetch.bind(window);
+        const reads = (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href);
+          if (url.pathname === "/api/devices/pair/start") stand.codesAsked += 1;
+          if (url.pathname !== "/api/relay") return inner(input, init);
+          if (stand.relayRead === "fails") return new Response("down", { status: 503 });
+          const answer = await inner(input, init);
+          return stand.relayRead === "named" ? answer : Response.json({ ...await answer.json(), named: false });
+        }) as typeof window.fetch;
+        Object.defineProperty(window, "fetch", { configurable: true, get: () => reads, set: (next: typeof window.fetch) => { inner = next; } });
+      }, [WELCOME] as const);
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await installClock(page);
+      await page.goto(`${root}?demo_relay&demo_devices=empty&demo_via=device&demo_pairing=held`);
+      const dialog = page.getByRole("dialog", { name: DIALOG, exact: true });
+      for (const heading of ["Pick an agent", "Pick a look"]) {
+        await dialog.getByRole("heading", { name: heading, exact: true }).waitFor();
+        await dialog.locator(".setup-foot").getByRole("button", { name: "Continue", exact: true }).click();
+      }
+      const side = dialog.locator(".setup-side-phone");
+      const selected = side.getByRole("tab", { selected: true });
+      const anywhere = side.getByRole("tab", { name: /^Anywhere/ });
+      await selected.waitFor();
+      assert.deepEqual(await side.getByRole("tab").allTextContents(), ["Same Wi-Fi", "Tailscale"], "a relay that cannot be read is not offered");
+      const answerNextPoll = async (answer: RelayRead) => {
+        await page.evaluate((next) => { (window as unknown as { relayRead: string }).relayRead = next; }, answer);
+        await page.clock.fastForward(PAST_RELAY_POLL);
+        await anywhere.waitFor({ state: answer === "named" ? "attached" : "detached" });
+        await settled(page);
+      };
+      const close = async () => {
+        assert.deepEqual(errors, [], "no page errors across relay reads");
+        await context.close();
+      };
+      const codesAsked = () => page.evaluate(() => (window as unknown as { codesAsked: number }).codesAsked);
+      return { page, dialog, side, selected, anywhere, answerNextPoll, codesAsked, close };
+    };
+    const desktop = { viewport: { width: 1920, height: 1080 } };
+
+    {
+      const { page, side, selected, answerNextPoll, codesAsked, close } = await open(desktop);
+      await side.getByRole("tab", { name: /Tailscale/ }).click();
+      const coded = side.getByRole("img", { name: /^QR code that pairs a phone with code/ });
+      await coded.waitFor();
+      assert.equal(await codesAsked(), 1, "Tailscale asks for one pairing code");
+      await answerNextPoll("named");
+      assert.equal(await selected.textContent(), "Tailscale", "Tailscale stays picked when the relay answers");
+      await coded.waitFor();
+      assert.equal(await codesAsked(), 1, "the code on screen is not replaced by another");
+      await selected.focus();
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await selected.textContent(), "AnywhereRecommended", "the arrows run over the ways that arrived");
+      await close();
+    }
+    {
+      const { page, selected, side, answerNextPoll, close } = await open(desktop);
+      await side.getByRole("tab", { name: /Same Wi-Fi/ }).click();
+      await answerNextPoll("named");
+      assert.equal(await selected.textContent(), "Same Wi-Fi", "Same Wi-Fi, picked while it was the default, stays picked");
+      assert.equal(await focusedName(page), "Same Wi-Fi", "the keyboard stays on the picked way");
+      await close();
+    }
+    {
+      const { side, selected, anywhere, answerNextPoll, close } = await open(desktop);
+      assert.equal(await selected.textContent(), "Same Wi-Fi", "with no relay to offer, Same Wi-Fi is the default");
+      await answerNextPoll("named");
+      assert.equal(await selected.textContent(), "AnywhereRecommended", "an untouched step moves to Anywhere");
+      await side.getByRole("button", { name: "Turn on", exact: true }).waitFor();
+      await anywhere.click();
+      await side.getByRole("button", { name: "Download on the App Store" }).click();
+      await side.getByRole("img", { name: /^QR code that opens App Store/ }).waitFor();
+      await answerNextPoll("unnamed");
+      assert.deepEqual(await side.getByRole("tab").allTextContents(), ["Same Wi-Fi", "Tailscale"], "a relay no longer named is not offered");
+      assert.equal(await selected.textContent(), "Same Wi-Fi", "the default stands in for a way that is gone");
+      assert.equal(await side.getByRole("img", { name: /^QR code that opens/ }).count(), 0, "the store's QR code goes with the relay");
+      await side.getByText("No Wi-Fi address to show here. Use Tailscale instead.", { exact: true }).waitFor();
+      await answerNextPoll("named");
+      await side.getByRole("img", { name: /^QR code that opens App Store/ }).waitFor();
+      await close();
+    }
+    {
+      const { dialog, answerNextPoll, close } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+      const body = dialog.locator(".setup-body");
+      assert.equal(await body.evaluate((node) => node.scrollTop), 0, "390: the step opens at its top");
+      await answerNextPoll("named");
+      assert.equal(await body.evaluate((node) => node.scrollTop), 0, "390: a default that moves on its own does not scroll the step");
+      await close();
+    }
+    console.log("PASS a relay read that fails and then answers keeps the picked way, and an untouched step takes the new default (1920x1080, 390x844)");
+  }
+
 } finally {
   await browser?.close();
   await server?.stop(true);
