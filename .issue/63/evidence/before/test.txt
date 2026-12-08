@@ -1,0 +1,28 @@
+bun test v1.4.3 (c6da4a4d3)
+
+src/lib/demo.test.ts:
+25 | 
+26 | describe("the demo page's header", () => {
+27 |   it("links only to the public releases repository, since the source repository is private", () => {
+28 |     const { DOMParser } = new Window();
+29 |     const page = new DOMParser().parseFromString(readFileSync(new URL("../../site/demo/index.html", import.meta.url), "utf8"), "text/html");
+30 |     expect([...page.querySelectorAll('[role="banner"] a')].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+                                                                                                                              ^
+error: expect(received).toEqual(expected)
+
+@@ -7,3 +7,3 @@
+      "GitHub",
+-     "https://github.com/Mineru98/ovis-releases",
++     "https://github.com/Mineru98/ovis",
+    ],
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (src/lib/demo.test.ts:30:122)
+(fail) the demo page's header > links only to the public releases repository, since the source repository is private [9.25ms]
+
+ 2 pass
+ 1 fail
+ 7 expect() calls
+Ran 3 tests across 1 file. [198.00ms]

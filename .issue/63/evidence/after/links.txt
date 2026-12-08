@@ -1,0 +1,4 @@
+200  Install it for real  https://github.com/Mineru98/ovis-releases#readme
+200  GitHub  https://github.com/Mineru98/ovis-releases
+demo app mounted: true
+page and console errors: 404 /icons/icon-192.png | Failed to load resource: the server responded with a status of 404 (Not Found) | 404 /icons/icon-192.png | Failed to load resource: the server responded with a status of 404 (Not Found)
