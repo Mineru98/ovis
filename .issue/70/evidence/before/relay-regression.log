@@ -1,0 +1,49 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/relay/service.contract.test.ts:
+{"time":"2026-12-08T12:06:37.032Z","event":"herdr.rpc.failed","episode_id":"c66b6ea3-0869-4059-bcd0-cd6924933339","operation":"session.snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxenlp0n-1","phase":"connect","elapsed_ms":1,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T12:06:37.032Z","event":"machine.local.failed","episode_id":"6595e2c8-4104-4126-8423-8ff1e936eba6","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":2}
+{"time":"2026-12-08T12:06:37.089Z","event":"machine.local.failed","episode_id":"8537f3de-aae0-4b27-a756-9ffe30fc180c","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":1}
+67 |   delete process.env["OVIS_RELAY_APP_URL"];
+68 |   cleanup.push(() => { if (previous === undefined) delete process.env["OVIS_RELAY_APP_URL"]; else process.env["OVIS_RELAY_APP_URL"] = previous; });
+69 |   const f = await fixture(false, { app: undefined });
+70 |   await f.start();
+71 |   const response = await f.request("/link", "POST", true, { "x-ovis-offer": "1" });
+72 |   expect(response.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at <anonymous> (/tmp/ovis-70-baseline-tOWNRo/server/relay/service.contract.test.ts:72:27)
+(fail) #70: structured offers require no app and always open a local-only window [28.87ms]
+{"time":"2026-12-08T12:06:37.118Z","event":"machine.local.failed","episode_id":"2b306838-9fc7-4642-ae89-c86249b186de","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":1}
+516 |   } catch {
+517 |   }
+518 |   if (code !== null && Object.hasOwn(LOCALIZED_ERRORS, code)) { detail = LOCALIZED_ERRORS[code]!(); fromStatusText = false; }
+519 |   const retryAfter = response.headers.get("retry-after");
+520 |   const seconds = retryAfter !== null && /^\d+$/.test(retryAfter.trim()) ? Number(retryAfter.trim()) : null;
+521 |   return new ApiError(url, response.status, detail, code, seconds === null ? null : seconds * 1000, fromStatusText);
+               ^
+ApiError: /api/relay/link failed (409): No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL.
+     status: 409,
+     detail: "No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL.",
+ retryAfterMs: null,
+ fromStatusText: false,
+       code: "relay_app_missing"
+
+      at errorFrom (/tmp/ovis-70-baseline-tOWNRo/src/lib/api.ts:521:10)
+      at async getJson (/tmp/ovis-70-baseline-tOWNRo/src/lib/api.ts:526:33)
+      at async openAddWindow (/tmp/ovis-70-baseline-tOWNRo/src/lib/account/addThisPc.ts:75:36)
+      at async listThisPc (/tmp/ovis-70-baseline-tOWNRo/src/lib/account/addThisPc.ts:206:35)
+      at async <anonymous> (/tmp/ovis-70-baseline-tOWNRo/server/relay/service.contract.test.ts:106:24)
+(fail) #70: Add this PC opens an approve-here window and lists the PC without a hosted app [27.56ms]
+{"time":"2026-12-08T12:06:37.145Z","event":"machine.local.failed","episode_id":"e1ec87e5-edcc-4318-89df-c563c8253671","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":1}
+{"time":"2026-12-08T12:06:37.185Z","event":"machine.local.failed","episode_id":"b84a3372-cda1-4c5c-a2de-28df1b81084a","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":11}
+
+ 2 pass
+ 87 filtered out
+ 2 fail
+ 22 expect() calls
+Ran 4 tests across 1 file. [414.00ms]

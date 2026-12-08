@@ -1,0 +1,11 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/relay/service.contract.test.ts:
+{"time":"2026-12-08T11:57:48.115Z","event":"herdr.rpc.failed","episode_id":"2b2da1b1-9c7f-4e30-b446-ecddb4ae1af0","operation":"session.snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxenacwi-1","phase":"connect","elapsed_ms":1,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T11:57:48.115Z","event":"machine.local.failed","episode_id":"995970b4-15f5-4653-9022-3cdeb2bc0930","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":2}
+
+ 1 pass
+ 88 filtered out
+ 0 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [288.00ms]
