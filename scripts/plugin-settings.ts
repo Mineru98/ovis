@@ -52,7 +52,7 @@ export function pluginConfigDir(env: Record<string, string | undefined>, home: s
           env, windowsHide: true, stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 3000,
         });
         const dir = result.exitCode === 0 ? result.stdout.toString().trim() : "";
-        if (dir !== "" && ENV_FILES.some((name) => existsSync(join(dir, name)))) return dir;
+        if (dir !== "" && (existsSync(join(dir, ".ovis-migration-complete")) || existsSync(join(dir, ".ovis-migration-pending")) || ENV_FILES.some((name) => existsSync(join(dir, name))))) return dir;
       } catch {
         break;
       }
@@ -64,5 +64,12 @@ export function pluginConfigDir(env: Record<string, string | undefined>, home: s
 /** Ovis's settings files, read without copying any legacy files. */
 export function readPluginSettings(env: Record<string, string | undefined>, home: string): Record<string, string | undefined> {
   const dir = pluginConfigDir(env, home);
-  return mergeEnvLayers(ENV_FILES.map((name) => join(dir, name)).filter((file) => existsSync(file)).map(readEnvFile));
+  const pending = join(dir, ".ovis-migration-pending");
+  const assertComplete = () => {
+    if (existsSync(pending)) throw new Error(`Ovis settings migration is incomplete in ${dir}. Wait for any migration to finish, then run the Ovis plugin again to resume it.`);
+  };
+  assertComplete();
+  const settings = mergeEnvLayers(ENV_FILES.map((name) => join(dir, name)).filter((file) => existsSync(file)).map(readEnvFile));
+  assertComplete();
+  return settings;
 }

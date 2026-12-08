@@ -142,22 +142,48 @@ stop_old_plugin() {
 old_stop_failed() {
   fail "could not stop the server of the old id $1, so nothing was moved. Stop it (herdr plugin action invoke $1.stop, or restart herdr), then run this again."
 }
-# herdr keeps a plugin's config by its id: an old id's env files (the token among them) go to $PLUGIN's dir with their
-# owner-only mode. A file $PLUGIN has of its own is never overwritten; files that are still exact copies are a copy cut
-# off, which this finishes (scripts/plugin.ts adoptLegacyConfig).
 adopt_legacy_config() {
   old=$(herdr plugin config-dir "$1" 2>/dev/null </dev/null) || return 0
   new=$(herdr plugin config-dir "$PLUGIN" 2>/dev/null </dev/null) || return 0
-  for name in env .env; do
-    [ -e "$new/$name" ] || continue
-    [ -e "$old/$name" ] && [ "$(cat "$old/$name")" = "$(cat "$new/$name")" ] || return 0
-  done
+  pending="$new/.ovis-migration-pending"
+  complete="$new/.ovis-migration-complete"
+  [ ! -e "$complete" ] || return 0
+  if [ ! -e "$pending" ]; then
+    [ -e "$old/env" ] || [ -e "$old/.env" ] || return 0
+    has_settings=0
+    [ ! -e "$new/env" ] && [ ! -e "$new/.env" ] || has_settings=1
+    if [ "$has_settings" = 1 ]; then
+      for name in env .env; do
+        if [ -e "$old/$name" ] && [ ! -e "$new/$name" ]; then
+          say "Existing settings were kept. A missing file may have been deleted or an earlier migration may have stopped. Compare $old and $new. To restore a missing file, copy only the file you want with cp -pi \"OLD_FILE\" \"NEW_FILE\", replacing those paths; do not overwrite current settings." >&2
+          break
+        fi
+      done
+    fi
+    mkdir -p "$new"
+    if [ "$has_settings" = 1 ]; then record=$complete; else record=$pending; fi
+    record_dir=$(mktemp -d "$new/.ovis-migration-XXXXXX") || return 1
+    (umask 077; printf '1 %s\n' "$1" > "$record_dir/record") || return 1
+    ln "$record_dir/record" "$record" 2>/dev/null || [ -e "$record" ] || return 1
+    rm -rf "$record_dir"
+  fi
+  [ ! -e "$complete" ] || return 0
+  source=$(cat "$pending") || return 1
+  case "$source" in
+    '1 devswha.ovis') source_id=devswha.ovis ;;
+    '1 devswha.herdr-web-ui') source_id=devswha.herdr-web-ui ;;
+    *) return 1 ;;
+  esac
+  old=$(herdr plugin config-dir "$source_id" 2>/dev/null </dev/null) || return 1
+  [ -d "$old" ] || return 1
+  temp=$(mktemp -d "$new/.ovis-migration-XXXXXX") || return 1
   for name in env .env; do
     [ -e "$old/$name" ] && [ ! -e "$new/$name" ] || continue
-    mkdir -p "$new"
-    cp -p "$old/$name" "$new/$name.tmp"
-    mv "$new/$name.tmp" "$new/$name"
+    cp -p "$old/$name" "$temp/$name" || return 1
+    ln "$temp/$name" "$new/$name" 2>/dev/null || [ -e "$new/$name" ] || return 1
   done
+  rm -rf "$temp"
+  mv "$pending" "$complete"
 }
 # remove_old_plugin <id>: its settings first, then the entry herdr has for it
 remove_old_plugin() {
@@ -249,6 +275,7 @@ release_js() {
     const FILES = ["env", ".env"];
     const IDS = ["mineru98.ovis", "devswha.ovis", "devswha.herdr-web-ui"];
     const holds = (dir) => FILES.some((name) => existsSync(join(dir, name)));
+    const recorded = (dir) => [".ovis-migration-pending", ".ovis-migration-complete"].some((name) => existsSync(join(dir, name)));
     const own = (parent) => existsSync(join(parent, "ovis")) || !existsSync(join(parent, "herdr-web-ui")) ? join(parent, "ovis") : join(parent, "herdr-web-ui");
     const asked = () => {
       const herdr = Bun.which("herdr");
@@ -257,14 +284,14 @@ release_js() {
         try {
           const run = Bun.spawnSync([herdr, "plugin", "config-dir", id], { stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: 3000 });
           const dir = run.exitCode === 0 ? run.stdout.toString().trim() : "";
-          if (dir !== "" && holds(dir)) return dir;
+          if (dir !== "" && (holds(dir) || recorded(dir))) return dir;
         } catch { return null; }
       }
       return null;
     };
     let config = process.env.HERDR_PLUGIN_CONFIG_DIR ?? asked() ?? own(join(homedir(), ".config"));
-    // the current id has no settings yet: scripts/plugin.ts copies those of an old id there and reads them
-    if (basename(config) === IDS[0] && !holds(config)) config = IDS.slice(1).map((id) => join(dirname(config), id)).find(holds) ?? config;
+    if (basename(config) === IDS[0] && !holds(config) && !recorded(config)) config = IDS.slice(1).map((id) => join(dirname(config), id)).find(holds) ?? config;
+    if (existsSync(join(config, ".ovis-migration-pending"))) process.exit(75);
     const read = (file) => {
       const vars = {};
       for (const line of readFileSync(file, "utf8").split("\n")) {
@@ -286,6 +313,7 @@ release_js() {
       }
       Object.assign(env, named);
     }
+    if (existsSync(join(config, ".ovis-migration-pending"))) process.exit(75);
     const isDir = (path) => { try { return statSync(path).isDirectory(); } catch { return false; } };
     const same = (left, right) => { try { return readFileSync(left).equals(readFileSync(right)); } catch { return false; } };
     const COPIES = ["devices.json", "preferences.json", "muted-panes.json", "preferences-id.json", "state-merge.json", "state-merge-devices-incomplete.json"];
@@ -393,7 +421,14 @@ case "${1:-}" in
   start | stop) ;;
   *)
     # --no-env-file: a .env in the folder it runs in is some project's, not Ovis's settings
-    code=$(bun --no-env-file -e "$release_js" "$root" 2>/dev/null </dev/null) || code=$root
+    code=$(bun --no-env-file -e "$release_js" "$root" 2>/dev/null </dev/null) || {
+      status=$?
+      if [ "$status" = 75 ]; then
+        echo "ovis: settings migration is incomplete. Wait for any migration to finish, then run the Ovis plugin again to resume it." >&2
+        exit 1
+      fi
+      code=$root
+    }
     [ -n "$code" ] || code=$root
     ;;
 esac
@@ -931,7 +966,14 @@ server_arch() {
 # herdr's checkout stays at the version first installed: Settings → Updates builds each newer release
 # in the app's state dir and runs it from there (server/updater.ts, current.json).
 running_code() {
-  running_found=$(bun --no-env-file -e "$(release_js)" "$1" 2>/dev/null </dev/null) || running_found=""
+  running_found=$(bun --no-env-file -e "$(release_js)" "$1" 2>/dev/null </dev/null) || {
+    status=$?
+    if [ "$status" = 75 ]; then
+      printf '%s\n' "Ovis: settings migration is incomplete. Wait for any migration to finish, then run the Ovis plugin again to resume it." >&2
+      return 1
+    fi
+    running_found=""
+  }
   printf '%s\n' "${running_found:-$1}"
 }
 

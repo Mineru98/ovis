@@ -119,7 +119,7 @@ class Pc {
     this.launcher = join(this.scratch, ".local", "bin", "ovis");
     this.app = join(this.scratch, ".local", "share", "ovis", "app");
     mkdirSync(this.bin);
-    for (const tool of ["sh", "cat", "uname", "ldd", "grep", "git", "tar", "awk", "sed", "mktemp", "rm", "sleep", "mv", "mkdir", "cp", "chmod", "ps", "tail", "readlink", "stty", "dd"]) {
+    for (const tool of ["sh", "cat", "uname", "ldd", "grep", "git", "tar", "awk", "sed", "mktemp", "rm", "sleep", "mv", "mkdir", "cp", "chmod", "ln", "ps", "tail", "readlink", "stty", "dd"]) {
       const real = Bun.which(tool);
       if (real) symlinkSync(real, join(this.bin, tool));
     }
@@ -677,6 +677,11 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     renamed.pc.release(renamed.root, "add", { state: join(renamed.pc.scratch, "old-id"), label: "old id" });
     renamed.pc.settings("env", `OVIS_STATE_DIR=${join(renamed.pc.scratch, "old-id")}\n`, "devswha.herdr-web-ui");
     expect(ran(renamed.pc, renamed.root)).toBe("old id");
+    renamed.pc.release(renamed.root, "add", { label: "current id" });
+    const currentConfig = join(renamed.pc.scratch, "herdr-config", "mineru98.ovis");
+    mkdirSync(currentConfig, { recursive: true });
+    writeFileSync(join(currentConfig, ".ovis-migration-complete"), "1 devswha.herdr-web-ui\n");
+    expect(ran(renamed.pc, renamed.root)).toBe("current id");
 
     const named = pc();
     named.pc.release(named.root, "add", { state: join(named.pc.scratch, ".config", "herdr-web-ui"), label: "old name" });
@@ -693,6 +698,29 @@ describe.skipIf(platform() === "win32")("the ovis launcher install.sh writes", (
     inert.pc.settings("env", `OVIS_TOKEN=$(touch "${join(inert.pc.scratch, "ran")}")\ntouch "${join(inert.pc.scratch, "ran")}"\nX=\`touch "${join(inert.pc.scratch, "ran")}"\`\n`);
     expect(ran(inert.pc, inert.root)).toBe("default");
     expect(existsSync(join(inert.pc.scratch, "ran"))).toBe(false);
+  });
+
+  it("refuses to choose a release from settings while migration is pending", () => {
+    const pc = new Pc().written().flag("running");
+    const root = pc.checkout("first-install");
+    const config = join(pc.scratch, "herdr-config", "mineru98.ovis");
+    pc.settings("env", `OVIS_STATE_DIR=${join(pc.scratch, "other-state")}\n`);
+    pc.release(root, "add", { state: join(pc.scratch, "other-state"), label: "other" });
+    writeFileSync(join(config, ".ovis-migration-pending"), "1 devswha.ovis\n");
+    for (const extra of [undefined, { HERDR_PLUGIN_CONFIG_DIR: config }]) {
+      const result = pc.ovis(["add"], extra);
+      expect(result.code).not.toBe(0);
+      expect(result.out).toContain("settings migration is incomplete");
+      expect(pc.addCalls()).toEqual([]);
+      const selection = pc.sh(`running_code '${root}'`, extra);
+      expect(selection.code).not.toBe(0);
+      expect(selection.out).toContain("settings migration is incomplete");
+    }
+    rmSync(join(config, ".ovis-migration-pending"));
+    writeFileSync(join(config, ".ovis-migration-complete"), "1 devswha.ovis\n");
+    const resumed = pc.ovis(["add"]);
+    expect(resumed.code, resumed.out).toBe(0);
+    expect(pc.addCalls().at(-1)?.release).toBe("other");
   });
 
   it("the installer adds through the checkout's own script where that knows link, and through the running release only before it", () => {

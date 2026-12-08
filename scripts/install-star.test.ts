@@ -97,7 +97,7 @@ class Pc {
     mkdirSync(bin);
     mkdirSync(join(this.scratch, "plugin", "scripts"), { recursive: true });
     writeFileSync(join(this.scratch, "plugin", "scripts", "plugin.ts"), `import { existsSync } from "node:fs";\nif (process.argv[2] === "phone") console.log("the phone step");\nif (process.argv[2] === "status" && existsSync(process.env.SCRATCH + "/running")) console.log("running http://127.0.0.1:7317 (pid 1234)");\n`);
-    for (const tool of ["sh", "bash", "cat", "uname", "ldd", "grep", "git", "tar", "awk", "sed", "mktemp", "rm", "sleep", "perl", "mv", "mkdir", "cp", "chmod"]) {
+    for (const tool of ["sh", "bash", "cat", "uname", "ldd", "grep", "git", "tar", "awk", "sed", "mktemp", "rm", "sleep", "perl", "mv", "mkdir", "cp", "chmod", "ln"]) {
       if (tool === "perl" && options.perl === false) continue;
       const real = Bun.which(tool);
       if (!real) continue;
@@ -280,6 +280,61 @@ describe.skipIf(platform() === "win32")("install.sh over an install under an old
     expect(exitCode, out).toBe(0);
     expect(pc.token("mineru98.ovis")).toBe("OVIS_TOKEN=kept-secret\n");
     expect(pc.uninstalled()).toEqual(["devswha.ovis"]);
+  });
+
+  it.concurrent("keeps deleted files deleted after a complete migration", async () => {
+    const pc = new Pc().legacy("devswha.ovis");
+    const old = join(pc.scratch, "herdr-config", "devswha.ovis");
+    const next = join(pc.scratch, "herdr-config", "mineru98.ovis");
+    writeFileSync(join(old, ".env"), "OVIS_AUTO_UPDATE=0\n", { mode: 0o640 });
+    mkdirSync(next, { recursive: true });
+    let result = await pc.unattended();
+    expect(result.exitCode, result.out).toBe(0);
+    expect(statSync(join(next, ".env")).mode & 0o777).toBe(0o640);
+    rmSync(join(next, ".env"));
+    pc.legacy("devswha.ovis");
+    result = await pc.unattended();
+    expect(result.exitCode, result.out).toBe(0);
+    expect(existsSync(join(next, ".env"))).toBe(false);
+    rmSync(join(next, "env"));
+    pc.legacy("devswha.ovis");
+    result = await pc.unattended();
+    expect(result.exitCode, result.out).toBe(0);
+    expect(existsSync(join(next, "env"))).toBe(false);
+    expect(existsSync(join(old, ".env"))).toBe(true);
+  });
+
+  it.concurrent("leaves an unrecorded existing destination intact", async () => {
+    const pc = new Pc().legacy("devswha.ovis");
+    const old = join(pc.scratch, "herdr-config", "devswha.ovis");
+    const next = join(pc.scratch, "herdr-config", "mineru98.ovis");
+    writeFileSync(join(old, ".env"), "OVIS_AUTO_UPDATE=0\n");
+    mkdirSync(next, { recursive: true });
+    writeFileSync(join(next, "env"), "OVIS_TOKEN=mine\n");
+    const result = await pc.unattended();
+    expect(result.exitCode, result.out).toBe(0);
+    expect(result.out).toContain("deleted or an earlier migration may have stopped");
+    expect(result.out).toContain(old);
+    expect(result.out).toContain(next);
+    expect(result.out).toContain("cp -pi");
+    expect(readFileSync(join(next, "env"), "utf8")).toBe("OVIS_TOKEN=mine\n");
+    expect(existsSync(join(next, ".env"))).toBe(false);
+    expect(existsSync(join(old, ".env"))).toBe(true);
+  });
+
+  it.concurrent("resumes a recorded interrupted migration without overwriting existing settings", async () => {
+    const pc = new Pc().legacy("devswha.ovis");
+    const old = join(pc.scratch, "herdr-config", "devswha.ovis");
+    const next = join(pc.scratch, "herdr-config", "mineru98.ovis");
+    writeFileSync(join(old, ".env"), "OVIS_AUTO_UPDATE=0\n", { mode: 0o640 });
+    mkdirSync(next, { recursive: true });
+    writeFileSync(join(next, "env"), "OVIS_TOKEN=mine\n");
+    writeFileSync(join(next, ".ovis-migration-pending"), "1 devswha.ovis\n");
+    const result = await pc.unattended();
+    expect(result.exitCode, result.out).toBe(0);
+    expect(readFileSync(join(next, "env"), "utf8")).toBe("OVIS_TOKEN=mine\n");
+    expect(readFileSync(join(next, ".env"), "utf8")).toBe("OVIS_AUTO_UPDATE=0\n");
+    expect(statSync(join(next, ".env")).mode & 0o777).toBe(0o640);
   });
 
   it.concurrent("moves nothing while the old id's server will not stop", async () => {

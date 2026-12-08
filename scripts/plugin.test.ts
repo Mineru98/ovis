@@ -8,6 +8,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { COMMAND_ALIASES } from "./plugin-runtime.ts";
 import { herdrStateDir } from "./plugin-state.ts";
 import { savedPort } from "./plugin-port.ts";
+import { readPluginSettings } from "./plugin-settings.ts";
 import { mergeEnvLayers } from "../server/legacy-env.ts";
 import { quietPort, REAL_PORTS } from "./quiet-port.ts";
 import { readProcessBirth } from "../server/process-owner.ts";
@@ -1080,6 +1081,7 @@ ${stopFails ? "exit 1" : serverPid === undefined ? "exit 0" : `kill ${serverPid}
     settings("devswha.ovis", "env", "OVIS_TOKEN=kept-secret\n");
     settings("devswha.ovis", ".env", "OVIS_AUTO_UPDATE=0\n");
     settings(NEW, "env", "OVIS_TOKEN=kept-secret\n");
+    writeFileSync(join(config(NEW), ".ovis-migration-pending"), "1 devswha.ovis\n");
     writeFileSync(join(scratch, "uninstall-fails"), "");
     const first = await asPlugin("start");
     expect(first.err).toContain("herdr plugin uninstall devswha.ovis");
@@ -1088,6 +1090,55 @@ ${stopFails ? "exit 1" : serverPid === undefined ? "exit 0" : `kill ${serverPid}
     expect((await asPlugin("start")).exitCode).toBe(0);
     expect(listed("devswha.ovis")).toBe(false);
   }, 30_000);
+
+  it("keeps partial and full deletions after migration, including an initially empty destination", async () => {
+    settings("devswha.ovis", "env", "OVIS_TOKEN=old\n");
+    settings("devswha.ovis", ".env", "OVIS_AUTO_UPDATE=0\n");
+    mkdirSync(config(NEW), { recursive: true });
+    expect((await asPlugin("status")).exitCode).toBe(0);
+    expect(readFileSync(join(config(NEW), ".env"), "utf8")).toBe("OVIS_AUTO_UPDATE=0\n");
+    rmSync(join(config(NEW), ".env"));
+    expect((await asPlugin("status")).exitCode).toBe(0);
+    expect(existsSync(join(config(NEW), ".env"))).toBe(false);
+    rmSync(join(config(NEW), "env"));
+    expect((await asPlugin("status")).exitCode).toBe(0);
+    expect(existsSync(join(config(NEW), "env"))).toBe(false);
+    expect(existsSync(join(config("devswha.ovis"), ".env"))).toBe(true);
+  });
+
+  it("does not look up old settings after all migrated files are deleted", async () => {
+    settings("devswha.ovis", "env", "OVIS_TOKEN=old\n");
+    expect((await asPlugin("status")).exitCode).toBe(0);
+    rmSync(join(config(NEW), "env"));
+    expect(readPluginSettings({ HOME: scratch, PATH: join(scratch, "bin") }, scratch)).toEqual({});
+  });
+
+  it("warns how to restore a missing file from an unmarked partial migration", async () => {
+    settings("devswha.ovis", "env", "OVIS_TOKEN=old\n");
+    settings("devswha.ovis", ".env", "OVIS_AUTO_UPDATE=0\n");
+    settings(NEW, "env", "OVIS_TOKEN=mine\n");
+    const result = await asPlugin("status");
+    expect(result.exitCode, result.err).toBe(0);
+    expect(result.err).toContain("deleted or an earlier migration may have stopped");
+    expect(result.err).toContain(config("devswha.ovis"));
+    expect(result.err).toContain(config(NEW));
+    expect(result.err).toContain("cp -pi");
+    expect(readFileSync(join(config(NEW), "env"), "utf8")).toBe("OVIS_TOKEN=mine\n");
+    expect(existsSync(join(config(NEW), ".env"))).toBe(false);
+  });
+
+  it("refuses to read pending settings until migration resumes", async () => {
+    settings("devswha.ovis", "env", "OVIS_TOKEN=old\n");
+    settings("devswha.ovis", ".env", "OVIS_AUTO_UPDATE=0\n");
+    settings(NEW, "env", "OVIS_TOKEN=mine\n");
+    writeFileSync(join(config(NEW), ".ovis-migration-pending"), "1 devswha.ovis\n");
+    for (const env of [{ HERDR_PLUGIN_CONFIG_DIR: config(NEW) }, { HOME: scratch, PATH: join(scratch, "bin") }]) {
+      expect(() => readPluginSettings(env, scratch)).toThrow("settings migration is incomplete");
+    }
+    const result = await asPlugin("status");
+    expect(result.exitCode, result.err).toBe(0);
+    expect(readPluginSettings({ HERDR_PLUGIN_CONFIG_DIR: config(NEW) }, scratch)).toEqual({ OVIS_TOKEN: "mine", OVIS_AUTO_UPDATE: "0" });
+  });
 
   it("never overwrites settings the new id has of its own", async () => {
     installed("devswha.ovis");
