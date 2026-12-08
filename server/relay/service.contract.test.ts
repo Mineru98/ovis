@@ -766,6 +766,12 @@ it("starts, decodes an offer, pairs, authenticates, and carries full HTTP and WS
     expect(refused.status).toBe(403);
     expect(await refused.json()).toMatchObject({ error: { code: "local_required" } });
   }
+  // #70: a relayed device opens no approval window and gets no offer (x-ovis-offer and x-ovis-local-only never cross the relay)
+  f.service.approvals.closeWindow();
+  const link = await returning.http("/api/relay/link", { method: "POST", headers: [["x-herdr-update", "1"]] });
+  expect(link.status).toBe(403);
+  expect(await link.json()).toMatchObject({ error: { code: "local_required" } });
+  expect(f.service.approvals.windowOpen()).toBe(false);
 });
 
 it("names the oldest client it supports in its WELCOME: the one floor, or the one a test gives it", async () => {
