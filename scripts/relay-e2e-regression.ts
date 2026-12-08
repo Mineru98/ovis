@@ -111,7 +111,7 @@ async function main(): Promise<void> {
     const stateDir = mkdtempSync(join(root, `${name}-state-`));
     const dir = mkdtempSync(join(root, `${name}-files-`));
     let synced = Promise.withResolvers<void>();
-    const service = new RelayService({ stateDir, relay: RELAY, connect: (url) => {
+    const service = new RelayService({ stateDir, relay: RELAY, app: "https://app.example.test", connect: (url) => {
       const socket = new WebSocket(relayAddress(url));
       socket.addEventListener("message", (event) => { if (typeof event.data === "string" && event.data.includes('"sync"')) synced.resolve(); });
       return socket;

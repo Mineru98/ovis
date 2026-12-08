@@ -66,7 +66,7 @@ async function startPc(): Promise<{ readonly offer: RelayOffer; readonly stop: (
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-offline-reasons-pc-"));
   cleanup.push(() => rmSync(stateDir, { recursive: true, force: true }));
   const synced = Promise.withResolvers<void>();
-  const service = new RelayService({ stateDir, relay: RELAY, connect: (url) => {
+  const service = new RelayService({ stateDir, relay: RELAY, app: "https://app.example.test", connect: (url) => {
     const socket = new WebSocket(relayUrl(url));
     socket.addEventListener("message", (event) => { if (typeof event.data === "string" && event.data.includes('"sync"')) synced.resolve(); });
     return socket;
