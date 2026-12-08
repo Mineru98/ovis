@@ -1,0 +1,28 @@
+$ bun scripts/check.ts run bun scripts/relay-offline-reasons-regression.ts
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/d7e4e3b8-cd6d-49a9-86eb-ea4bf766a3dc/report.json
+check: warning: local Node v24.22.1 differs from CI Node 22
+
+check: herdr session check-2134b0, config and state in /tmp/hwc-sdPxCv
+
+=== run: bun scripts/relay-offline-reasons-regression.ts
+{"time":"2026-12-08T11:57:52.547Z","event":"herdr.rpc.failed","episode_id":"330a786f-dd77-4fbb-8d60-1d63129f9234","operation":"session.snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxenagbg-1","phase":"connect","elapsed_ms":7,"timeout_ms":10000,"pending":1}
+{"time":"2026-12-08T11:57:52.548Z","event":"machine.local.failed","episode_id":"0c0b172a-ad56-46fa-96ce-13c79bc6bf5b","operation":"snapshot","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":8}
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (/home/mineru/Documents/Github/ovis-issue-67/shared/relay-offer.ts:37:18)
+      at startPc (/home/mineru/Documents/Github/ovis-issue-67/scripts/relay-offline-reasons-regression.ts:81:17)
+
+Bun v1.4.3 (Linux arm64)
+check: run exited with code 1
+check: source changed during the check; verification was invalidated
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/d7e4e3b8-cd6d-49a9-86eb-ea4bf766a3dc/report.json
+error: script "check" exited with code 1

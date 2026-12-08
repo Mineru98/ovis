@@ -1,0 +1,37 @@
+$ bun scripts/check.ts run bun "scripts/relay-e2e-regression.ts"
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/04ab6592-2e06-4a05-be55-269bb9305705/report.json
+check: warning: local Node v24.22.1 differs from CI Node 22
+
+check: herdr session check-3a1c67, config and state in /tmp/hwc-WkawzJ
+
+=== run: bun scripts/relay-e2e-regression.ts
+{"time":"2026-12-08T11:57:51.474Z","event":"herdr.rpc.failed","episode_id":"dc53488c-dbb1-4af7-a4ce-4fe501521646","operation":"ping","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxenafhg-1","phase":"connect","elapsed_ms":13,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-08T11:57:51.575Z","event":"herdr.rpc.recovered","episode_id":"dc53488c-dbb1-4af7-a4ce-4fe501521646","operation":"ping","code":"connect_failed","failures":2,"suppressed":1,"since_first_failure_ms":102,"request_id":"br-mxenafkn-3","phase":"response","elapsed_ms":1,"connect_ms":0,"timeout_ms":10000,"pending":0}
+No PTY host: the Rust PTY host cannot run (/home/mineru/Documents/Github/ovis-issue-67/crates/pty-sidecar/target/release/ovis-pty-sidecar: ENOENT), so herdr's terminals are mirrored; to fix it, run bun scripts/pty-sidecar.ts install for the release's host in bin/, build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml, or set OVIS_PTY_SIDECAR_BIN to a built binary's absolute path, in a folder that lets programs run (not mounted noexec)
+132 |       async stop(): Promise<void> { assert.equal((await post("/stop")).status, 200); },
+133 |       resynced(): Promise<void> { synced = Promise.withResolvers<void>(); return synced.promise; },
+134 |       async offer(): Promise<RelayOffer> {
+135 |         const response = await post("/offer");
+136 |         const body = await response.text();
+137 |         assert.equal(response.status, 200, `${name} offer: ${body}`);
+                     ^
+AssertionError: Desk PC offer: {"error":{"code":"relay_app_missing","message":"No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."}}
+
+409 !== 200
+
+ generatedMessage: false,
+     actual: 409,
+   expected: 200,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at offer (/home/mineru/Documents/Github/ovis-issue-67/scripts/relay-e2e-regression.ts:137:16)
+      at main (/home/mineru/Documents/Github/ovis-issue-67/scripts/relay-e2e-regression.ts:266:34)
+
+Bun v1.4.3 (Linux arm64)
+check: ended processes left running in step process group 1001268
+check: run exited with code 1
+check: source changed during the check; verification was invalidated
+check: report /home/mineru/Documents/Github/ovis-issue-67/node_modules/.cache/check/04ab6592-2e06-4a05-be55-269bb9305705/report.json
+error: script "check" exited with code 1
