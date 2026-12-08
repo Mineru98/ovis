@@ -422,6 +422,7 @@ export interface InstalledPluginInfo {
   version: string;
   description?: string | null;
   enabled: boolean;
+  plugin_root: string;
 }
 
 /** herdr's `PluginActionInfo`. `platforms` null or absent: every platform. */
@@ -465,8 +466,8 @@ export interface PluginCommandLog {
   stderr?: string | null;
 }
 
-export async function pluginList(socketPath?: string): Promise<InstalledPluginInfo[]> {
-  return (await herdrRpc<{ plugins: InstalledPluginInfo[] }>("plugin.list", {}, socketPath)).plugins;
+export async function pluginList(socketPath?: string, timeoutMs?: number): Promise<InstalledPluginInfo[]> {
+  return (await herdrRpc<{ plugins: InstalledPluginInfo[] }>("plugin.list", {}, socketPath, timeoutMs)).plugins;
 }
 
 /** Every plugin's manifest actions, a disabled plugin's and another platform's included. */

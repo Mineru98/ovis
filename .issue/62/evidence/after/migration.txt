@@ -1,0 +1,21 @@
+Isolated herdr 0.9.3 session, temporary HOME and XDG dirs, Rust launcher, git URL rewritten to a local fixture repository.
+Legacy install: herdr plugin install of base 3b01b6edb with id devswha.ovis, then an in-app update to code 3bab8dc89.
+
+herdr plugins before: devswha.ovis
+GET /api/updates legacy_plugin before: {"id": "devswha.ovis", "from_source": true}
+
+$ OVIS_FROM_SOURCE=1 herdr plugin install Mineru98/ovis
+Install this plugin? [y/N] Installed mineru98.ovis from Mineru98/ovis.
+herdr plugins: devswha.ovis, mineru98.ovis
+
+$ herdr plugin action invoke mineru98.ovis.start
+  stopped Ovis (pid 1564271)
+  Ovis: moved from the old plugin id devswha.ovis to mineru98.ovis
+  Ovis listening at http://127.0.0.1:47362
+herdr plugins after: mineru98.ovis
+new config env: byte-identical to the old one, mode 600
+old config env: still there
+account-pc.json: OK
+account-removed.json: OK
+account-tombstones.json: OK
+GET /api/updates after a check: {"managed": true, "blocked_reason": null, "legacy_plugin": null}

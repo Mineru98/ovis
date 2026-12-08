@@ -206,4 +206,42 @@ describe("the update status", () => {
     expect(failed.body.latest_revision).toBe(offered);
     expect("port" in failed.body).toBe(false);
   });
+
+  it("carries an install's old plugin id, whether or not updates install from here", async () => {
+    const legacy = { id: "devswha.ovis", from_source: false };
+    for (const status of [offer(), offer({ managed: false })]) {
+      const response = await handleUpdateRequest(new Request("http://127.0.0.1/api/updates"), "/api/updates", { ...service(() => status), legacyPlugin: async () => legacy });
+      expect((await response.json() as UpdateStatus).legacy_plugin).toEqual(legacy);
+    }
+    expect("legacy_plugin" in (await read()).body).toBe(false);
+  });
+
+  it.skipIf(process.platform === "win32")("asks the herdr of a managed server about its source checkout", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "ovis-legacy-route-"));
+    directories.push(directory);
+    const socket = join(directory, "herdr.sock");
+    const asked: string[] = [];
+    const herdr = Bun.listen({ unix: socket, socket: {
+      data(connection, data) {
+        const request = JSON.parse(data.toString()) as { id: string; method: string };
+        asked.push(request.method);
+        connection.write(`${JSON.stringify({ id: request.id, result: { plugins: [{ plugin_id: "devswha.herdr-web-ui", plugin_root: directory }] } })}\n`);
+      },
+    } });
+    const probe = `const { connectUpdater, handleUpdateRequest } = await import(${JSON.stringify(join(import.meta.dir, "update-api.ts"))});
+      const response = await handleUpdateRequest(new Request("http://127.0.0.1/api/updates"), "/api/updates", connectUpdater());
+      console.log(JSON.stringify((await response.json()).legacy_plugin));
+      process.exit(0);`;
+    const env: Record<string, string | undefined> = { ...process.env, OVIS_MANAGED: "1", OVIS_SOURCE_ROOT: directory, HERDR_SOCKET: socket };
+    delete env["OVIS_PLUGIN_CHECKOUT"];
+    try {
+      const child = Bun.spawn([process.execPath, "-e", probe], { cwd: directory, env, stdout: "pipe", stderr: "inherit", ipc() {} });
+      const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+      expect(code).toBe(0);
+      expect(JSON.parse(out.trim())).toEqual({ id: "devswha.herdr-web-ui", from_source: true });
+      expect(asked).toEqual(["plugin.list"]);
+    } finally {
+      herdr.stop(true);
+    }
+  });
 });

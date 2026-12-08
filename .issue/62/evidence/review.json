@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "issue": 62,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "3b01b6edb437ae7679cfdfbd3b35cdd946b8052b",
+  "reviewedSha": "3bab8dc895c25abc5037a4aad91b147b5c38f911",
+  "coverage": {
+    "total_files": 9,
+    "reviewed_files": 9,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/legacy-plugin.ts",
+      "start_line": 20,
+      "end_line": 25,
+      "category": "bug",
+      "severity": "low",
+      "content": "A compiled install made by install.sh is never detected. herdr registers it at $OVIS_HOME/plugin (install.sh write_plugin, then `herdr plugin link`), while the server has no OVIS_PLUGIN_CHECKOUT and its OVIS_SOURCE_ROOT is the release folder $OVIS_HOME/releases/<id>, so the plugin_root comparison cannot match. Reach is narrow: rerunning install.sh normally moves the id. It stays old when install.sh swaps in the new binary (install_binary) and then fails to stop the old server (old_stop_failed); the new server then shows no guidance, although the installer did print what to do. The two plugin-install commands would not suit this layout anyway: if it is meant to be covered, it needs its own advice (rerun install.sh)."
+    },
+    {
+      "path": "src/components/UpdateControls.tsx",
+      "start_line": 104,
+      "end_line": 107,
+      "category": "bug",
+      "severity": "low",
+      "content": "The compiled variant does not guarantee the new install stays compiled. `herdr plugin install Mineru98/ovis` has no --ref, so it takes the default branch; scripts/plugin-launch.ts installs the release binary only when the checkout's server/ and shared/ trees match the signed manifest, and otherwise builds from source (INSTALL.md, 'Binary or source'). A compiled install moved while main is ahead of the last release therefore becomes a source install with a different update path. The source variant is pinned by OVIS_FROM_SOURCE=1; the compiled one has no equivalent. Either accept and document this, or name the release tag with --ref."
+    },
+    {
+      "path": "src/components/UpdateControls.css",
+      "start_line": 15,
+      "end_line": 22,
+      "category": "style",
+      "severity": "low",
+      "content": "Cosmetic. The command takes the width the button leaves, so a button that changes width re-wraps the command. At 320px in English, pressing Copy widens the button to 'Copied' and the install command goes from three lines to four, moving the content below it for 1.6s. Nothing is clipped and the copied text is correct. A min-width on the button would stop it if wanted."
+    }
+  ]
+}
