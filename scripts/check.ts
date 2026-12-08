@@ -1362,7 +1362,18 @@ export async function main(groupSeams: GroupSeams & {
   const identity = spawnSync("git", ["config", "user.email"], { encoding: "utf8" }).stdout?.trim()
     ? {}
     : { GIT_AUTHOR_NAME: "check", GIT_AUTHOR_EMAIL: "check@example.invalid", GIT_COMMITTER_NAME: "check", GIT_COMMITTER_EMAIL: "check@example.invalid" };
-  const plain = { ...process.env, ...identity };
+  const plain = Object.fromEntries(Object.entries({ ...process.env, ...identity }).filter(([name]) => !name.startsWith("HERDR_") && name !== "HC_SOCKET"));
+  if (todo.fast || todo.concurrent) {
+    const home = mkdtempSync(join(tmpdir(), "ovis-fast-"));
+    stops.push(() => rmSync(home, { recursive: true, force: true }));
+    Object.assign(plain, {
+      HOME: home, USERPROFILE: home,
+      XDG_CONFIG_HOME: join(home, "config"), XDG_STATE_HOME: join(home, "state"),
+      XDG_DATA_HOME: join(home, "data"), XDG_CACHE_HOME: join(home, "cache"),
+      XDG_RUNTIME_DIR: join(home, "runtime"), APPDATA: join(home, "config"), LOCALAPPDATA: join(home, "data"),
+    });
+    for (const dir of [plain.XDG_CONFIG_HOME, plain.XDG_STATE_HOME, plain.XDG_DATA_HOME, plain.XDG_CACHE_HOME, plain.XDG_RUNTIME_DIR]) mkdirSync(dir!, { recursive: true, mode: 0o700 });
+  }
 
   let code = 0;
   try {
