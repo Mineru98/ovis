@@ -65,8 +65,8 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
   const dragging = useRef<{ id: string; pointerId: number; y: number; frame: number } | null>(null);
   /** the handle drag as drawn: `to` is the place in the list a lift now would give the prompt */
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
-  /** the prompt a key moved: React can blur a row it moves, so its handle takes the focus back */
-  const refocus = useRef<string | null>(null);
+  /** the prompt just moved here: React can blur a row it moves and the list does not follow it, so both are put back */
+  const followed = useRef<string | null>(null);
   const [moved, setMoved] = useState("");
 
   const endDrag = (): void => {
@@ -79,9 +79,11 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
   const order = prompts.map((entry) => entry.id).join(" ");
   useEffect(() => endDrag, [order, draft === null]);
   useLayoutEffect(() => {
-    if (refocus.current === null) return;
-    list.current?.querySelector<HTMLElement>(`[data-grip="${refocus.current}"]`)?.focus();
-    refocus.current = null;
+    if (followed.current === null) return;
+    const handle = list.current?.querySelector<HTMLElement>(`[data-grip="${followed.current}"]`);
+    handle?.focus();
+    handle?.parentElement?.scrollIntoView({ block: "nearest" });
+    followed.current = null;
   }, [order]);
 
   /** past every other row whose middle is above the pointer */
@@ -95,6 +97,7 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
     if (from < 0 || to === from || to < 0 || to >= prompts.length) return false;
     const next = prompts.filter((entry) => entry.id !== entryId);
     next.splice(to, 0, prompts[from]!);
+    followed.current = entryId;
     update({ savedPrompts: next });
     return true;
   };
@@ -141,7 +144,6 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
     event.preventDefault();
     const to = event.key === "ArrowUp" ? index - 1 : index + 1;
     if (!move(entry.id, to)) return;
-    refocus.current = entry.id;
     setMoved(t("Moved “{title}” to {position} of {total}", { title: entry.title, position: to + 1, total: prompts.length }));
   };
 

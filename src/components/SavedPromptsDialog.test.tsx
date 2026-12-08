@@ -143,6 +143,21 @@ describe("saved prompts dialog (#12)", () => {
     expect(closed).toBe(0);
   });
 
+  it("scrolls a moved prompt back into view, by key and by drag", async () => {
+    await draw(three);
+    layOut();
+    const scrolled: (string | null | undefined)[] = [];
+    (window.HTMLElement.prototype as unknown as { scrollIntoView: () => void }).scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.querySelector(".saved-prompt-title")?.textContent);
+    };
+    await press(grip("A"), "ArrowDown");
+    expect(scrolled).toEqual(["A"]);
+    layOut();
+    await drag(grip("B"), "pointerdown", 20);
+    await drag(grip("B"), "pointerup", 110);
+    expect(scrolled).toEqual(["A", "B"]);
+  });
+
   it("shows no handle for a single prompt", async () => {
     await draw();
     expect(doc().querySelector(".saved-prompt-grip")).toBeNull();

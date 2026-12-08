@@ -46,6 +46,18 @@ describe("preferences sync", () => {
     expect(preferencesChange(merged.base, local({ ...mine, ...merged.patch }, []))?.settings).toEqual({ savedPrompts: [entry("a", "A"), entry("b", "B"), entry("c", "C")] });
   });
 
+  it("keeps a saved-prompt order a reload carried over unsent, and sends it (#87)", () => {
+    const entry = (id: string) => ({ id, title: id.toUpperCase(), prompt: `${id} prompt` });
+    const mine: Settings = { ...DEFAULT_SETTINGS, savedPrompts: [entry("b"), entry("a")] };
+    // the reload's carried change leaves no agreed list for the key
+    const carried = base(mine, null);
+    delete carried.settings.savedPrompts;
+    const merged = takePreferences(carried, local(mine, []), { revision: 2, settings: { savedPrompts: [entry("a"), entry("b")] } }, null);
+    const kept: Settings = { ...mine, ...merged.patch };
+    expect(kept.savedPrompts).toEqual([entry("b"), entry("a")]);
+    expect(preferencesChange(merged.base, local(kept, []))?.settings).toEqual({ savedPrompts: [entry("b"), entry("a")] });
+  });
+
   it("sends the tab labels learned and dropped here, key by key", () => {
     const known: Baseline = { ...base(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server" } };
     expect(preferencesChange(known, { ...local(DEFAULT_SETTINGS, [], []), tabLabels: { "w1:p1|t1": "Server", "w1:p2|t2": "Learned" } })).toEqual({ settings: {}, tab_labels: { "w1:p2|t2": "Learned" } });
