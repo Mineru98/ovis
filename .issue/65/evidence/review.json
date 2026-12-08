@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 65,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "71ab8a17a1e3d183275698cc640564a831ce39c3",
+  "reviewedSha": "c27d75fcb96b1656fd7a51234dbdd9fa3b8cd66d",
+  "coverage": {
+    "total_files": 2,
+    "reviewed_files": 2,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/SetupGuide.tsx",
+      "start_line": 1187,
+      "end_line": 1188,
+      "category": "bug",
+      "severity": "low",
+      "content": "Only a tab click or arrow key counts as a pick, so a user already using the default Same Wi-Fi panel (Show QR code, New code, or scanning its code) is still moved to Anywhere when a later relay read succeeds, and that code is dropped from view. The base did the same by remounting PhonePath, and it matches the stated rule that an unpicked default follows the available ways, so this is not a blocker."
+    }
+  ]
+}
