@@ -1,0 +1,19 @@
+# tree 18348adbada8cbd20c5e3e613c9260f55de17aaf
+$ env -u HERDR_TEST_LIVE -u OVIS_RELAY_APP_URL HERDR_TEST_MODE=integration bun test server/relay/service.contract.test.ts server/relay/pairing-approvals.test.ts server/relay/pair-sas.contract.test.ts
+ 189 pass
+ 0 fail
+Ran 189 tests across 3 files. [9.94s]
+$ OVIS_RELAY_APP_URL=https://app.fixture.test HERDR_TEST_MODE=integration bun test server/relay-pc.contract.test.ts
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [21.70s]
+$ env -u HERDR_TEST_LIVE -u OVIS_RELAY_APP_URL HERDR_TEST_MODE=unit bun test shared/relay-offer.test.ts src/lib/account/addThisPc.test.ts scripts/plugin-link.test.ts src/components/AccountSection.addThisPc.test.tsx src/components/ConnectPhoneDialog.test.tsx
+ 541 pass
+ 0 fail
+Ran 541 tests across 5 files. [59.02s]
+$ bun run typecheck
+exit 0
+$ HERDR_TEST_MODE=unit bun test <all conventions.test.ts>
+ 141 pass
+ 0 fail
+Ran 141 tests across 5 files. [15.56s]

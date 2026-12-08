@@ -1,0 +1,9 @@
+T: relay online, app "", server_id 824f217f0008c4bd91437d75e110ccf0
+boundary: POST /api/relay/link {} -> 409 relay_app_missing
+boundary: POST /api/relay/link {"x-ovis-local-only":"1"} -> 409 relay_app_missing
+boundary: no approval window open after the refused hosted links
+boundary: T's relay tab QR code (account off) asked: /api/relay/code x-ovis-offer=- -> 409 {"error":{"code":"relay_app_missing","message":"No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."}}; /api/relay/offer x-ovis-offer=- -> 409 {"error":{"code":"relay_app_missing","message":"No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."}}; it shows "No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."
+boundary: approval window open after the QR code's request: false
+FAIL issue #70: Error: T listed itself in the account: not within 30000 ms
+    at <anonymous> (/tmp/claude-1000/s/299788108947/scratchpad/wt-base/.issue/70/evidence/e2e/account-approval-no-app.ts:48:42)
+FAIL t page shows: "Add a connection\nOvis relay\nTailscale\nSSH\n\nAdd this PC to my account\n\nThis PC could not be listed in your account. Try again.\n\nPair with a code\n\nGet a pairing code"

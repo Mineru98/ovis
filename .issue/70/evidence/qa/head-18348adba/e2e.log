@@ -1,0 +1,16 @@
+T: relay online, app "", server_id 574ba259e62855744bc7550b438f74de
+boundary: POST /api/relay/link {} -> 409 relay_app_missing
+boundary: POST /api/relay/link {"x-ovis-local-only":"1"} -> 409 relay_app_missing
+boundary: no approval window open after the refused hosted links
+boundary: T's relay tab QR code (account off) asked: /api/relay/code x-ovis-offer=- -> 409 {"error":{"code":"relay_app_missing","message":"No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."}}; /api/relay/offer x-ovis-offer=- -> 409 {"error":{"code":"relay_app_missing","message":"No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."}}; it shows "No relay app is set up on this PC: name one with OVIS_RELAY_APP_URL."
+boundary: approval window open after the QR code's request: false
+T listed: server_id 574ba259e62855744bc7550b438f74de, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+device: signed in to acct_github on the app shell; at /s/574ba259e62855744bc7550b438f74de/ it asks for the number on spark-dbf4
+T prompt: list [{"label":"Chrome (Linux)","intent":"account","local_only":true}], remoteList 0, ownJoins 0
+T prompt text: "Chrome (Linux) wants to add this PC to your account. Type 121 578 on Chrome (Linux), or check that Chrome (Linux) shows the same number, then press Approve here. 90 s left\nApprove\nDecline"
+T approvals before Approve: list 1, window open true, local-only true
+T approvals right after Approve: list 0
+device: in T's app at /s/574ba259e62855744bc7550b438f74de/; T's account is now acct_github
+PASS issue #70: with no hosted app URL, T listed itself from its own window and opened a local-only window; a device of the account (the app shell) signed in and asked to join T; the comparison showed on T's window only (remote list empty throughout); the digits typed on the device and Approve on T's window finished the join; a plain hosted link still answered relay_app_missing and opened no window
