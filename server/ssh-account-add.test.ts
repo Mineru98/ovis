@@ -50,7 +50,7 @@ if (!unavailable) {
 if (unavailable) console.warn(`SSH account tests skipped: Docker unavailable or unverified: ${unavailable}`);
 
 const files = [
-  "server/ssh-account-add.fixture.ts", "server/account/recovery.ts", "server/machine-security.ts", "server/ssh.ts",
+  "server/ssh-account-add.fixture.ts", "server/account/recovery.ts", "server/machine-security.ts", "server/ssh.ts", "server/ssh-askpass.ts",
   "server/auth.ts", "server/herdr-discovery.ts", "server/remote-bundle.ts", "server/entries.ts",
   "server/herdr-core/discovery.ts", "server/herdr/client.ts", "server/access.ts", "server/file-view.ts", "server/http.ts",
   "shared/machines.ts", "server/remote-json.ts", "server/file-pool.ts", "shared/portal.ts", "server/shell-agent.ts",

@@ -1,0 +1,17 @@
+Docker guard follow-up: scope split
+
+Maintainer decision: acceptance narrowed. The SSH test must never reach a real account, and it must skip when the Docker daemon cannot be verified as local. Actual execution of the container path moves to issue #83.
+
+Source at test start: 725db47cb34d20c3102074262a7922df60241ce3 with an uncommitted ssh-askpass.ts fixture inclusion. The source remained unchanged during the fast check.
+
+The Docker socket reports root PID 1 as its peer under systemd socket activation. systemctl reports a dockerd service, but its declaration does not prove the executable handling the socket. Access to /proc/<MainPID>/exe returned permission denied. A proposed PID 1 exception ran the container fixture, producing 4 pass and 0 fail, but independent review found that it did not establish the fail-closed safety property. The exception was removed. Those four passes are not acceptance evidence for a safe guard.
+
+The fixture change includes server/ssh-askpass.ts, which the container needs. The experimental container run passed with this inclusion, but the guard used for that run was not verified and was removed. A run with a verified guard remains for issue #83.
+
+Focused test in disposable HOME and XDG directories with inherited environment removed: bun test server/ssh-account-add.test.ts. Result: 0 pass, 1 skip, 0 fail. The guard reported: Docker unavailable or unverified: cannot verify Docker socket peer and protected path.
+
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bun run check fast: exit 0; 27375 pass, 0 fail, 299 skip across 1345 files. The SSH container test was among the skipped tests. Workflow syntax was skipped because the pinned actionlint supports Linux x64, and this host is Linux arm64. Source unchanged during the run. Report: node_modules/.cache/check/541d181a-9272-4177-91c1-904b317f72cf/report.json.
+
+A separate earlier fast run against the rejected guard was interrupted and is not verification evidence.
+
+Issue #83 tracks proving the actual daemon and each CLI connection, including resistance to endpoint replacement and an untrusted PATH, or using a separately verified isolated daemon. No sudo access or rootless Docker tooling was available during this investigation. The skip verifies neither container execution nor guard behavior on a verifiable daemon.
