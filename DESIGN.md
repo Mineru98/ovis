@@ -5555,8 +5555,11 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   or one it cannot tell while signed out), and while the relay is online the phone part below shows
   the QR code of this PC's page in the hosted app (`signInLink`: `/s/<server_id>/`, with
   `#sign-in=<provider>` when the account is the browser's own), which signs in on the phone and
-  joins the PC there; no code, key or token is in it. The relay's switch stays above while the
-  relay is not online. On a PC that no account was named
+  joins the PC there; no code, key or token is in it. With no hosted app URL (`RelayStatus.app` is
+  empty) one hint line stands where the QR code or the address would be and names
+  `OVIS_RELAY_APP_URL`, like the dialog's other inline hints (**Sign in above first; then this PC can
+  show its QR code.**); a touch screen that would show neither gets no line. The relay's switch stays
+  above while the relay is not online. On a PC that no account was named
   for, nothing stands where the button would be: the sign-in or **Add this PC to my account**
   above names one. Only a relay that asks for a pass keeps its one hint line, to sign in above first.
   Linked-device apps draw the same

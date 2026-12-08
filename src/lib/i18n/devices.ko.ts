@@ -187,6 +187,7 @@ export const DEVICES_KO: Record<string, string> = {
   "Add with a QR code": "QR 코드로 추가",
   "Show a new code": "새 코드 표시",
   "Sign in above first; then this PC can show its QR code.": "먼저 위에서 로그인하세요. 그러면 이 PC가 QR 코드를 표시할 수 있습니다.",
+  "This PC has no hosted app URL, so it can't show its account QR code or address. Set OVIS_RELAY_APP_URL on this PC and restart the app.": "이 PC에 호스팅 앱 URL이 설정되어 있지 않아 계정 QR 코드와 주소를 표시할 수 없습니다. 이 PC에서 OVIS_RELAY_APP_URL을 설정하고 앱을 다시 시작하세요.",
   "Added by {device}.": "추가한 기기: {device}.",
   "Not me: revoke every device": "내가 아님: 모든 기기 폐기",
   "If that was not you, revoke every device: this PC then leaves that account.": "내가 한 것이 아니라면 모든 기기를 폐기하세요. 그러면 이 PC가 그 계정에서 나옵니다.",

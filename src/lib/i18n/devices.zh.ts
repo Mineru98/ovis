@@ -187,6 +187,7 @@ export const DEVICES_ZH: Record<string, string> = {
   "Add with a QR code": "用二维码添加",
   "Show a new code": "显示新代码",
   "Sign in above first; then this PC can show its QR code.": "请先在上方登录，然后这台电脑才能显示二维码。",
+  "This PC has no hosted app URL, so it can't show its account QR code or address. Set OVIS_RELAY_APP_URL on this PC and restart the app.": "此 PC 没有设置托管应用的 URL，因此无法显示账户二维码和地址。请在此 PC 上设置 OVIS_RELAY_APP_URL 并重启应用。",
   "Added by {device}.": "添加它的设备：{device}。",
   "Not me: revoke every device": "不是我：撤销所有设备",
   "If that was not you, revoke every device: this PC then leaves that account.": "如果不是你操作的，请撤销所有设备：这台电脑随即退出该账户。",

@@ -1585,6 +1585,37 @@ describe("the relay tab's QR code behind a press", () => {
     expect(all('[data-testid="connect-pc-address"]', panel)).toHaveLength(1);
     expect(all<HTMLButtonElement>("button", one('[data-testid="pair-with-code"]', panel)).map((node) => text(node).trim())).toEqual(["Get a pairing code"]);
   });
+  const noAppLine = () => all('[data-testid="connect-no-app"]');
+  const noAppRelay = relayState({ ...ONLINE, app: "" });
+  const touchScreen = () => Object.defineProperty(page.window, "matchMedia", { configurable: true, value: (query: string) => ({ matches: query.includes("pointer: coarse"), addEventListener: () => {}, removeEventListener: () => {} }) });
+  for (const [name, options, touch] of [
+    ["signed in to its account", { joinBySignIn: true, provider: "github" }, false],
+    ["signed out", { signedIn: false }, false],
+    ["on a touch screen signed in to its account", { joinBySignIn: true }, true],
+  ] as const) {
+    it(`on a PC in an account with no hosted app URL, ${name}: says why there is no QR code or address, and asks for no code`, async () => {
+      if (touch) touchScreen();
+      pcAccount = ACCOUNT_ID;
+      await mount({ ...options, relay: noAppRelay });
+      expect(noAppLine().map((node) => [node.getAttribute("role"), text(node)])).toEqual([["status", "This PC has no hosted app URL, so it can't show its account QR code or address. Set OVIS_RELAY_APP_URL on this PC and restart the app."]]);
+      expect(qrCodes()).toHaveLength(0);
+      expect(all('[data-testid="connect-pc-address"]')).toHaveLength(0);
+      expect(minted()).toEqual([]);
+    });
+  }
+  it("says nothing of the hosted app URL when it is set, when the relay is not online, or where a touch screen would show neither", async () => {
+    pcAccount = ACCOUNT_ID;
+    const quiet = async (options: TabOptions) => {
+      await mount(options);
+      expect(section().getAttribute("data-account")).not.toBeNull();
+      expect(noAppLine()).toHaveLength(0);
+      await page.render(null);
+    };
+    await quiet({ joinBySignIn: true });
+    await quiet({ joinBySignIn: true, relay: relayState({ ...ONLINE, app: "", phase: "off" }) });
+    touchScreen();
+    await quiet({ signedIn: false, relay: noAppRelay });
+  });
   // device pass r14 (h): right after a fresh account's first add, the sheet drew six digits nobody pressed for. The setup
   // guide under it showed its relay QR code once the add turned the relay on, and that offer's code was announced to the page
   describe("a code another place of the page made, right after Add this PC", () => {
