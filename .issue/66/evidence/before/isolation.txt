@@ -1,0 +1,4 @@
+scripts/check.ts:1365:  const plain = { ...process.env, ...identity };
+scripts/check.ts:1420:      const unit = spawn(bun, ["run", "test:unit"], { stdio: ["inherit", "pipe", "pipe"], env: plain, cwd, detached: true });
+server/ssh-account-add.test.ts:39:  writeFileSync(config, `Port ${port}\nListenAddress 127.0.0.1\nHostKey ${hostKey}\nPidFile ${join(root, "sshd.pid")}\nAuthorizedKeysFile ${join(root, "authorized_keys")}\nStrictModes no\nUsePAM no\nPasswordAuthentication ${options.password ? "yes" : "no"}\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nAllowUsers ${userInfo().username}\nAllowStreamLocalForwarding yes\nPermitTTY no\nForceCommand ${shell}\nLogLevel VERBOSE\n`);
+server/ssh-account-add.test.ts:67:    const ssh = new SshConnection({ destination: `${userInfo().username}@127.0.0.1`, port, identity_file: identity }, state, undefined, false, multiplexed);
