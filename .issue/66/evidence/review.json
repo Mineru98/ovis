@@ -5,11 +5,20 @@
   "status": "reviewed",
   "base": "main",
   "mergeBase": "71ab8a17a1e3d183275698cc640564a831ce39c3",
-  "reviewedSha": "9e3d27f168a567416cbd4748d0dccde198ec9113",
+  "reviewedSha": "f4471d2e9b523109052ccc10891b10eba7a1f446",
   "coverage": {
     "total_files": 2,
     "reviewed_files": 2,
     "skipped_files": []
   },
-  "findings": []
+  "findings": [
+    {
+      "path": "scripts/check.ts",
+      "start_line": 1365,
+      "end_line": 1365,
+      "category": "bug",
+      "severity": "medium",
+      "content": "The sanitized environment is created only after other fast-mode subprocesses have already been launched. The node --version probe at line 1039 and git config user.email probe at line 1362 call spawnSync without an env option, so both inherit the original HERDR_* and HC_* values. A synthetic HERDR_REVIEW_SENTINEL passed to a parent Node process was observed unchanged in a spawnSync child with no env option. Thus the stated guarantee that fast subprocesses do not inherit live herdr identifiers is not met; construct and use the sanitized environment for these probes too."
+    }
+  ]
 }
