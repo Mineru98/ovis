@@ -1,0 +1,10 @@
+server/ssh-account-add.test.ts:15:async function localDaemon(): Promise<string> {
+server/ssh-account-add.test.ts:45:let unavailable = await localDaemon();
+server/ssh-account-add.test.ts:50:if (unavailable) console.warn(`SSH account tests skipped: Docker unavailable or unverified: ${unavailable}`);
+server/ssh-account-add.test.ts:83:    const result = docker(["run", "--rm", "--network", "none", "--mount", `type=bind,src=${context},dst=/app,readonly`, image]);
+scripts/check.ts:3: * state live in a directory made for this run (XDG_CONFIG_HOME, XDG_STATE_HOME,
+scripts/check.ts:142:    XDG_CONFIG_HOME: config,
+scripts/check.ts:1365:  const plain = Object.fromEntries(Object.entries({ ...process.env, ...identity }).filter(([name]) => !name.startsWith("HERDR_") && name !== "HC_SOCKET" && name !== "HC_SESSION"));
+scripts/check.ts:1370:      HOME: home, USERPROFILE: home,
+scripts/check.ts:1371:      XDG_CONFIG_HOME: join(home, "config"), XDG_STATE_HOME: join(home, "state"),
+scripts/check.ts:1375:    for (const dir of [plain.XDG_CONFIG_HOME, plain.XDG_STATE_HOME, plain.XDG_DATA_HOME, plain.XDG_CACHE_HOME, plain.XDG_RUNTIME_DIR]) mkdirSync(dir!, { recursive: true, mode: 0o700 });

@@ -1,0 +1,7 @@
+Final source verification
+
+Command: bun run check fast, with disposable HOME and XDG directories, Git global and system configuration disabled, and a sentinel HC_SESSION.
+Result: exit 0; unit tests 27375 pass, 0 fail, 299 skip. Source unchanged during run.
+Skipped: SSH Docker integration was deliberately disabled because the local Docker peer could not be verified. Workflow syntax check was skipped because the pinned actionlint supports Linux x64, not this Linux arm64 host.
+Focused regression: HC_SESSION sentinel failed before the change and passed afterwards.
+Independent review: 2 of 2 OCR-selected files reviewed; no findings. The three test files were excluded by OCR path policy.
