@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 68,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "71ab8a17a1e3d183275698cc640564a831ce39c3",
+  "reviewedSha": "52134c15ef082bae79bde0f7acde796d9cee06a0",
+  "coverage": {
+    "total_files": 5,
+    "reviewed_files": 5,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/lib/i18n/devices.zh.ts",
+      "start_line": 190,
+      "end_line": 190,
+      "category": "style",
+      "severity": "low",
+      "content": "The new line translates \"account\" as 账户, but the heading drawn directly above it in the same view uses 账号 (\"This PC is in your account.\" -> 这台 PC 已连接到你的账号。, line 12; \"Sign in to this PC's account.\" at line 11 also uses 账号), so one view shows two words for the same thing. Use 账号二维码 here. The file already mixes both terms elsewhere."
+    }
+  ]
+}
