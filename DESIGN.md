@@ -4389,6 +4389,13 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   for 0.6 s copies the prompt instead (for a terminal pane) and says "Prompt copied" in a short
   note at the bottom of the dialog. It follows Warp's saved prompts in Warp Drive (a synced list
   picked into the input); the Codex and Claude apps have no saved-prompt library beside the composer.
+  With two or more prompts each row starts with a handle (lucide `GripVertical`): a drag by mouse or
+  finger moves the prompt, with the row dimmed and an accent drop line where it would land, and the
+  list scrolls near its top and bottom edge; Escape cancels the drag only. Up and Down on the focused
+  handle move it one place and say the new position. The order is the list's own, shared like the
+  rest: a reorder not yet sent stays over another device's changes, otherwise that device's order is
+  taken. It follows Conductor's drag-to-reorder of queued messages; the drop line is this app's tab
+  strip's.
   The message's text starts `--space-4` in (`--space-3` on a phone, `480px` and below).
 - Empty chat (`.composer-greeting`): one line on the composer's column, directly over it,
   `What should <agent> do in <folder>?` in `--text-strong`, `--fs-display`, `--fw-semibold`, `--tracking-display`, centred,

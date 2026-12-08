@@ -27,4 +27,15 @@ describe("saved prompts", () => {
     // an untouched prompt takes the other device's edit
     expect(rebaseSavedPrompts(reference, reference, [entry("a", "A3"), entry("b")])).toEqual([entry("a", "A3"), entry("b")]);
   });
+
+  it("keeps a reorder made here over another device's changes, and takes that device's order when none was", () => {
+    const entry = (id: string, title = id.toUpperCase()) => ({ id, title, prompt: `${id} prompt` });
+    const reference = [entry("a"), entry("b"), entry("c")];
+    // the other device edited a, added d and deleted b while c was moved to the top here
+    expect(rebaseSavedPrompts(reference, [entry("c"), entry("a"), entry("b")], [entry("a", "A2"), entry("c"), entry("d")]))
+      .toEqual([entry("c"), entry("a", "A2"), entry("d")]);
+    // only a text edit here: the other device's order stands
+    expect(rebaseSavedPrompts(reference, [entry("a"), entry("b", "B2"), entry("c")], [entry("c"), entry("a"), entry("b")]))
+      .toEqual([entry("c"), entry("a"), entry("b", "B2")]);
+  });
 });

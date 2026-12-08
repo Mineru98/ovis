@@ -1,11 +1,12 @@
 /**
  * The composer's saved prompts (the library button left of Send): a list shared by every device of this server
  * (shared/saved-prompts.ts). A tap on a prompt puts its text into the composer and closes the dialog, never sending
- * it; holding its title for SAVED_PROMPT_HOLD_MS copies the text instead, for a terminal pane, and says so.
+ * it; holding its title for SAVED_PROMPT_HOLD_MS copies the text instead, for a terminal pane, and says so. A row's
+ * handle reorders the list, by a drag or the arrow keys.
  */
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { GripVertical, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import "./SavedPromptsDialog.css";
 
@@ -13,6 +14,7 @@ import type { SavedPrompt } from "../../shared/saved-prompts.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";
 import { useSettings } from "../lib/settings.ts";
+import { edgeScrollStep } from "../lib/touchReorder.ts";
 import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -58,13 +60,99 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
     window.clearTimeout(noteTimer.current);
   }, []);
   useEffect(() => { if (draft) titleField.current?.focus(); }, [draft?.id, draft === null]);
+
+  const list = useRef<HTMLUListElement>(null);
+  const dragging = useRef<{ id: string; pointerId: number; y: number; frame: number } | null>(null);
+  /** the handle drag as drawn: `to` is the place in the list a lift now would give the prompt */
+  const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
+  /** the prompt a key moved: React can blur a row it moves, so its handle takes the focus back */
+  const refocus = useRef<string | null>(null);
+  const [moved, setMoved] = useState("");
+
+  const endDrag = (): void => {
+    if (dragging.current) window.cancelAnimationFrame(dragging.current.frame);
+    dragging.current = null;
+    setDrag(null);
+  };
+  // a drag is over the rows as drawn: it ends when another device changes which or where they are, when the form
+  // takes their place, and with the dialog
+  const order = prompts.map((entry) => entry.id).join(" ");
+  useEffect(() => endDrag, [order, draft === null]);
+  useLayoutEffect(() => {
+    if (refocus.current === null) return;
+    list.current?.querySelector<HTMLElement>(`[data-grip="${refocus.current}"]`)?.focus();
+    refocus.current = null;
+  }, [order]);
+
+  /** past every other row whose middle is above the pointer */
+  const placeAt = (entryId: string, y: number): number => [...list.current!.children].filter((row, index) => {
+    const box = row.getBoundingClientRect();
+    return prompts[index]?.id !== entryId && y > box.top + box.height / 2;
+  }).length;
+
+  const move = (entryId: string, to: number): boolean => {
+    const from = prompts.findIndex((entry) => entry.id === entryId);
+    if (from < 0 || to === from || to < 0 || to >= prompts.length) return false;
+    const next = prompts.filter((entry) => entry.id !== entryId);
+    next.splice(to, 0, prompts[from]!);
+    update({ savedPrompts: next });
+    return true;
+  };
+
+  const scrollAtEdge = (): void => {
+    const held = dragging.current;
+    const body = list.current?.parentElement;
+    if (!held || !body) return;
+    held.frame = 0;
+    const box = body.getBoundingClientRect();
+    const step = edgeScrollStep(held.y, box.top, box.bottom);
+    if (step === 0) return;
+    body.scrollTop += step;
+    setDrag({ id: held.id, to: placeAt(held.id, held.y) });
+    held.frame = window.requestAnimationFrame(scrollAtEdge);
+  };
+
+  const startDrag = (event: ReactPointerEvent<HTMLButtonElement>, entryId: string): void => {
+    if (!event.isPrimary || event.button !== 0) return;
+    endDrag();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragging.current = { id: entryId, pointerId: event.pointerId, y: event.clientY, frame: 0 };
+    setDrag({ id: entryId, to: prompts.findIndex((entry) => entry.id === entryId) });
+  };
+
+  const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const held = dragging.current;
+    if (held?.pointerId !== event.pointerId) return;
+    held.y = event.clientY;
+    setDrag({ id: held.id, to: placeAt(held.id, held.y) });
+    if (held.frame === 0) held.frame = window.requestAnimationFrame(scrollAtEdge);
+  };
+
+  const drop = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const held = dragging.current;
+    if (held?.pointerId !== event.pointerId) return;
+    const to = placeAt(held.id, event.clientY);
+    endDrag();
+    move(held.id, to);
+  };
+
+  const step = (event: ReactKeyboardEvent, entry: SavedPrompt, index: number): void => {
+    if ((event.key !== "ArrowUp" && event.key !== "ArrowDown") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const to = event.key === "ArrowUp" ? index - 1 : index + 1;
+    if (!move(entry.id, to)) return;
+    refocus.current = entry.id;
+    setMoved(t("Moved “{title}” to {position} of {total}", { title: entry.title, position: to + 1, total: prompts.length }));
+  };
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       // an Escape that ends an IME composition is the composition's, not the dialog's
       if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || removing || nativeModalOver(surface.current)) return;
       event.stopPropagation();
       event.preventDefault();
-      if (draft) setDraft(null);
+      if (dragging.current) endDrag();
+      else if (draft) setDraft(null);
       else onClose();
     };
     window.addEventListener("keydown", onKey, true);
@@ -117,6 +205,13 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
   };
 
   const complete = draft !== null && draft.title.trim() !== "" && draft.prompt.trim() !== "";
+  const dragFrom = prompts.findIndex((entry) => entry.id === drag?.id);
+  const dragClass = (index: number): string => {
+    if (!drag || dragFrom < 0) return "";
+    if (index === dragFrom) return " is-dragging";
+    if (index !== drag.to) return "";
+    return drag.to > dragFrom ? " is-drop-after" : " is-drop-before";
+  };
 
   return createPortal(
     <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -131,9 +226,23 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
               {prompts.length === 0
                 ? <p className="saved-prompts-empty">{t("No saved prompts yet.")}</p>
                 : (
-                  <ul className="saved-prompts-list" aria-label={t("Saved prompts")}>
-                    {prompts.map((entry) => (
-                      <li key={entry.id} className="saved-prompt">
+                  <ul ref={list} className="saved-prompts-list" aria-label={t("Saved prompts")}>
+                    {prompts.map((entry, index) => (
+                      <li key={entry.id} className={`saved-prompt${dragClass(index)}`}>
+                        {prompts.length > 1 && (
+                          <button type="button" className="icon-button saved-prompt-grip" data-grip={entry.id}
+                            aria-label={t("Reorder “{title}”", { title: entry.title })} title={t("Drag to reorder · ↑/↓")} aria-keyshortcuts="ArrowUp ArrowDown"
+                            onPointerDown={(event) => startDrag(event, entry.id)}
+                            onPointerMove={moveDrag}
+                            onPointerUp={drop}
+                            onPointerCancel={endDrag}
+                            onLostPointerCapture={endDrag}
+                            // a long press on the handle is a drag about to start, not the browser's menu
+                            onContextMenu={(event) => event.preventDefault()}
+                            onKeyDown={(event) => step(event, entry, index)}>
+                            <GripVertical aria-hidden="true" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="saved-prompt-use"
@@ -167,6 +276,7 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
                   </ul>
                 )}
               {note !== null && <p className="saved-prompts-note" role="status">{note}</p>}
+              <p className="visually-hidden" aria-live="polite" aria-atomic="true">{moved}</p>
             </div>
             <footer className="modal-footer">
               <button type="button" className="btn" onClick={() => setDraft({ id: null, title: "", prompt: "" })}><Plus aria-hidden="true" />{t("New prompt")}</button>

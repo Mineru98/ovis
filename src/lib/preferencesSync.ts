@@ -8,7 +8,7 @@ import { mirrorPalette, SHARED_SETTING_KEYS, type PreferencesChange, type Prefer
 import { ApiError, fetchPreferences, PreferencesConflictError, savePreferences } from "./api.ts";
 import { rebaseCustomCommands, sanitizeCustomCommands } from "../../shared/custom-commands.ts";
 import { rebaseSavedPrompts, sanitizeSavedPrompts } from "../../shared/saved-prompts.ts";
-import { rebasePreferenceList } from "./preferencesList.ts";
+import { rebasePreferenceList } from "../../shared/preferences-list.ts";
 import { DEFAULT_THEME } from "./themes.ts";
 import { sanitizeSettings, sharedSettings, useSettings, type Settings } from "./settings.ts";
 import { currentPaneMutes, setPaneMutes, subscribePaneMutes } from "./paneMutes.ts";

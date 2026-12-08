@@ -308,4 +308,7 @@ export const COMPOSER_JA: Record<string, string> = {
   "Tap to put it in the message box. Hold to copy it.": "タップでメッセージ欄に入れます。長押しでコピーします。",
   "Edit “{title}”": "「{title}」を編集",
   "Delete “{title}”": "「{title}」を削除",
+  "Reorder “{title}”": "「{title}」を並べ替え",
+  "Drag to reorder · ↑/↓": "ドラッグで並べ替え · ↑/↓",
+  "Moved “{title}” to {position} of {total}": "「{title}」を{total}件中{position}番目に移動しました",
 };

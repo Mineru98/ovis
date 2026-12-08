@@ -308,4 +308,7 @@ export const COMPOSER_ZH: Record<string, string> = {
   "Tap to put it in the message box. Hold to copy it.": "点按放入消息框，长按复制。",
   "Edit “{title}”": "编辑“{title}”",
   "Delete “{title}”": "删除“{title}”",
+  "Reorder “{title}”": "调整“{title}”的顺序",
+  "Drag to reorder · ↑/↓": "拖动以调整顺序 · ↑/↓",
+  "Moved “{title}” to {position} of {total}": "已将“{title}”移到第 {position} 位，共 {total} 条",
 };

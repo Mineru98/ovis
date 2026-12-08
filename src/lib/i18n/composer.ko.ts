@@ -308,4 +308,7 @@ export const COMPOSER_KO: Record<string, string> = {
   "Tap to put it in the message box. Hold to copy it.": "누르면 메시지 입력창에 넣습니다. 길게 누르면 복사합니다.",
   "Edit “{title}”": "“{title}” 편집",
   "Delete “{title}”": "“{title}” 삭제",
+  "Reorder “{title}”": "“{title}” 순서 바꾸기",
+  "Drag to reorder · ↑/↓": "끌어서 순서 바꾸기 · ↑/↓",
+  "Moved “{title}” to {position} of {total}": "“{title}” 옮김: {total}개 중 {position}번째",
 };
