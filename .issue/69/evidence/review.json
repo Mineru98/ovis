@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "issue": 69,
+  "mode": "delegate",
+  "status": "skipped",
+  "skipReason": "No reviewable files: OCR excludes Markdown documentation.",
+  "base": "main",
+  "mergeBase": "71ab8a17a1e3d183275698cc640564a831ce39c3",
+  "reviewedSha": "3530f9a21cf3cdba15fcdf2ca02cbcceaa736c9b",
+  "findings": []
+}
