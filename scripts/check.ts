@@ -16,6 +16,7 @@ import { connect, createServer } from "node:net";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { finished } from "node:stream/promises";
+import { withoutHerdr } from "./check-env.ts";
 import { DISPOSABLE_CONFIG_ENV, DISPOSABLE_CONFIG_FILE } from "./disposable-config.ts";
 import { testShellEnv } from "./test-shell.ts";
 import {
@@ -577,7 +578,7 @@ export function processStart(pid: number, platform: NodeJS.Platform = process.pl
   }
   if (platform === "darwin") {
     // one clock and one language whoever asks: ps writes the start in the caller's TZ and locale
-    const ps = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8", env: { ...process.env, LC_ALL: "C", TZ: "UTC" } });
+    const ps = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8", env: { ...withoutHerdr(process.env), LC_ALL: "C", TZ: "UTC" } });
     const started = ps.status === 0 ? ps.stdout.trim() : "";
     return started || null;
   }
@@ -1036,7 +1037,8 @@ export async function main(groupSeams: GroupSeams & {
     process.exit(1);
   }
   console.log(`check: report ${paths.reportPath}`);
-  const nodeVersion = spawnSync("node", ["--version"], { encoding: "utf8", timeout: 5_000 });
+  const plain = withoutHerdr(process.env);
+  const nodeVersion = spawnSync("node", ["--version"], { encoding: "utf8", timeout: 5_000, env: plain });
   const nodeVersionLine = nodeVersion.stdout?.trim().split(/\r?\n/, 1)[0] ?? "";
   report.toolchain.nodeVersion = nodeVersion.status === 0 && /^v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(nodeVersionLine) ? nodeVersionLine : null;
   warnNodeVersionMismatch(report.toolchain.nodeVersion, (warning) => console.warn(warning));
@@ -1359,10 +1361,21 @@ export async function main(groupSeams: GroupSeams & {
   };
 
   // tests make commits in repositories of their own: an identity for a PC (or a runner) that has none
-  const identity = spawnSync("git", ["config", "user.email"], { encoding: "utf8" }).stdout?.trim()
+  const identity = spawnSync("git", ["config", "user.email"], { encoding: "utf8", env: plain }).stdout?.trim()
     ? {}
     : { GIT_AUTHOR_NAME: "check", GIT_AUTHOR_EMAIL: "check@example.invalid", GIT_COMMITTER_NAME: "check", GIT_COMMITTER_EMAIL: "check@example.invalid" };
-  const plain = { ...process.env, ...identity };
+  Object.assign(plain, identity);
+  if (todo.fast || todo.concurrent) {
+    const home = mkdtempSync(join(tmpdir(), "ovis-fast-"));
+    stops.push(() => rmSync(home, { recursive: true, force: true }));
+    Object.assign(plain, {
+      HOME: home, USERPROFILE: home,
+      XDG_CONFIG_HOME: join(home, "config"), XDG_STATE_HOME: join(home, "state"),
+      XDG_DATA_HOME: join(home, "data"), XDG_CACHE_HOME: join(home, "cache"),
+      XDG_RUNTIME_DIR: join(home, "runtime"), APPDATA: join(home, "config"), LOCALAPPDATA: join(home, "data"),
+    });
+    for (const dir of [plain.XDG_CONFIG_HOME, plain.XDG_STATE_HOME, plain.XDG_DATA_HOME, plain.XDG_CACHE_HOME, plain.XDG_RUNTIME_DIR]) mkdirSync(dir!, { recursive: true, mode: 0o700 });
+  }
 
   let code = 0;
   try {

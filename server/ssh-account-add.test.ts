@@ -1,138 +1,97 @@
-/**
- * The SSH an account add vouches with (docs/account.md, "Adding a PC over SSH"), against a throwaway OpenSSH server on
- * 127.0.0.1 with its own host key and authorized keys: a host key is trusted only on the person's yes (never accepted
- * silently), a changed one is refused, no password is ever asked, and the PC's owner socket is reached only through the
- * connection's own folder.
- */
-import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir, userInfo } from "node:os";
-import { join } from "node:path";
-import { askRecoverySocket, openRecoverySocket } from "./account/recovery.ts";
-import { shellQuote } from "./machine-security.ts";
-import { SshConnection, stdioSocketForward } from "./ssh.ts";
+import { expect, test } from "bun:test";
+import { dlopen, FFIType, ptr } from "bun:ffi";
+import { spawnSync } from "node:child_process";
+import { cpSync, lstatSync, mkdtempSync, mkdirSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SSHD = "/usr/sbin/sshd";
-const available = process.platform !== "win32" && existsSync(SSHD);
-const cleanups: (() => void | Promise<void>)[] = [];
-afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
+const root = mkdtempSync(join(tmpdir(), "ovis-ssh-docker-"));
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("DOCKER_") && !key.startsWith("BUILDX_") && !key.startsWith("BUILDKIT_")));
+Object.assign(env, { HOME: root, DOCKER_CONFIG: join(root, "docker") });
+const docker = (args: string[], timeout = 300_000) => spawnSync("docker", ["--host", "unix:///run/docker.sock", ...args], { env, encoding: "utf8", timeout });
 
-function keygen(path: string): void {
-  const made = Bun.spawnSync(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", path]);
-  if (made.exitCode !== 0) throw new Error(made.stderr.toString());
-}
-
-/** A throwaway sshd for this user only, on a port of its own; resolves once sshd says it listens. */
-async function sshd(root: string, hostKey: string, options: { password?: boolean; port?: number } = {}): Promise<{ port: number; stop(): Promise<void> }> {
-  const home = join(root, "remote");
-  Bun.spawnSync(["mkdir", "-p", home]);
-  const shell = join(root, "remote-shell");
-  writeFileSync(shell, `#!/bin/sh\nexport HOME=${shellQuote(home)}\ncd "$HOME"\nexec /bin/sh -c "$SSH_ORIGINAL_COMMAND"\n`, { mode: 0o755 });
-  const config = join(root, "sshd_config");
-  // sshd takes no port 0: a free one is found first, as machines.ts freePort does
-  let port = options.port;
-  if (port === undefined) {
-    const free = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
-    port = free.port;
-    free.stop(true);
-  }
-  writeFileSync(config, `Port ${port}\nListenAddress 127.0.0.1\nHostKey ${hostKey}\nPidFile ${join(root, "sshd.pid")}\nAuthorizedKeysFile ${join(root, "authorized_keys")}\nStrictModes no\nUsePAM no\nPasswordAuthentication ${options.password ? "yes" : "no"}\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nAllowUsers ${userInfo().username}\nAllowStreamLocalForwarding yes\nPermitTTY no\nForceCommand ${shell}\nLogLevel VERBOSE\n`);
-  const daemon = Bun.spawn([SSHD, "-D", "-e", "-f", config], { stdout: "ignore", stderr: "pipe" });
-  const stop = async () => { daemon.kill(); await daemon.exited; };
-  cleanups.push(stop);
-  const decoder = new TextDecoder();
-  let said = "";
-  const timeout = setTimeout(() => daemon.kill(), 15_000);
+async function localDaemon(): Promise<string> {
+  if (process.env["DOCKER_HOST"] || process.env["DOCKER_CONTEXT"]) return "custom Docker endpoint cannot be verified";
+  if (process.platform !== "linux") return "local Docker daemon cannot be verified on this platform";
   try {
-    for await (const chunk of daemon.stderr) {
-      said += decoder.decode(chunk, { stream: true });
-      if (said.includes(`Server listening on 127.0.0.1 port ${port}`)) {
-        // the rest of its log is drained, or a chatty sshd would block on a full pipe
-        void (async () => { for await (const _ of daemon.stderr) { /* drained */ } })().catch(() => {});
-        return { port, stop };
-      }
+    for (const path of ["/", "/run", "/run/docker.sock"]) {
+      const stat = lstatSync(path);
+      if (stat.uid !== 0 || (path !== "/run/docker.sock" && (stat.mode & 0o022) !== 0) || stat.isSymbolicLink()) return "Docker socket path is not protected from replacement";
     }
-  } finally { clearTimeout(timeout); }
-  throw new Error(`sshd did not listen: ${said}`);
+    const executable = statSync("/usr/bin/dockerd");
+    if (executable.uid !== 0 || (executable.mode & 0o022) !== 0) return "Docker daemon executable is not protected";
+    const socket = connect("/run/docker.sock");
+    await new Promise<void>((resolve, reject) => { socket.once("connect", resolve); socket.once("error", reject); });
+    try {
+      const fd = (socket as unknown as { _handle: { fd: number } })._handle.fd;
+      const lib = dlopen("libc.so.6", { getsockopt: { args: [FFIType.i32, FFIType.i32, FFIType.i32, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 } });
+      try {
+        const credentials = new Int32Array(3);
+        const length = new Uint32Array([credentials.byteLength]);
+        const SOL_SOCKET = 1, SO_PEERCRED = 17;
+        if (lib.symbols.getsockopt(fd, SOL_SOCKET, SO_PEERCRED, ptr(credentials), ptr(length)) !== 0 || length[0] !== credentials.byteLength) return "cannot identify Docker socket peer";
+        const [pid, uid] = credentials;
+        if (uid !== 0 || readlinkSync(`/proc/${pid}/exe`) !== "/usr/bin/dockerd") return "Docker socket peer is not a verified local dockerd";
+        const peer = statSync(`/proc/${pid}/exe`);
+        if (peer.dev !== executable.dev || peer.ino !== executable.ino) return "Docker socket peer executable does not match dockerd";
+      } finally { lib.close(); }
+    } finally { socket.destroy(); }
+    return "";
+  } catch { return "cannot verify Docker socket peer and protected path"; }
 }
 
-function fixture() {
-  const root = mkdtempSync(join(tmpdir(), "osa-"));
-  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
-  keygen(join(root, "host"));
-  keygen(join(root, "client"));
-  writeFileSync(join(root, "authorized_keys"), readFileSync(join(root, "client.pub")), { mode: 0o600 });
-  const state = join(root, "state");
-  const connect = (port: number, identity = join(root, "client"), multiplexed = true) => {
-    const ssh = new SshConnection({ destination: `${userInfo().username}@127.0.0.1`, port, identity_file: identity }, state, undefined, false, multiplexed);
-    ssh.publicKeyOnly = true;
-    cleanups.push(() => ssh.close());
-    return ssh;
-  };
-  const asked: { hostKey: boolean; prompt: string }[] = [];
-  const answering = (hostKey: "yes" | "no") => async (prompt: string, isHostKey: boolean) => { asked.push({ hostKey: isHostKey, prompt }); return isHostKey ? hostKey : "a-password"; };
-  return { root, state, connect, asked, answering };
+let unavailable = await localDaemon();
+if (!unavailable) {
+  const probe = docker(["info", "--format", "{{.ServerVersion}}"], 10_000);
+  unavailable = probe.error?.message || (probe.status !== 0 ? probe.stderr.trim() || `docker info exited ${probe.status}` : "");
 }
+if (unavailable) console.warn(`SSH account tests skipped: Docker unavailable or unverified: ${unavailable}`);
 
-test.skipIf(!available)("an unknown host key the person does not confirm: no connection, nothing remembered", async () => {
-  const { root, state, connect, asked, answering } = fixture();
-  const { port } = await sshd(root, join(root, "host"));
-  await expect(connect(port).start(answering("no"))).rejects.toThrow();
-  expect(asked.map((entry) => entry.hostKey)).toEqual([true]);
-  expect(readFileSync(join(state, "known_hosts"), "utf8")).toBe("");
-});
+const files = [
+  "server/ssh-account-add.fixture.ts", "server/account/recovery.ts", "server/machine-security.ts", "server/ssh.ts", "server/ssh-askpass.ts",
+  "server/auth.ts", "server/herdr-discovery.ts", "server/remote-bundle.ts", "server/entries.ts",
+  "server/herdr-core/discovery.ts", "server/herdr/client.ts", "server/access.ts", "server/file-view.ts", "server/http.ts",
+  "shared/machines.ts", "server/remote-json.ts", "server/file-pool.ts", "shared/portal.ts", "server/shell-agent.ts",
+  "server/herdr-core/core-socket.ts", "server/user-home.ts", "server/herdr-sidebar.ts", "server/herdr/test-session.ts",
+  "server/runtime/capabilities.ts", "server/connection-diagnostics.ts", "server/herdr/line-reader.ts", "server/gjc-runtime.ts",
+  "server/dsh.ts", "server/windows-processes.ts", "server/powershell.ts", "server/agent-identity.ts", "server/omo.ts",
+  "shared/agent-catalog.ts", "shared/pane-tokens.ts", "server/files.ts", "server/windows-share.ts", "shared/web-policy.ts",
+  "server/herdr-core/worktrees.ts", "server/gjc-native.ts", "server/process-start.ts", "server/darwin-process.ts",
+  "server/omp-process.ts", "server/tool-output.ts", "server/conversation-shared.ts", "server/foreground-job.ts",
+  "server/directory-entries.ts", "shared/agent-names.ts", "shared/gjc-native.ts",
+];
 
-test.skipIf(!available)("a confirmed host key connects, and the PC's owner socket answers through the connection's own folder; a changed key is refused unasked", async () => {
-  const { root, connect, asked, answering } = fixture();
-  const first = await sshd(root, join(root, "host"));
-  const port = first.port;
-  const owner = mkdtempSync(join(root, "owner-"));
-  const socket = openRecoverySocket({ stateDir: owner, handle: async (request) => ({ heard: request }) });
-  if ("refused" in socket) throw new Error(socket.refused);
-  cleanups.push(() => socket.stop());
-  const ssh = connect(port);
-  await ssh.start(answering("yes"));
-  expect(asked.map((entry) => entry.hostKey)).toEqual([true]);
-  const local = await ssh.forwardSocket(socket.path);
-  expect(local.startsWith(join("/tmp", "herdr-ssh-"))).toBe(true);
-  expect(await askRecoverySocket(local, { act: "account_add_inspect" })).toEqual({ heard: { act: "account_add_inspect" } });
-  // closed, the forward is gone from the master: nothing reaches the PC's socket through it any more
-  await ssh.closeSocketForward(local);
-  expect(existsSync(local)).toBe(false);
-  await expect(askRecoverySocket(local, { act: "account_add_inspect" })).rejects.toThrow();
-  expect(ssh.connected()).toBe(true);
-  ssh.close();
-  // the same address now shows another key: refused by ssh, never asked about again
-  keygen(join(root, "changed-host"));
-  await first.stop();
-  await sshd(root, join(root, "changed-host"), { port });
-  asked.length = 0;
-  await expect(connect(port).start(answering("yes"))).rejects.toThrow(/IDENTIFICATION HAS CHANGED|Host key verification failed/);
-  expect(asked).toEqual([]);
-});
-
-// OpenSSH reaches a Unix socket with -W from 9.4 on; an older ssh here is refused with words of its own (ssh.test.ts)
-const stdioSockets = available && stdioSocketForward(Bun.spawnSync(["ssh", "-V"]).stderr.toString());
-
-test.skipIf(!stdioSockets)("as on Windows, with no connection sharing: the PC's owner socket answers on an ssh of its own for each request", async () => {
-  const { root, connect, answering } = fixture();
-  const { port } = await sshd(root, join(root, "host"));
-  const socket = openRecoverySocket({ stateDir: mkdtempSync(join(root, "o-")), handle: async (request) => ({ heard: request }) });
-  if ("refused" in socket) throw new Error(socket.refused);
-  cleanups.push(() => socket.stop());
-  const ssh = connect(port, join(root, "client"), false);
-  await ssh.start(answering("yes"));
-  for (const act of ["account_add_inspect", "account_add_take"]) {
-    expect(JSON.parse(await ssh.askSocket(socket.path, JSON.stringify({ act })))).toEqual({ heard: { act } });
+test.skipIf(!!unavailable)("SSH account tests run against a disposable container account", () => {
+  const context = join(root, "context");
+  const repo = fileURLToPath(new URL("..", import.meta.url));
+  const image = `ovis-ssh-test-${process.pid}-${Date.now()}`;
+  try {
+    for (const file of files) {
+      const source = join(repo, file);
+      if (!lstatSync(source).isFile()) throw new Error(`SSH fixture source is not a regular file: ${file}`);
+      const target = join(context, file === "server/ssh-account-add.fixture.ts" ? "server/container-ssh-account-add.test.ts" : file);
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(source, target);
+    }
+    const buildContext = join(root, "build");
+    mkdirSync(buildContext);
+    writeFileSync(join(buildContext, "Dockerfile"), `FROM oven/bun:1\nUSER root\nRUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y openssh-server openssh-client && rm -rf /var/lib/apt/lists/* && mkdir -p /run/sshd && useradd -m -s /bin/sh fixture-user && passwd -d fixture-user\nWORKDIR /app\nUSER fixture-user\nENV HOME=/home/fixture-user USER=fixture-user LOGNAME=fixture-user\nCMD ["timeout", "120", "bun", "test", "server/container-ssh-account-add.test.ts"]\n`);
+    const build = docker(["build", "-t", image, buildContext]);
+    expect(build.status, build.stdout + build.stderr + (build.error?.message ?? "")).toBe(0);
+    const result = docker(["run", "--rm", "--network", "none", "--mount", `type=bind,src=${context},dst=/app,readonly`, image]);
+    expect(result.status, result.stdout + result.stderr + (result.error?.message ?? "")).toBe(0);
+    const output = result.stdout + result.stderr;
+    console.log(output.trim());
+    if (/^\s*3 pass$/m.test(output)) {
+      expect(output).toContain("SSH stdio socket test skipped: OpenSSH 9.4 or newer not detected");
+      expect(output).toMatch(/^\s*1 skip$/m);
+    } else expect(output).toMatch(/^\s*4 pass$/m);
+    expect(output).toContain("0 fail");
+  } finally {
+    docker(["image", "rm", image], 30_000);
   }
-  await expect(ssh.askSocket(join(root, "nothing-here.sock"), JSON.stringify({ act: "account_add_inspect" }))).rejects.toThrow();
-  expect(ssh.connected()).toBe(true);
-});
+}, 600_000);
 
-test.skipIf(!available)("a key the PC does not accept fails: no password is ever asked, even where the server takes one", async () => {
-  const { root, connect, asked, answering } = fixture();
-  keygen(join(root, "stranger"));
-  const { port } = await sshd(root, join(root, "host"), { password: true });
-  await expect(connect(port, join(root, "stranger")).start(answering("yes"))).rejects.toThrow(/Permission denied/);
-  expect(asked.every((entry) => entry.hostKey)).toBe(true);
-});
+process.on("exit", () => rmSync(root, { recursive: true, force: true }));

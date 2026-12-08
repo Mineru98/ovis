@@ -1,0 +1,13 @@
+Early process isolation follow-up
+
+Code under test: c6900446722000b6e4f3521e5f43234b6da7b883.
+
+The fast-check node version and Git configuration probes, source identity and base revision Git commands, and macOS process-start probe now remove HERDR_* and HC_* from their environment. The sentinel regression observes the actual node, Git, and ps subprocess environments. The regression failed before the change and passed after it.
+
+Focused tests: 100 pass, 0 fail, 4 skip. The skipped cases require Linux x64; this machine is Linux arm64. Typecheck passed. The final focused run used an empty inherited environment and HERDR_TEST_MODE=unit.
+
+Final code fast check: exit 0, 27375 pass, 0 fail, 299 skip across 1345 unit test files. HOME and XDG paths were set to a new disposable directory before launch, Git system and global configuration were disabled, and the inherited environment was cleared. The source remained unchanged throughout the check. The SSH container test skipped because the Docker socket peer could not be verified; actual container execution is tracked in issue #83. Workflow syntax also skipped because the pinned actionlint targets Linux x64. Report: node_modules/.cache/check/ba7ab0c2-6b15-4226-94a7-7fd7f903c4f1/report.json.
+
+Independent OCR review: 4 of 4 selected files reviewed at the code commit, with no findings. OCR excluded test files by its default path policy.
+
+Isolation incident: two earlier focused test commands omitted HERDR_TEST_MODE=unit and therefore loaded the test-herdr preload in integration mode. The first inherited the user's HOME; its exact execution time is unknown. The second used HOME=/tmp and emitted RPC failure and recovery logs at 2026-12-08T15:09:10.474Z and 2026-12-08T15:09:10.677Z. These are log timestamps, not the command's start or finish. Either run could have started or reused the default ovis-test session. Whether either accessed an existing session or user configuration, and whether a process remained, was not determined. No attempt was made to inspect, stop, or modify user sessions or settings after the mistake was identified.
