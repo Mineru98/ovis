@@ -242,8 +242,12 @@ device that knew the code it ran out otherwise. Wrong typed codes do not count t
 relay pairings that pause QR pairing. A code is a relay control like the QR code: made on the PC or
 a direct connection, never through the relay (`local_required`) or by a Portal visitor. The PC
 offers codes only when `OVIS_RELAY_APP_URL` names an app. For a self-hosted relay, build that app with the same `OVIS_RELAY_URL` so it looks
-there (`<meta name="ovis-relay">`); a relay of its own with app.ovis.sh or its regional copy answers
-409 `code_unavailable`, and a build that names one of Ovis's relays writes no meta. The relay sees
+there: the build writes its normalized origin in `<meta name="ovis-relay">`. A self-hosted relay with
+upstream's app.ovis.sh or its regional copy answers 409 `code_unavailable`. When explicitly configured
+with upstream's global relay (`wss://relay.ovis.sh`) or regional relay (`wss://relay-ap.ovis.sh`), a
+shell build writes `wss://relay.ovis.sh` in that meta because typed codes are looked up on the global
+relay. These are upstream-operated services, not defaults supplied by this fork: when `OVIS_RELAY_URL`
+is unset, the build writes no relay meta. The relay sees
 the nameplate, when the two meet and how big the frames are.
 CPace asks for the password's mapping to run in constant time; this one is JavaScript (noble), which
 promises no such thing. The PC works out its first message before a device arrives and every try
