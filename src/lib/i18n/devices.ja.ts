@@ -187,6 +187,7 @@ export const DEVICES_JA: Record<string, string> = {
   "Add with a QR code": "QR コードで追加",
   "Show a new code": "新しいコードを表示",
   "Sign in above first; then this PC can show its QR code.": "先に上でサインインしてください。その後、この PC は QR コードを表示できます。",
+  "This PC has no hosted app URL, so it can't show its account QR code or address. Set OVIS_RELAY_APP_URL on this PC and restart the app.": "この PC にはホスト型アプリの URL が設定されていないため、アカウントの QR コードとアドレスを表示できません。この PC で OVIS_RELAY_APP_URL を設定し、アプリを再起動してください。",
   "Added by {device}.": "追加したデバイス: {device}。",
   "Not me: revoke every device": "自分ではない: すべてのデバイスを取り消す",
   "If that was not you, revoke every device: this PC then leaves that account.": "自分でなければ、すべてのデバイスを取り消してください。この PC はそのアカウントから外れます。",

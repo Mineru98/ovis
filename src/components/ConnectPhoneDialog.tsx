@@ -1551,6 +1551,7 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
   const app = relay.status?.app;
   const phoneLink = !touch && standing && online && serverId !== null && app ? signInLink(app, serverId, here === "mine" ? provider : null) : null;
   const address = standing && here === "mine" && online && serverId !== null && app ? <PcAddress url={signInLink(app, serverId, null)} /> : null;
+  const noApp = standing && online && serverId !== null && !app && (!touch || here === "mine");
   const labelled = standing ? standingLabel : told || shown;
   return (
     <section className="connect-account-qr" aria-labelledby={labelled ? id : undefined} data-testid="connect-account-qr" data-account={here ?? undefined} data-first={first || undefined}>
@@ -1570,6 +1571,7 @@ export function AccountQr({ relay, phone, active, signedIn, accountId = null, pr
         <>
           {standingLabel && <p ref={heading} className="settings-label" id={id} tabIndex={-1}>{here === "mine" ? t("This PC is in your account.") : t("Sign in to this PC's account.")}</p>}
           {address}
+          {noApp && <p className="settings-hint" role="status" data-testid="connect-no-app">{t("This PC has no hosted app URL, so it can't show its account QR code or address. Set OVIS_RELAY_APP_URL on this PC and restart the app.")}</p>}
           {here === "mine" && enrolling && <p className="settings-description connect-account-qr-warning" role="status">{t("Not finished yet: the device that added this PC is still setting it up. If it stopped, open this PC on that device and choose Try again.")}</p>}
           {!online && <>{relayControls}{relayState}</>}
           {phoneLink !== null && <PhoneScan><QrCode value={phoneLink} label={t("QR code that opens this PC in the Ovis app")} size={132} /></PhoneScan>}

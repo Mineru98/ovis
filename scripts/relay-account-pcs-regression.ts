@@ -22,7 +22,7 @@ import { importPublicKey } from "../shared/relay-e2ee.ts";
 import { decodeOffer } from "../shared/relay-offer.ts";
 import { deriveServerId } from "../shared/relay-server-proof.ts";
 import { chromePath } from "./chrome-path.ts";
-import { openSettingsPage } from "./settings-page.ts";
+import { openSettingsPage, sheetRisen } from "./settings-page.ts";
 
 const ACCOUNT = "acct_relay_tab";
 const ACCOUNT_SERVICE = "https://account.fixture.test";
@@ -137,8 +137,8 @@ function remotePrompt(): Promise<RemotePairingRequest> {
   return bounded(found.promise, 30_000).finally(stop);
 }
 
-async function accountWindow(browser: Browser, pageErrors: string[], relation: "mine" | "elsewhere" | "other" | "signed-out" = "mine", noApp = false): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
+async function accountWindow(browser: Browser, pageErrors: string[], relation: "mine" | "elsewhere" | "other" | "signed-out" = "mine", noApp = false, phone = false): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: phone, isMobile: phone, locale: "en-US" });
   cleanup.push(() => context.close());
   if (noApp) await context.route("**/api/relay", async (route) => {
     const response = await route.fetch();
@@ -192,6 +192,7 @@ async function openRelayTab(page: Page, expected = "This PC is in an account. Ad
   await openSettingsPage(page, "PCs & devices");
   await page.locator('.settings-dialog [data-section="devices"]').getByRole("button", { name: "Add a connection", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Add a connection", exact: true });
+  await sheetRisen(page, ".connect-phone-dialog");
   await sheet.locator('.connect-tabs [data-tab="relay"]').click();
   const tab = sheet.locator('[data-tab-panel="relay"]');
   // the signed-in line for this PC's own account, the prompt for any other sign-in
@@ -224,28 +225,6 @@ cleanup.push(() => browser.close());
 let code = 0;
 try {
   const pageErrors: string[] = [];
-
-  for (const relation of ["mine", "elsewhere"] as const) {
-    const { context, page } = await accountWindow(browser, pageErrors, relation, true);
-    const made: string[] = [];
-    page.on("request", (request) => {
-      const path = new URL(request.url()).pathname;
-      if (request.method() === "POST" && ["/api/relay/offer", "/api/relay/code", "/api/devices/pair/start"].includes(path)) made.push(path);
-    });
-    const tab = await openRelayTab(page);
-    await tab.getByText("This PC is in your account.", { exact: true }).waitFor();
-    assert.equal(await tab.getByRole("img", { name: "QR code that opens this PC in the Ovis app", exact: true }).count(), 0, "no app URL means no account QR code");
-    assert.equal(await tab.getByTestId("connect-pc-address").count(), 0, "no app URL means no account address");
-    assert.deepEqual(made, [], "opening the tab makes no pairing code");
-    if (relation === "mine") {
-      const pairing = tab.getByTestId("pair-with-code");
-      await pairing.getByRole("button", { name: "Get a pairing code", exact: true }).click();
-      await pairing.locator(".compact-pair-code").filter({ hasText: /^\d{3} \d{3}$/ }).waitFor();
-      assert.deepEqual(made, ["/api/devices/pair/start"], "the direct pairing code is made only on a press");
-    }
-    assert.deepEqual(pageErrors, [], "an online account PC without an app URL does not crash");
-    await context.close();
-  }
 
   const adding = await accountWindow(browser, pageErrors);
   // signed in, with nothing opened: the sidebar lists the account's PCs that are not in this app yet
@@ -369,6 +348,34 @@ try {
     const tab = await openRelayTab(page, "Can't add a PC right now. Try again in a moment.");
     assert.equal(await tab.getByRole("button", { name: /Add from account|Show the QR code/ }).count(), 0);
     if (!strict) await shot(page, "unavailable");
+  }
+  // last, because a signed-in window starts adding the account's PCs by itself, which the pairing above must be first to do
+  for (const phone of [false, true]) for (const noApp of [true, false]) for (const relation of ["mine", "elsewhere"] as const) {
+    const state = `${phone ? "phone" : "desktop"}, ${relation}, ${noApp ? "no app URL" : "app configured"}`;
+    const { context, page } = await accountWindow(browser, pageErrors, relation, noApp, phone);
+    const made: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === "POST" && ["/api/relay/offer", "/api/relay/code", "/api/devices/pair/start"].includes(path)) made.push(path);
+    });
+    const tab = await openRelayTab(page);
+    await tab.getByText("This PC is in your account.", { exact: true }).waitFor();
+    const line = tab.getByTestId("connect-no-app");
+    const address = tab.getByTestId("connect-pc-address");
+    const qr = tab.getByRole("img", { name: "QR code that opens this PC in the Ovis app", exact: true });
+    await (noApp ? line : address).waitFor();
+    if (!noApp && !phone) await qr.waitFor();
+    assert.equal(await line.count(), noApp ? 1 : 0, `${state}: the missing app URL line`);
+    assert.equal(await address.count(), noApp ? 0 : 1, `${state}: this PC's address`);
+    assert.equal(await qr.count(), noApp || phone ? 0 : 1, `${state}: the account QR code`);
+    assert.deepEqual(made, [], `${state}: opening the tab makes no pairing code`);
+    if (noApp && relation === "mine") {
+      const pairing = tab.getByTestId("pair-with-code");
+      await pairing.getByRole("button", { name: "Get a pairing code", exact: true }).click();
+      await pairing.locator(".compact-pair-code").filter({ hasText: /^\d{3} \d{3}$/ }).waitFor();
+      assert.deepEqual(made, ["/api/devices/pair/start"], `${state}: the direct pairing code is made only on a press`);
+    }
+    await context.close();
   }
   assert.deepEqual(pageErrors, [], "no page error");
   console.log("PASS the account's PCs: the sidebar lists those not in this app yet with nothing opened, marks offline PCs and automatically asks a member to pair a ready PC; it opens in the sidebar with no SSH setup dialog; a sign-in on this PC, already in the account, closes Add a connection and leaves Settings open with the account and its PCs; Add a connection → Ovis relay, in this PC's own window signed in to its account, opens on the account QR code with its six digits only on a press, then the signed-in line and the PCs to add over SSH, with no list of the account's PCs; the same account in another window keeps the QR code that opens this PC, with no PCs to add");
