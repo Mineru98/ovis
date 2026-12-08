@@ -6,6 +6,21 @@
   gap: var(--space-2);
 }
 
+.update-command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.update-command .settings-integration-command {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-command .btn {
+  flex: none;
+}
+
 .settings-updates .settings-hint,
 .settings-herdr-update .settings-hint {
   overflow-wrap: anywhere;

@@ -93,7 +93,7 @@ function CommandLine({ command, copyLabel }: { command: string; copyLabel: strin
     const timer = window.setTimeout(() => setCopied(false), 1600);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  return <div className="update-actions">
+  return <div className="update-command">
     <code ref={commandRef} className="settings-integration-command">{command}</code>
     <button type="button" className="btn" aria-label={copyLabel} onClick={() => void copyText(command, commandRef.current).then(setCopied)}>{t(copied ? "Copied" : "Copy")}</button>
   </div>;
