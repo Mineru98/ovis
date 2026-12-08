@@ -10,6 +10,35 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.17] - 2026-12-09
+
+### Added
+- An install that herdr still lists under an old plugin id (`devswha.ovis` or `devswha.herdr-web-ui`)
+  now shows in Settings, on Linux and macOS, the two commands that move it to `mineru98.ovis`.
+  ([#90](https://github.com/Mineru98/ovis/pull/90))
+- Saved prompts can be reordered: drag a prompt's handle, or focus it and press Up or Down. The
+  order is shared by every device of the server.
+  ([#89](https://github.com/Mineru98/ovis/pull/89))
+
+### Changed
+- Add a connection → Ovis relay now says why a PC in an account shows no account QR code or address
+  when it has no hosted app URL, and to set `OVIS_RELAY_APP_URL` on that PC.
+  ([#74](https://github.com/Mineru98/ovis/pull/74))
+
+### Fixed
+- Adding this PC to an account with local approval no longer requires a hosted relay app URL.
+  ([#84](https://github.com/Mineru98/ovis/pull/84))
+- The demo header's GitHub link opens the public releases repository instead of a page that answers
+  404 without access to the source.
+  ([#73](https://github.com/Mineru98/ovis/pull/73))
+- Plugin settings deleted after a recorded legacy migration stay deleted. An ambiguous older partial
+  migration preserves current settings and explains how to recover missing files manually. An empty
+  unmarked destination is treated as a first migration, so files deleted under older versions may return.
+  ([#81](https://github.com/Mineru98/ovis/pull/81))
+- The setup guide keeps the connection tab you picked when the relay's status arrives after a failed
+  read, instead of jumping back to Anywhere.
+  ([#79](https://github.com/Mineru98/ovis/pull/79))
+
 ## [0.5.16] - 2026-12-08
 
 ### Changed
@@ -14923,7 +14952,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.16...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.17...HEAD
+[0.5.17]: https://github.com/Mineru98/ovis/compare/v0.5.16...v0.5.17
 [0.5.16]: https://github.com/Mineru98/ovis/compare/v0.5.15...v0.5.16
 [0.5.15]: https://github.com/Mineru98/ovis/compare/v0.5.14...v0.5.15
 [0.5.14]: https://github.com/Mineru98/ovis/compare/v0.5.13...v0.5.14

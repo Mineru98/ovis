@@ -1,4 +1,22 @@
 {
+  "0.5.17": {
+    "en": {
+      "new": ["Reorder saved prompts with a drag handle or keyboard.", "See how to move an old plugin installation to mineru98.ovis."],
+      "fixed": ["Keep locally approved account pairing available without a hosted app.", "After a recorded migration, deleted settings stay deleted; older unmarked ones may return.", "Keep your selected setup tab when relay status is retried."]
+    },
+    "ko": {
+      "new": ["드래그 핸들이나 키보드로 저장된 프롬프트의 순서를 바꿀 수 있습니다.", "이전 플러그인 설치를 mineru98.ovis로 이전하는 방법을 확인할 수 있습니다."],
+      "fixed": ["호스팅 앱 없이도 로컬 승인으로 계정에 기기를 추가할 수 있습니다.", "이전 기록이 남은 후 삭제한 설정은 삭제된 상태로 유지되며, 기록이 없는 이전 이력에서는 삭제된 파일이 돌아올 수 있습니다.", "릴레이 상태 재시도 시 선택한 설정 안내 탭을 유지합니다."]
+    },
+    "ja": {
+      "new": ["ドラッグハンドルまたはキーボードで保存したプロンプトの順序を変更できます。", "古いプラグインのインストールを mineru98.ovis に移行する方法を確認できます。"],
+      "fixed": ["ホスト型アプリがなくてもローカル承認で PC をアカウントに追加できます。", "移行記録後に削除した設定は削除されたままですが、記録のない古い移行では削除したファイルが戻ることがあります。", "リレー状態の再試行時に選択したセットアップタブを保持します。"]
+    },
+    "zh": {
+      "new": ["使用拖动手柄或键盘调整已保存提示词的顺序。", "查看如何将旧插件安装迁移到 mineru98.ovis。"],
+      "fixed": ["无需托管应用，也可通过本地批准将电脑添加到账户。", "迁移记录生成后删除的设置不会恢复；没有记录的旧迁移可能会恢复已删除的文件。", "重试中继状态时保留选定的设置向导选项卡。"]
+    }
+  },
   "0.5.16": {
     "en": {
       "improved": [
