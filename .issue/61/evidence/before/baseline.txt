@@ -1,0 +1,5 @@
+Baseline: main at 3b01b6edb.
+The existing Ctrl-C test exercises pluginScript(), a stand-in, not the real add implementation.
+Command: bun test scripts/install-ovis-command.test.ts -t 'Ctrl-C ends the add, not the install'
+Environment: temporary HOME, XDG_CONFIG_HOME and XDG_CACHE_HOME; the test-herdr preload started its isolated session under that temporary XDG_CONFIG_HOME.
+Result: 1 pass, 0 fail, 69 filtered out.

@@ -1,0 +1,7 @@
+Implementation: 5cae35326039eb917bbd99e48f1fe1b4266fcac2.
+Independent verification used a disposable copy with dependencies from a local checkout, temporary HOME and XDG directories, HERDR_TEST_MODE=unit and a loopback-only network namespace.
+Targeted real-add cancellation test: 1 pass, 0 fail, 8 assertions.
+Installer command suite: 71 pass, 0 fail, 680 assertions. An earlier run in a root-mapped namespace failed a read-only permission test; removing the capability that bypasses file permissions made the suite pass.
+Typecheck: pass. Build: pass. LSP diagnostics were not run because an isolated LSP environment was unavailable.
+Missing dependencies: targeted test fails on missing qrcode-generator without automatic installation. Traced connections in both runs were loopback only. Bun --no-install prevents package auto-installation but is not a general network sandbox.
+The test covers the existing-account enrollment-wait branch, not new-account login or new-device registration cleanup. Linux util-linux script(1) is required; macOS and Windows were not exercised.
