@@ -1225,8 +1225,8 @@ function PhonePath({ named, ...props }: MethodProps & { named: boolean }) {
         <span className="setup-path-head"><span className="setup-path-num" aria-hidden="true">{named ? 3 : 2}</span>{t("Scan with your phone")}</span>
         <div id="setup-path-panel" role="tabpanel" aria-labelledby={`setup-path-tab-${method}`} className="setup-method-area" ref={area}>
           {store !== null && <StoreQr store={store} />}
-          {/* a way once opened stays mounted while hidden and still offered: going back to it asks for no new code (one only on New code) */}
-          {opened.filter((way) => facts.some((fact) => fact.id === way)).map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} named={named} shown={way === method} {...props} /></div>)}
+          {/* a way once opened stays mounted while hidden: going back to it asks for no new code (one only on New code) */}
+          {opened.map((way) => <div key={way} hidden={store !== null || way !== method}><MethodPanel method={way} named={named} shown={way === method} {...props} /></div>)}
         </div>
       </li>
     </ol>

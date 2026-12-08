@@ -730,11 +730,13 @@ try {
       await context.addInitScript(([guide]) => {
         localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", theme: "dark", palette: "codex", darkTheme: "codex", lightTheme: "codex" }));
         localStorage.setItem("ovis:setup-guide", guide);
-        const stand = window as unknown as { relayRead: string };
+        const stand = window as unknown as { relayRead: string; codesAsked: number };
         stand.relayRead = "fails";
+        stand.codesAsked = 0;
         let inner = window.fetch.bind(window);
         const reads = (async (input: RequestInfo | URL, init?: RequestInit) => {
           const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href);
+          if (url.pathname === "/api/devices/pair/start") stand.codesAsked += 1;
           if (url.pathname !== "/api/relay") return inner(input, init);
           if (stand.relayRead === "fails") return new Response("down", { status: 503 });
           const answer = await inner(input, init);
@@ -767,19 +769,21 @@ try {
         assert.deepEqual(errors, [], "no page errors across relay reads");
         await context.close();
       };
-      return { page, dialog, side, selected, anywhere, answerNextPoll, close };
+      const codesAsked = () => page.evaluate(() => (window as unknown as { codesAsked: number }).codesAsked);
+      return { page, dialog, side, selected, anywhere, answerNextPoll, codesAsked, close };
     };
     const desktop = { viewport: { width: 1920, height: 1080 } };
 
     {
-      const { page, side, selected, answerNextPoll, close } = await open(desktop);
+      const { page, side, selected, answerNextPoll, codesAsked, close } = await open(desktop);
       await side.getByRole("tab", { name: /Tailscale/ }).click();
       const coded = side.getByRole("img", { name: /^QR code that pairs a phone with code/ });
       await coded.waitFor();
-      const code = await coded.getAttribute("aria-label");
+      assert.equal(await codesAsked(), 1, "Tailscale asks for one pairing code");
       await answerNextPoll("named");
       assert.equal(await selected.textContent(), "Tailscale", "Tailscale stays picked when the relay answers");
-      assert.equal(await coded.getAttribute("aria-label"), code, "the QR code on screen keeps its pairing code");
+      await coded.waitFor();
+      assert.equal(await codesAsked(), 1, "the code on screen is not replaced by another");
       await selected.focus();
       await page.keyboard.press("ArrowRight");
       assert.equal(await selected.textContent(), "AnywhereRecommended", "the arrows run over the ways that arrived");
@@ -806,7 +810,7 @@ try {
       assert.deepEqual(await side.getByRole("tab").allTextContents(), ["Same Wi-Fi", "Tailscale"], "a relay no longer named is not offered");
       assert.equal(await selected.textContent(), "Same Wi-Fi", "the default stands in for a way that is gone");
       assert.equal(await side.getByRole("img", { name: /^QR code that opens/ }).count(), 0, "the store's QR code goes with the relay");
-      assert.equal(await side.getByRole("button", { name: "Turn on", exact: true }).count(), 0, "the relay's Turn on goes with the relay");
+      await side.getByText("No Wi-Fi address to show here. Use Tailscale instead.", { exact: true }).waitFor();
       await answerNextPoll("named");
       await side.getByRole("img", { name: /^QR code that opens App Store/ }).waitFor();
       await close();
