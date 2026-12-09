@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/ssh-account-add.test.ts:
+SSH account tests skipped: Docker unavailable or unverified: cannot verify Docker socket peer and protected path
+
+ 1 pass
+ 1 skip
+ 0 fail
+ 12 expect() calls
+Ran 2 tests across 2 files. [273.00ms]
