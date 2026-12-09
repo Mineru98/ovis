@@ -1,0 +1,18 @@
+T: relay online, app "", server_id 54617a62dbfa5abe05a8979a7d441407
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"time":"2026-12-09T00:26:53.710Z","event":"client.connection_trace","client_reported":true,"client_id":"a5b9945d-7297-45d3-8d0a-14907d1cbe18","target":"local","events":[{"seq":1,"at":1796776013525,"connection":1,"kind":"connect","socket_state":0,"visibility":"visible","online":true,"attempt":0},{"seq":2,"at":1796776013632,"connection":1,"kind":"open","socket_state":1,"visibility":"visible","online":true,"elapsed_ms":108},{"seq":3,"at":1796776013707,"connection":1,"kind":"pagehide","socket_state":1,"visibility":"visible","online":true,"pending":0}]}
+{"time":"2026-12-09T00:26:53.711Z","event":"websocket.failed","episode_id":"73b57daa-1949-48e6-b435-3bb56bfa0d4c","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}
+T listed: server_id 54617a62dbfa5abe05a8979a7d441407, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+{"time":"2026-12-09T00:26:55.858Z","event":"relay.session.closed","reason":"carrier_lost"}
+device: signed in to acct_github on the app shell; at /s/54617a62dbfa5abe05a8979a7d441407/ it asks for the number on spark-dbf4
+T Approve as the prompt arrives: aria-disabled true, disabled true
+T Approve right after the capture: aria-disabled true
+SHOT issue #86: T's prompt captured as it arrived; nothing pressed
+{"time":"2026-12-09T00:26:56.451Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:26:56.484Z","event":"client.connection_trace","client_reported":true,"client_id":"37ba5c04-9002-40af-bffd-cfa2bf36ee22","target":"local","events":[{"seq":1,"at":1796776013926,"connection":1,"kind":"connect","socket_state":0,"visibility":"visible","online":true,"attempt":0},{"seq":2,"at":1796776013965,"connection":1,"kind":"open","socket_state":1,"visibility":"visible","online":true,"elapsed_ms":39},{"seq":3,"at":1796776016474,"connection":1,"kind":"pagehide","socket_state":1,"visibility":"visible","online":true,"pending":0}]}

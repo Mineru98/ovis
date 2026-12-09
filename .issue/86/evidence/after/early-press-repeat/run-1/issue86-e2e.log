@@ -1,0 +1,23 @@
+T: relay online, app "", server_id 19d625144d09fb118b26644743788268
+T listed: server_id 19d625144d09fb118b26644743788268, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+device: signed in to acct_github on the app shell; at /s/19d625144d09fb118b26644743788268/ it asks for the number on spark-dbf4
+T page trace, early Approve:
+  278.9 focusin textarea.xterm-helper-textarea from null
+  437.8 focusin button.icon-button from textarea.xterm-helper-textarea
+  438.3 focusin button.settings-tab(Appearance) from button.icon-button
+  593.3 focusin button.settings-tab(PCs & devices) from button.settings-tab(Appearance)
+  713.1 focusin summary from button.settings-tab(PCs & devices)
+  758.6 focusin button.btn.btn-primary(Add a connection) from summary
+  764.8 focusin button.icon-button from button.btn.btn-primary(Add a connection)
+  821.9 focusin button(Ovis relay) from button.icon-button
+  908.7 focusin button.btn.btn-primary.account-add-pc-button(Add this PC to my account) from button(Ovis relay)
+  2243.2 focusin div.update-notice.is-paired.relay-pairing-prompt from null
+  2245.6 mount div.relay-pairing-layer
+  2805.4 pointerdown button.btn.btn-primary(Approve) stamp 2804.0 detail 0 disabled false
+  2805.8 focusin button.btn.btn-primary(Approve) from div.update-notice.is-paired.relay-pairing-prompt
+  2806.0 pointerup button.btn.btn-primary(Approve) stamp 2804.0 detail 0 disabled false
+  2806.0 click button.btn.btn-primary(Approve) stamp 2804.0 detail 1 disabled false
+  2806.4 fetch POST /api/relay/pairing
+PASS issue #86 (early press): Approve pressed the moment the prompt showed reached T's server

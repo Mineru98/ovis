@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 86,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "c9c39488737afefb2534b10a177e7097408f16ec",
+  "reviewedSha": "e0b21716ebfcd15f5fbfb0f773fd3bc1790dca35",
+  "coverage": {
+    "total_files": 2,
+    "reviewed_files": 2,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/RelayPairingPrompt.tsx",
+      "start_line": 286,
+      "end_line": 286,
+      "category": "bug",
+      "severity": "low",
+      "content": "`settling` (and so aria-disabled) covers only the pointer guard (since + APPROVE_POINTER_GUARD_MS = 500 ms). approve() drops a key-made click (detail 0) for APPROVE_KEY_GUARD_MS = 1000 ms counted from max(since, entered), and `entered` is reset by the layer's onFocus whenever focus comes into the prompt from outside, with no re-render. So a keyboard or screen-reader user hears/sees Approve become available at 500 ms (aria-disabled removed), yet Enter/Space pressed between 500 and 1000 ms after arrival, or within 1000 ms of tabbing into the prompt, is still dropped silently: the same 'looks ready, click vanishes' defect the issue describes, for keys. Since aria-disabled is primarily an assistive-tech signal, this is the audience most likely to hit it. Either document that only the pointer guard is shown (the JSDoc at 221-224 says 'a click there approves nothing', which is true only for pointers), or extend the state to the key guard (including `entered`), or note it as a known follow-up. Scope note: the issue's done criteria target the pointer drop, so this is low severity."
+    }
+  ]
+}

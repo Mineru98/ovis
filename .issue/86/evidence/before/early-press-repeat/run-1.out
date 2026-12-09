@@ -1,0 +1,33 @@
+T: relay online, app "", server_id 42dafc37553e6f6a61cbb90c21fd191c
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"time":"2026-12-09T00:26:34.464Z","event":"websocket.failed","episode_id":"cc6a98dd-7916-4287-a494-a55253174d6c","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}
+{"time":"2026-12-09T00:26:34.467Z","event":"client.connection_trace","client_reported":true,"client_id":"027ce0b5-541c-4c30-a794-73de40b7f2e3","target":"local","events":[{"seq":1,"at":1796775994244,"connection":1,"kind":"connect","socket_state":0,"visibility":"visible","online":true,"attempt":0},{"seq":2,"at":1796775994376,"connection":1,"kind":"open","socket_state":1,"visibility":"visible","online":true,"elapsed_ms":132},{"seq":3,"at":1796775994461,"connection":1,"kind":"pagehide","socket_state":1,"visibility":"visible","online":true,"pending":0}]}
+T listed: server_id 42dafc37553e6f6a61cbb90c21fd191c, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+{"time":"2026-12-09T00:26:37.489Z","event":"relay.session.closed","reason":"carrier_lost"}
+device: signed in to acct_github on the app shell; at /s/42dafc37553e6f6a61cbb90c21fd191c/ it asks for the number on spark-dbf4
+T page trace, early Approve:
+  261.8 focusin textarea.xterm-helper-textarea from null
+  556.9 focusin button.icon-button from textarea.xterm-helper-textarea
+  558.0 focusin button.settings-tab(Appearance) from button.icon-button
+  773.2 focusin button.settings-tab(PCs & devices) from button.settings-tab(Appearance)
+  980.0 focusin summary from button.settings-tab(PCs & devices)
+  1049.2 focusin button.btn.btn-primary(Add a connection) from summary
+  1058.9 focusin button.icon-button from button.btn.btn-primary(Add a connection)
+  1194.8 focusin button(Ovis relay) from button.icon-button
+  1327.4 focusin button.btn.btn-primary.account-add-pc-button(Add this PC to my account) from button(Ovis relay)
+  3485.9 focusin div.update-notice.is-paired.relay-pairing-prompt from null
+  3487.0 mount div.relay-pairing-layer
+  4047.3 pointerdown button.btn.btn-primary(Approve) stamp 4045.2 detail 0 disabled false
+  4047.9 focusin button.btn.btn-primary(Approve) from div.update-notice.is-paired.relay-pairing-prompt
+  4048.3 pointerup button.btn.btn-primary(Approve) stamp 4045.3 detail 0 disabled false
+  4048.4 click button.btn.btn-primary(Approve) stamp 4045.3 detail 1 disabled false
+  4048.9 fetch POST /api/relay/pairing
+  4070.9 unmount div.relay-pairing-layer
+PASS issue #86 (early press): Approve pressed the moment the prompt showed reached T's server
+{"time":"2026-12-09T00:26:38.553Z","event":"relay.session.closed","reason":"carrier_lost"}

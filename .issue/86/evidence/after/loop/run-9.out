@@ -1,0 +1,45 @@
+T: relay online, app "", server_id 1a968826a4ee2216b408c20e69435bb3
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"time":"2026-12-09T00:29:01.058Z","event":"websocket.failed","episode_id":"2d10ce1a-d58c-45a9-98c4-38be611b8c3b","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}
+{"time":"2026-12-09T00:29:01.060Z","event":"client.connection_trace","client_reported":true,"client_id":"76917108-046c-4c91-8df2-da4bb2a37808","target":"local","events":[{"seq":1,"at":1796776140939,"connection":1,"kind":"connect","socket_state":0,"visibility":"visible","online":true,"attempt":0},{"seq":2,"at":1796776141012,"connection":1,"kind":"open","socket_state":1,"visibility":"visible","online":true,"elapsed_ms":73},{"seq":3,"at":1796776141056,"connection":1,"kind":"pagehide","socket_state":1,"visibility":"visible","online":true,"pending":0}]}
+T listed: server_id 1a968826a4ee2216b408c20e69435bb3, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+{"time":"2026-12-09T00:29:02.673Z","event":"relay.session.closed","reason":"carrier_lost"}
+device: signed in to acct_github on the app shell; at /s/1a968826a4ee2216b408c20e69435bb3/ it asks for the number on spark-dbf4
+T prompt: list [{"label":"Chrome (Linux)","intent":"account","local_only":true}], remoteList 0, ownJoins 0
+T prompt text: "Chrome (Linux) wants to add this PC to your account. Type 507 016 on Chrome (Linux), or check that Chrome (Linux) shows the same number, then press Approve here. 90 s left\nApprove\nDecline"
+T approvals before Approve: list 1, window open true, local-only true
+T approvals right after Approve: list 1
+{"time":"2026-12-09T00:29:03.510Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+T page trace (page clock; Approve pressed after 2419.0):
+  177.0 focusin textarea.xterm-helper-textarea from null
+  292.9 focusin button.icon-button from textarea.xterm-helper-textarea
+  293.4 focusin button.settings-tab(Appearance) from button.icon-button
+  439.6 focusin button.settings-tab(PCs & devices) from button.settings-tab(Appearance)
+  511.0 focusin summary from button.settings-tab(PCs & devices)
+  545.7 focusin button.btn.btn-primary(Add a connection) from summary
+  554.2 focusin button.icon-button from button.btn.btn-primary(Add a connection)
+  612.8 focusin button(Ovis relay) from button.icon-button
+  694.4 focusin button.btn.btn-primary.account-add-pc-button(Add this PC to my account) from button(Ovis relay)
+  1899.6 focusin div.update-notice.is-paired.relay-pairing-prompt from null
+  1906.2 mount div.relay-pairing-layer
+  2444.2 pointerdown button.btn.btn-primary(Approve) stamp 2442.8 detail 0 disabled false
+  2444.6 focusin button.btn.btn-primary(Approve) from div.update-notice.is-paired.relay-pairing-prompt
+  2444.8 pointerup button.btn.btn-primary(Approve) stamp 2442.8 detail 0 disabled false
+  2444.9 click button.btn.btn-primary(Approve) stamp 2442.8 detail 1 disabled false
+  2445.2 fetch POST /api/relay/pairing
+  2463.0 unmount div.relay-pairing-layer
+{"time":"2026-12-09T00:29:03.553Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:29:03.607Z","event":"relay.session.closed","reason":"auth_changed"}
+{"time":"2026-12-09T00:29:04.627Z","event":"relay.session.accepted","origin":"account","role":"drive","device_no":null}
+device: in T's app at /s/1a968826a4ee2216b408c20e69435bb3/; T's account is now acct_github
+{"time":"2026-12-09T00:29:04.963Z","event":"relay.session.accepted","origin":"account","role":"drive","device_no":null}
+PASS issue #86 (from #70): with no hosted app URL, T listed itself from its own window and opened a local-only window; a device of the account (the app shell) signed in and asked to join T; the comparison showed on T's window only (remote list empty throughout); the digits typed on the device and Approve on T's window finished the join; a plain hosted link still answered relay_app_missing and opened no window
+{"time":"2026-12-09T00:29:05.030Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:29:05.031Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:29:05.031Z","event":"relay.session.closed","reason":"carrier_lost"}

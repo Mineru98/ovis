@@ -1,0 +1,34 @@
+T: relay online, app "", server_id 84847486eaa2879bf3bbe32c78c5dc1d
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"time":"2026-12-09T00:25:56.272Z","event":"client.connection_trace","client_reported":true,"client_id":"dc002562-1442-451f-902d-908e88949b95","target":"local","events":[{"seq":1,"at":1796775956033,"connection":1,"kind":"connect","socket_state":0,"visibility":"visible","online":true,"attempt":0},{"seq":2,"at":1796775956193,"connection":1,"kind":"pagehide","socket_state":0,"visibility":"visible","online":true,"pending":0}]}
+T listed: server_id 84847486eaa2879bf3bbe32c78c5dc1d, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+{"time":"2026-12-09T00:26:00.358Z","event":"relay.session.closed","reason":"carrier_lost"}
+device: signed in to acct_github on the app shell; at /s/84847486eaa2879bf3bbe32c78c5dc1d/ it asks for the number on spark-dbf4
+T page trace, early Approve:
+  994.3 focusin textarea.xterm-helper-textarea from null
+  1467.8 focusin button.icon-button from textarea.xterm-helper-textarea
+  1468.5 focusin button.settings-tab(Appearance) from button.icon-button
+  1814.8 focusin button.settings-tab(PCs & devices) from button.settings-tab(Appearance)
+  2067.6 focusin summary from button.settings-tab(PCs & devices)
+  2116.8 focusin button.btn.btn-primary(Add a connection) from summary
+  2129.8 focusin button.icon-button from button.btn.btn-primary(Add a connection)
+  2294.6 focusin button(Ovis relay) from button.icon-button
+  2436.4 focusin button.btn.btn-primary.account-add-pc-button(Add this PC to my account) from button(Ovis relay)
+  5113.4 focusin div.update-notice.is-paired.relay-pairing-prompt from null
+  5118.3 mount div.relay-pairing-layer
+  5562.0 pointerdown button.btn.btn-primary(Approve) stamp 5559.7 detail 0 disabled false
+  5562.5 focusin button.btn.btn-primary(Approve) from div.update-notice.is-paired.relay-pairing-prompt
+  5562.8 pointerup button.btn.btn-primary(Approve) stamp 5559.8 detail 0 disabled false
+  5562.9 click button.btn.btn-primary(Approve) stamp 5559.8 detail 1 disabled false
+FAIL issue #86: Error: MISSED: an early Approve on T's window left 1 request(s) on T 5 s later
+    at /tmp/claude-1000/s/424944662986/scratchpad/before-tree/.issue/86/evidence/e2e/approval-click.ts:257:73
+FAIL t page shows: "Add a connection\nOvis relay\nTailscale\nSSH\n\nOn another device of your account, choose Add on spark-dbf4.\n\nStop waiting\n\nPair with a code\n\nGet a pairing code"
+FAIL device page shows: "Add spark-dbf4 to your account\n\nType the number spark-dbf4 shows on its own screen, then approve there.\n\nNumber on spark-dbf4\n\nspark-dbf4 shows six digits on its own screen now. Type them here, then approve on spark-dbf4.\n\nspark-dbf4 shows no number? Ask to join instead.\n\nspark-dbf4 signed in\nIt asked to join your account\nDone\nType the number spark-dbf4 shows\nProves you are looking at that PC\nAppr"
+{"time":"2026-12-09T00:26:06.559Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:26:06.588Z","event":"websocket.failed","episode_id":"4629d541-6836-4fa6-91c0-fb3c9f5c24bd","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}

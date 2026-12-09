@@ -1,0 +1,34 @@
+T: relay online, app "", server_id 9c71371e7886fbc3f39e4435e45378be
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+{"time":"2026-12-09T00:26:15.006Z","event":"websocket.failed","episode_id":"2ad8492a-176e-44e0-8911-09955bc59d50","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}
+{"time":"2026-12-09T00:26:15.009Z","event":"client.connection_trace","client_reported":true,"client_id":"99533078-89a1-42a0-9892-7d47dbc2e0b3","target":"local","events":[{"seq":1,"at":1796775974737,"connection":1,"kind":"connect","socket_state":0,"visibility":"visible","online":true,"attempt":0},{"seq":2,"at":1796775974859,"connection":1,"kind":"open","socket_state":1,"visibility":"visible","online":true,"elapsed_ms":122},{"seq":3,"at":1796775974997,"connection":1,"kind":"pagehide","socket_state":1,"visibility":"visible","online":true,"pending":0}]}
+T listed: server_id 9c71371e7886fbc3f39e4435e45378be, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+{"time":"2026-12-09T00:26:17.531Z","event":"relay.session.closed","reason":"carrier_lost"}
+device: signed in to acct_github on the app shell; at /s/9c71371e7886fbc3f39e4435e45378be/ it asks for the number on spark-dbf4
+T page trace, early Approve:
+  395.4 focusin textarea.xterm-helper-textarea from null
+  634.7 focusin button.icon-button from textarea.xterm-helper-textarea
+  635.7 focusin button.settings-tab(Appearance) from button.icon-button
+  812.3 focusin button.settings-tab(PCs & devices) from button.settings-tab(Appearance)
+  971.7 focusin summary from button.settings-tab(PCs & devices)
+  1018.7 focusin button.btn.btn-primary(Add a connection) from summary
+  1029.0 focusin button.icon-button from button.btn.btn-primary(Add a connection)
+  1149.6 focusin button(Ovis relay) from button.icon-button
+  1259.3 focusin button.btn.btn-primary.account-add-pc-button(Add this PC to my account) from button(Ovis relay)
+  2949.1 focusin div.update-notice.is-paired.relay-pairing-prompt from null
+  2951.9 mount div.relay-pairing-layer
+  3093.6 pointerdown button.btn.btn-primary(Approve) stamp 3091.4 detail 0 disabled false
+  3094.3 focusin button.btn.btn-primary(Approve) from div.update-notice.is-paired.relay-pairing-prompt
+  3095.9 pointerup button.btn.btn-primary(Approve) stamp 3091.4 detail 0 disabled false
+  3096.0 click button.btn.btn-primary(Approve) stamp 3091.4 detail 1 disabled false
+FAIL issue #86: Error: MISSED: an early Approve on T's window left 1 request(s) on T 5 s later
+    at /tmp/claude-1000/s/424944662986/scratchpad/before-tree/.issue/86/evidence/e2e/approval-click.ts:257:73
+FAIL t page shows: "Add a connection\nOvis relay\nTailscale\nSSH\n\nOn another device of your account, choose Add on spark-dbf4.\n\nStop waiting\n\nPair with a code\n\nGet a pairing code"
+FAIL device page shows: "Add spark-dbf4 to your account\n\nType the number spark-dbf4 shows on its own screen, then approve there.\n\nNumber on spark-dbf4\n\nspark-dbf4 shows six digits on its own screen now. Type them here, then approve on spark-dbf4.\n\nspark-dbf4 shows no number? Ask to join instead.\n\nspark-dbf4 signed in\nIt asked to join your account\nDone\nType the number spark-dbf4 shows\nProves you are looking at that PC\nAppr"
+{"time":"2026-12-09T00:26:23.367Z","event":"relay.session.closed","reason":"carrier_lost"}
