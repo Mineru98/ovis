@@ -219,9 +219,10 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
     if (layer.current?.scrollTop !== scrolled) for (const moved of since.current.keys()) since.current.set(moved, at);
   }, [ids]);
   /**
-   * When a pointer and a key may press each prompt's Approve (where `approve` stops dropping them). Until then Approve
-   * says so (aria-disabled, dimmed): a press there approves nothing, and must not look as if it would. Set after the
-   * effect above has moved `since`, and again when Approve takes the focus (`entered` may have moved).
+   * When a pointer and a key may press each prompt's Approve (where `approve` stops dropping them). Until the pointer's
+   * time Approve says so (aria-disabled, dimmed): a click there approves nothing, and must not look as if it would.
+   * A key waits longer, so while Approve has the focus a hint says that, and aria-disabled stays off: a click is taken.
+   * Set after the effect above has moved `since`, and again when Approve takes the focus (`entered` may have moved).
    */
   const [ready, setReady] = useState<ReadonlyMap<string, { pointer: number; key: number }>>(() => new Map());
   const readiness = () => new Map([...since.current].map(([id, from]) => [id, {
@@ -289,7 +290,9 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
       onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) held.current = false; }}>
       {pairings.map((pairing, index) => {
         const deciding = busy?.id === pairing.id ? busy.decision : null;
-        const settling = ((keyed === pairing.id ? ready.get(pairing.id)?.key : ready.get(pairing.id)?.pointer) ?? Infinity) > Date.now();
+        // a click and a key wait for different times: aria-disabled follows the click, the hint below the key
+        const settling = (ready.get(pairing.id)?.pointer ?? Infinity) > Date.now();
+        const keyWait = keyed === pairing.id && (ready.get(pairing.id)?.key ?? Infinity) > Date.now();
         // a key's fingerprint is shown as the device shows it; digits in two halves
         const digits = <strong className="relay-pairing-digits">{pairing.own_window === "key" || pairing.own_window === "tailnet" ? pairing.digits : `${pairing.digits.slice(0, 3)} ${pairing.digits.slice(3)}`}</strong>;
         // the device this PC is added from shows an input, not digits (AddPcSheet): its person types this PC's there
@@ -313,6 +316,7 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
               {/* nobody else checks a first join's digits: the owner compares them with the phone here */}
               {pairing.own_window === "tailnet" && pairing.login !== null && <span className="relay-pairing-left" data-testid="relay-pairing-login"> · {pairing.login}</span>}
               {pairing.own_window === "join" && <span className="relay-pairing-left" data-testid="relay-pairing-check"> · {t("Allow only if your phone shows this number")}</span>}
+              {keyWait && <span className="relay-pairing-left" id={`${id}-${pairing.id}-key`} data-testid="relay-pairing-key-wait"> · {t("Enter and Space work in a moment")}</span>}
               {failure?.id === pairing.id && <span className="relay-error" role="alert"> {failure.text}</span>}
             </span>
             {pairing.own_window === "key" ? (
@@ -330,7 +334,7 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
             ) : (
               <div className="device-paired-actions">
                 <button type="button" className="btn btn-primary" disabled={deciding !== null} aria-busy={deciding === "approve" ? true : undefined}
-                  aria-disabled={settling || undefined}
+                  aria-disabled={settling || undefined} aria-describedby={keyWait ? `${id}-${pairing.id}-key` : undefined}
                   onFocus={() => { setKeyed(pairing.id); setReady(readiness()); }}
                   onBlur={() => setKeyed((focused) => focused === pairing.id ? null : focused)}
                   onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) pressed.current = { id: pairing.id, key: true, at: event.timeStamp }; }}

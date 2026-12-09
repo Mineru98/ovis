@@ -546,6 +546,7 @@ const BASE: Record<string, string> = {
   "Decline": "拒绝",
   "Allow": "允许",
   "Allow only if your phone shows this number": "仅当手机显示相同数字时才允许",
+  "Enter and Space work in a moment": "稍等片刻后 Enter 和空格键才会生效",
   "Your account's list on this PC": "此 PC 上的账户列表",
   "Confirm on this PC": "在此 PC 上确认",
   "Run ovis confirm on this PC to open it.": "在此 PC 的终端运行 ovis confirm 打开它。",
