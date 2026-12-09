@@ -539,6 +539,7 @@ const BASE: Record<string, string> = {
   "Decline": "거절",
   "Allow": "허용",
   "Allow only if your phone shows this number": "폰에 같은 숫자가 보일 때만 허용하세요",
+  "Enter and Space work in a moment": "Enter와 Space는 잠시 뒤에 쓸 수 있어요",
   "Your account's list on this PC": "이 PC의 계정 목록",
   "Confirm on this PC": "이 PC에서 확인",
   "Run ovis confirm on this PC to open it.": "이 PC 터미널에서 ovis confirm을 실행해 여세요.",

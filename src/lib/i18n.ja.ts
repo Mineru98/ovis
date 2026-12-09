@@ -541,6 +541,7 @@ const BASE: Record<string, string> = {
   "Decline": "拒否",
   "Allow": "許可",
   "Allow only if your phone shows this number": "スマホに同じ数字が表示されているときだけ許可してください",
+  "Enter and Space work in a moment": "Enter と Space は少し待つと使えます",
   "Your account's list on this PC": "この PC のアカウントのリスト",
   "Confirm on this PC": "この PC で確認",
   "Run ovis confirm on this PC to open it.": "この PC のターミナルで ovis confirm を実行して開いてください。",
