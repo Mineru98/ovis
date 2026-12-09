@@ -1,0 +1,610 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/relay-pc.contract.test.ts:
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:118:45)
+(fail) unreadable account evidence refuses a PC add without claiming the unbound source is in an account [132.72ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:177:45)
+(fail) relay-link PC add follows the live account binding: off [44.09ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:177:45)
+(fail) relay-link PC add follows the live account binding: unbound [89.62ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:177:45)
+(fail) relay-link PC add follows the live account binding: source-bound [117.43ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:177:45)
+(fail) relay-link PC add follows the live account binding: target-bound [135.82ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:234:38)
+(fail) typed-code PC add follows the live account binding: off [81.13ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:234:38)
+(fail) typed-code PC add follows the live account binding: unbound [124.10ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:234:38)
+(fail) typed-code PC add follows the live account binding: source-bound [106.02ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:234:38)
+(fail) typed-code PC add follows the live account binding: target-bound [115.61ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:270:34)
+(fail) refuses a link without a pairing code and a PC already added [109.08ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:284:42)
+(fail) leaves no relay PC behind when its registration cannot be saved [92.97ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:303:41)
+(fail) waits for a PC that answers slower than an idle connection's default limit [112.95ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:323:34)
+(fail) moves a relay PC's connection to its same-network address without dropping it, and starts there after a restart [157.14ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:359:39)
+(fail) keeps a relay PC on the relay while its same-network address does not answer [141.19ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:375:40)
+(fail) lets a request that starts while a move signs in finish, and still moves [137.04ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:398:45)
+(fail) keeps the old session when input is sent while a move signs in, and moves on a later try [128.92ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:426:40)
+(fail) checks the direct route again when this PC's addresses change, and moves there [140.37ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:447:45)
+(fail) dials none of the carriers a PC names off its listener's port family or on link-local, and uses the one it may [160.12ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:466:45)
+(fail) keeps a PC's probe deadline across its tunnels, so reconnects dial its routes no more often [214.65ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:483:45)
+(fail) tries a PC's routes again on reconnect when this PC changed networks while away [150.00ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:500:45)
+(fail) still signs in on a working Tailscale route after a check of its same-network route found that silent [192.09ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:527:45)
+(fail) lets a sign-in try the direct routes again once a check found one answering, even if it could not move [133.26ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:541:40)
+(fail) records nothing for a PC when its tunnel closes in the middle of a check [108.99ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:574:34)
+(fail) shows a relay PC's own update on its card and installs it from here, with its steps, until that PC answers on the new release [106.75ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:602:34)
+(fail) tells why a relay PC cannot update, and Update all skips it with that reason [103.45ms]
+68 |   expect(started.status).toBe(200);
+69 |   await bounded(synced.promise);
+70 |   // direct connections are off until the PC's owner turns them on
+71 |   if (options.direct) expect((await fetch(`${bBase}/api/relay/direct`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1", "content-type": "application/json" }, body: '{"on":true}' })).status).toBe(200);
+72 |   const offered = await fetch(`${bBase}/api/relay/offer`, { method: "POST", headers: { origin: bBase, "x-herdr-update": "1" } });
+73 |   expect(offered.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at twoPcs (<worktree>/server/relay-pc.contract.test.ts:73:26)
+      at async <anonymous> (<worktree>/server/relay-pc.contract.test.ts:618:34)
+(fail) starts every relay PC's update with Update all, and reports a failure there on its card [101.48ms]
+
+server/relay-pc-account.contract.test.ts:
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:150:109)
+(fail) adds a PC of the account with one member tap, journals and announces its watch row, and persists after restart [114.94ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:219:34)
+(fail) a receiver without the device journal cannot offer a vouched tap [59.42ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:225:59)
+(fail) admits the PC's server there as a device that only watches: reads pass through it, writes and adding PCs there are refused [162.23ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:255:69)
+(fail) adds nothing on Deny or a legacy digit answer [132.45ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:276:51)
+(fail) is refused before any prompt without an admission, with a stale one, or with one for another key [132.44ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:296:49)
+(fail) cancelling while it waits ends the comparison on B and keeps nothing on A [149.89ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:315:59)
+(fail) adds a PC on an Add right after a cancelled one: the key that PC was asked for, still admitted there, is asked for again [135.24ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:345:41)
+(fail) asks a PC once when two windows add it together: the second is told it is being added [144.51ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:371:42)
+(fail) reports an older PC as outdated and sends it nothing to pair [140.64ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:383:31)
+(fail) refuses a PC whose ID is not the one its key gives, or whose relay is not a wss: origin [142.14ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:389:49)
+(fail) sends nothing to pair to a PC that runs an older Ovis by the time it is asked, even after it took the start [146.59ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:403:41)
+(fail) takes a ticket for ten minutes only [119.39ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:416:42)
+(fail) writes the key it made for a PC only while that PC's comparison runs, or once that PC is added [123.32ms]
+32 |   const base = appBase.replace(/\/+$/, "");
+33 |   return `${base}/s/${checked.server_id}/${OFFER_PREFIX}${toBase64Url(JSON.stringify(checked))}`;
+34 | }
+35 | 
+36 | export function decodeOffer(url: string): RelayOffer | null {
+37 |   const parsed = new URL(url);
+                      ^
+TypeError: Invalid URL
+ input: "undefined",
+  code: "ERR_INVALID_URL"
+
+      at decodeOffer (<worktree>/shared/relay-offer.ts:37:18)
+      at accountPcs (<worktree>/server/relay-pc-account.contract.test.ts:79:37)
+      at async <anonymous> (<worktree>/server/relay-pc-account.contract.test.ts:425:47)
+(fail) refuses to pair this PC with itself [107.38ms]
+
+ 0 pass
+ 40 fail
+ 77 expect() calls
+Ran 40 tests across 2 files. [5.46s]

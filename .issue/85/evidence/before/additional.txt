@@ -1,0 +1,224 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/relay/new-session.contract.test.ts:
+{"time":"2026-12-09T00:21:56.517Z","event":"herdr.rpc.failed","episode_id":"b5c2bad0-a48c-46b6-b2f4-4839cb174a58","operation":"ping","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxfdvbtw-1","phase":"connect","elapsed_ms":1,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-09T00:21:56.680Z","event":"herdr.rpc.recovered","episode_id":"b5c2bad0-a48c-46b6-b2f4-4839cb174a58","operation":"ping","code":"connect_failed","failures":2,"suppressed":1,"since_first_failure_ms":163,"request_id":"br-mxfdvbxe-3","phase":"response","elapsed_ms":37,"connect_ms":34,"timeout_ms":10000,"pending":0}
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:175:25)
+(fail) a new phone with a code that holds is named to the relay and closed 4403; no device is made and the code is not spent [368.99ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:191:25)
+(fail) a device this PC knows signs in and stays, and a session already open stays, while a new phone is refused [246.89ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:209:25)
+(fail) a phone this PC knows that pairs again with the key it saved is not named: it gets in, as a second device of that key [372.81ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:227:25)
+(fail) a phone that finishes pairing after the PC stopped sending its pass, while the relay still honors it, is refused all the same [219.67ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:245:25)
+(fail) a client that only knows the server_id learns nothing of the limit: a wrong code fails as ever and nothing is named [221.07ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:260:25)
+(fail) a new phone that arrived while the PC was away is named and refused once the PC is back [178.02ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:279:25)
+(fail) a relay in grace past its enforce_at enforces: a new phone is refused [205.38ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:293:27)
+(fail) with a pass that allows new sessions, a new phone pairs and the PC names nobody [382.86ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:293:27)
+(fail) with a v1 pass, a new phone pairs and the PC names nobody [153.77ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:293:27)
+(fail) with a relay in grace before its enforce_at, a new phone pairs and the PC names nobody [176.84ms]
+108 |     get synced() { return bounded(synced.promise); },
+109 |     expectSync() { synced = deferred<void>(); },
+110 |     newSessionFrames: () => sentOnControl.filter((frame) => frame.includes('"new_session"')),
+111 |     async offer(): Promise<RelayOffer> {
+112 |       const response = await fetch(`${base}/api/relay/offer`, { method: "POST", headers: { origin: base, "x-herdr-update": "1" } });
+113 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at offer (<base>/server/relay/new-session.contract.test.ts:113:31)
+      at async <anonymous> (<base>/server/relay/new-session.contract.test.ts:293:27)
+(fail) with a relay with passes off, a new phone pairs and the PC names nobody [276.78ms]
+
+server/tailnet-pcs.contract.test.ts:
+134 |   // only an address the list found is asked for a code
+135 |   expect((await ask("POST", { url: "http://127.0.0.1:9" })).status).toBe(404);
+136 | 
+137 |   const added = await ask("POST", { url: serveUrl });
+138 |   if (mode === "target-bound") return expectPcAddRefused(added, mode, b);
+139 |   expect(added.status).toBe(201);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 201
+Received: 409
+
+      at <anonymous> (<base>/server/tailnet-pcs.contract.test.ts:139:24)
+(fail) Tailnet one-tap PC add follows the live account binding: off [332.25ms]
+134 |   // only an address the list found is asked for a code
+135 |   expect((await ask("POST", { url: "http://127.0.0.1:9" })).status).toBe(404);
+136 | 
+137 |   const added = await ask("POST", { url: serveUrl });
+138 |   if (mode === "target-bound") return expectPcAddRefused(added, mode, b);
+139 |   expect(added.status).toBe(201);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 201
+Received: 409
+
+      at <anonymous> (<base>/server/tailnet-pcs.contract.test.ts:139:24)
+(fail) Tailnet one-tap PC add follows the live account binding: unbound [385.01ms]
+{"time":"2026-12-09T00:22:02.113Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:22:02.336Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:22:02.570Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:22:02.978Z","event":"relay.session.closed","reason":"carrier_lost"}
+174 |   const { serveUrl, local } = await pcB("me@example.com", { codeServerId: "f".repeat(43) });
+175 |   const { ask, base } = await pcA([{ name: "pc-b", user: "9007199254740993" }], { "pc-b.tail.ts.net": serveUrl }, local);
+176 |   await ask("GET");
+177 |   const added = await ask("POST", { url: serveUrl });
+178 |   expect(added.status).toBe(409);
+179 |   expect((await added.json() as { error: { code: string } }).error.code).toBe("tailnet_mismatch");
+                                                                               ^
+error: expect(received).toBe(expected)
+
+Expected: "tailnet_mismatch"
+Received: "tailnet_no_code"
+
+      at <anonymous> (<base>/server/tailnet-pcs.contract.test.ts:179:74)
+(fail) adds nothing when the relay finds another PC than the one that gave the code [225.87ms]
+{"time":"2026-12-09T00:22:03.400Z","event":"machine.local.failed","episode_id":"2aa8037e-9fde-46e4-a1ce-a19d5915434f","operation":"snapshot","code":"refresh_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":0}
+
+ 17 pass
+ 14 fail
+ 144 expect() calls
+Ran 31 tests across 2 files. [7.85s]
