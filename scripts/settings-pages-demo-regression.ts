@@ -211,6 +211,13 @@ try {
               [label("Loading…")]);
             if (name === "Appearance" && process.env.UI_EVIDENCE_DIR) await page.screenshot({ path: join(process.env.UI_EVIDENCE_DIR, `select-arrows-${width}-${language}.png`), animations: "disabled" });
             await checkSelectArrows(page);
+            assert.deepEqual(await page.locator(".settings-body:not([hidden]) a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href")!).filter((href) => /github\.com\/Mineru98\/ovis([/?#]|$)/.test(href))), [],
+              `${name} links a demo visitor to the private source repository`);
+            if (name === "About") {
+              const repository = page.locator(".settings-body:not([hidden]) .settings-about a");
+              assert.equal(await repository.getAttribute("href"), "https://github.com/Mineru98/ovis-releases");
+              assert.equal(await repository.textContent(), "github.com/Mineru98/ovis-releases");
+            }
             // the accounts no agent signs in to are Usage's (Other accounts); an agent's own are in its row on Agents
             if (name === "Usage") await page.locator(".usage-accounts-row").first().waitFor();
             if (name === "Chat") {
