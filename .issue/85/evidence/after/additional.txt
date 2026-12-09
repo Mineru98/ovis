@@ -1,0 +1,50 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/relay/new-session.contract.test.ts:
+{"time":"2026-12-09T00:24:55.967Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:56.471Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:24:56.623Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:24:56.643Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:56.852Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:56.853Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:57.785Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:24:58.116Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:24:58.170Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:58.303Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:58.308Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:58.887Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:24:59.410Z","event":"relay.session.closed","reason":"auth_failed"}
+{"time":"2026-12-09T00:24:59.551Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:00.557Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:00.966Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:01.198Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:01.309Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:01.492Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:01.534Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:01.856Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:01.935Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:02.068Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:02.071Z","event":"relay.session.closed","reason":"carrier_lost"}
+
+ 11 pass
+ 0 fail
+ 83 expect() calls
+Ran 11 tests across 1 file. [7.15s]
+
+bun test v1.4.3 (c6da4a4d3)
+
+server/tailnet-pcs.contract.test.ts:
+{"time":"2026-12-09T00:25:03.618Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:04.174Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:05.369Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":1}
+{"time":"2026-12-09T00:25:05.909Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:08.524Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:08.703Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:09.292Z","event":"relay.session.accepted","origin":"local-pairing","role":"drive","device_no":null}
+{"time":"2026-12-09T00:25:10.438Z","event":"relay.session.closed","reason":"carrier_lost"}
+{"time":"2026-12-09T00:25:11.203Z","event":"machine.local.failed","episode_id":"83ed7880-51d1-475d-af19-cabb9e105923","operation":"snapshot","code":"refresh_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":0}
+
+ 20 pass
+ 0 fail
+ 118 expect() calls
+Ran 20 tests across 1 file. [10.54s]
