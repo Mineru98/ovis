@@ -94,6 +94,35 @@ bun scripts/verify-ui.ts        # probes desktop/phone x dark/light on the dispo
 `bun run test:ssh`. Tests and screenshots use panes and state they create themselves, never your
 running terminals.
 
+### Docker SSH account test
+
+Run the real SSH account fixture in a disposable Linux environment with Bun and the Docker CLI:
+
+```bash
+bun test server/ssh-account-add.test.ts server/ssh-docker-isolation.test.ts
+```
+
+The test needs a direct root-owned `/usr/bin/dockerd` listening on `/run/docker.sock`, a
+root-owned socket path protected from replacement, and permission to connect to the socket and
+inspect the daemon's `/proc/<pid>/exe`. The executable must also be root-owned and not writable by
+other users. Unset `DOCKER_HOST` and `DOCKER_CONTEXT`; custom endpoints are refused. Socket proxies,
+rootless Docker and Docker Desktop do not satisfy the peer check. Docker access is privileged and can
+allow control of the host. Use a disposable environment, and do not interrupt an existing Docker
+service to make this test run.
+
+The test uses `SO_PEERCRED` to verify the peer of a probe connection only. The Docker CLI opens
+separate connections to the fixed socket; those connections are not individually peer-verified.
+The image build needs network access to obtain its base image and install packages. The test container
+runs with `--network none`.
+
+A successful run shows the outer test `SSH account tests run against a disposable container account`
+as passed and the container output with `4 pass` and `0 fail`. If the fixture does not detect
+OpenSSH 9.4 or newer, the stdio socket test skips instead: the output shows `3 pass`, `1 skip`, `0 fail` and
+`SSH stdio socket test skipped: OpenSSH 9.4 or newer not detected`. That is a partial pass, not full
+coverage. A warning beginning `SSH account tests skipped: Docker unavailable or unverified` means the
+outer test did not run, even if Bun exits successfully. Fix the environment and rerun; do not weaken
+the checks.
+
 ### Native Windows pane-fit QA
 
 On the designated Windows QA VM, `scripts/windows-pane-fit-qa.ts` checks the native control
