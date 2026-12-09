@@ -75,7 +75,7 @@ await withDemoBrowser({ tempPrefix: "herdr-theme-file-demo-" }, async ({ browser
         assert.equal(await inline(page, "--bg"), "", `${where}: a built-in theme's colours are the stylesheet's`);
         const format = dialog.getByRole("link", { name: "File format", exact: true });
         assert.ok(await format.isVisible(), `${where}: the link to the file format is in sight`);
-        assert.match(await format.getAttribute("href") ?? "", /\/docs\/themes\.md$/);
+        assert.equal(await format.getAttribute("href"), "https://github.com/Mineru98/ovis-releases", `${where}: the demo's visitor cannot open the private source repository`);
         if (evidence) await page.screenshot({ path: join(evidence, `theme-file-before-${width}-${scheme}.png`) });
 
         await picker.setInputFiles(file("notes.txt", "hello, this is not a theme"));

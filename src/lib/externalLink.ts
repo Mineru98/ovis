@@ -13,6 +13,7 @@ import { createElement, type AnchorHTMLAttributes, type MouseEvent, type ReactEl
 import { isWebLink } from "../../shared/terminal-links.ts";
 import { isForwardBind, isForwardLoopbackHost, LOCAL_MACHINE, type Machine, type MachineForwardRequest, type MachineForwardResponse } from "../../shared/machines.ts";
 import { machineRequest } from "./api.ts";
+import { demoRepositoryAddress } from "./demo.ts";
 import { inMacApp, inNativeApp } from "./nativeApp.ts";
 import { safariAddress } from "./safariLinks.ts";
 import { getTransport } from "./transport.ts";
@@ -179,7 +180,8 @@ function resolvedHref(href: string): string {
   try { return new URL(href, location.origin).href; } catch { return href; }
 }
 
-export function ExternalLink({ kind, referrer = false, href, onClick, ...props }: ExternalLinkProps): ReactElement {
+export function ExternalLink({ kind, referrer = false, href: given, onClick, ...props }: ExternalLinkProps): ReactElement {
+  const href = given === undefined ? undefined : demoRepositoryAddress(given);
   const click = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
     // only a plain click: a modified one keeps what the browser or the app does with it

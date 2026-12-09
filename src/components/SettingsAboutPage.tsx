@@ -15,7 +15,9 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { RuntimeMove } from "./RuntimeMove.tsx";
 import { HerdrUpdateControls, PreviewAppUpdate, UpdateControls } from "./UpdateControls.tsx";
 import { ExternalLink } from "../lib/externalLink.ts";
+import { demoRepositoryAddress } from "../lib/demo.ts";
 
+const SOURCE = "https://github.com/Mineru98/ovis";
 const RUNTIME_HELP = "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#herdr-app-terminals";
 
 function PluginsGroup() {
@@ -149,7 +151,7 @@ export function AboutPage({ updates, herdrVersion, herdrRuntime, herdrRuntimeFac
       <SettingsGroup title={t("About")} className="settings-about" section="about">
         <div className="settings-row">
           <div className="settings-row-text">
-            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href="https://github.com/Mineru98/ovis">github.com/Mineru98/ovis</ExternalLink></span>
+            <span className="settings-label-line"><Globe className="settings-row-icon" aria-hidden="true" /><ExternalLink kind="link" className="settings-link" href={SOURCE}>{demoRepositoryAddress(SOURCE).replace("https://", "")}</ExternalLink></span>
           </div>
         </div>
       </SettingsGroup>

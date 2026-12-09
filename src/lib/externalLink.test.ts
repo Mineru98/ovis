@@ -26,6 +26,21 @@ describe("ExternalLink", () => {
       .toBe('<a href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Sign in</a>');
   });
 
+  it("sends a demo visitor to the public releases repository instead of the private source", () => {
+    const page = globalThis as { __ovisDemo?: unknown };
+    const hrefOf = (href: string): string | undefined => /href="([^"]*)"/.exec(renderToStaticMarkup(createElement(ExternalLink, { kind: "link", href }, "x")))?.[1];
+    const source = ["https://github.com/Mineru98/ovis", "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#updates"];
+    const other = ["https://github.com/Mineru98/ovis-releases#readme", "https://github.com/Mineru98/ovis-theme", "https://ovis.sh/"];
+    expect(source.map(hrefOf)).toEqual(source);
+    page.__ovisDemo = true;
+    try {
+      expect(source.map(hrefOf)).toEqual(["https://github.com/Mineru98/ovis-releases", "https://github.com/Mineru98/ovis-releases"]);
+      expect(other.map(hrefOf)).toEqual(other);
+    } finally {
+      delete page.__ovisDemo;
+    }
+  });
+
   it("sends the referrer only when asked, to the app's own page", () => {
     expect(renderToStaticMarkup(createElement(ExternalLink, { kind: "ovis", referrer: true, href: "/api/file/view?path=a.html" }, "Open")))
       .toBe('<a href="/api/file/view?path=a.html" target="_blank" rel="noopener">Open</a>');
