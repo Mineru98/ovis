@@ -14,6 +14,7 @@ import { channelBinding, importPublicKey } from "../../shared/relay-e2ee.ts";
 import { ACCOUNT_FEATURE, ACCOUNT_LISTING_ERRORS, FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE } from "../../shared/relay-mux.ts";
 import { decodeOffer } from "../../shared/relay-offer.ts";
 import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../../shared/relay-pair-sas.ts";
+import { GLOBAL_APP } from "../../shared/relay-regions.ts";
 import { readDeviceRegistry } from "../devices.ts";
 import { createServer } from "../index.ts";
 import { DirectCarrier } from "../relay/direct.ts";
@@ -70,7 +71,7 @@ async function startedAgain(f: Pc, from: Served): Promise<Served> {
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-readd-"));
   cpSync(from.stateDir, stateDir, { recursive: true });
   const app = createServer({ stateDir, port: 0, hostname: "127.0.0.1", token: "", tailscaleOwner: null, registerBridge: false, sidecar: false,
-    relay: new RelayService({ stateDir, relay: "wss://relay.test", connect: () => idleSocket(), accountService: "https://account.test", accountFetch: f.account.fetch }),
+    relay: new RelayService({ stateDir, app: GLOBAL_APP, relay: "wss://relay.test", connect: () => idleSocket(), accountService: "https://account.test", accountFetch: f.account.fetch }),
     accountOpensAll: true, accountService: { url: "https://account.test", fetch: f.account.fetch } });
   const closes: (() => void)[] = [];
   ends.push(async () => { for (const end of closes) end(); await app.stop(); rmSync(stateDir, { recursive: true, force: true }); });
