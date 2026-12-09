@@ -1,0 +1,15 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/ssh-account-add.test.ts:
+SSH account tests skipped: Docker unavailable or unverified: cannot verify Docker socket peer and protected path
+(skip) SSH account tests run against a disposable container account
+
+server/ssh-docker-isolation.test.ts:
+(pass) custom Docker endpoints never receive SSH fixture source [418.09ms]
+
+ 1 pass
+ 1 skip
+ 0 fail
+ 12 expect() calls
+Ran 2 tests across 2 files. [447.00ms]
+exit=0

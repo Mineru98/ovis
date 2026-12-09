@@ -1,0 +1,27 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/ssh-account-add.test.ts:
+{"time":"2026-12-09T04:17:40.350Z","event":"herdr.rpc.failed","episode_id":"513c6ac4-5c78-4ad9-8f1e-d413774d3c5b","operation":"ping","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxfmaha5-1","phase":"connect","elapsed_ms":1,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-09T04:17:40.552Z","event":"herdr.rpc.recovered","episode_id":"513c6ac4-5c78-4ad9-8f1e-d413774d3c5b","operation":"ping","code":"connect_failed","failures":2,"suppressed":1,"since_first_failure_ms":202,"request_id":"br-mxfmahd0-3","phase":"response","elapsed_ms":101,"connect_ms":0,"timeout_ms":10000,"pending":0}
+bun test v1.4.5 (a7733435c)
+
+server/container-ssh-account-add.test.ts:
+(pass) an unknown host key the person does not confirm: no connection, nothing remembered [126.87ms]
+(pass) a confirmed host key connects, and the PC's owner socket answers through the connection's own folder; a changed key is refused unasked [335.18ms]
+(pass) as on Windows, with no connection sharing: the PC's owner socket answers on an ssh of its own for each request [478.58ms]
+(pass) a key the PC does not accept fails: no password is ever asked, even where the server takes one [119.54ms]
+
+ 4 pass
+ 0 fail
+ 17 expect() calls
+Ran 4 tests across 1 file. [1242.00ms]
+(pass) SSH account tests run against a disposable container account [1810.48ms]
+
+server/ssh-docker-isolation.test.ts:
+(pass) custom Docker endpoints never receive SSH fixture source [515.27ms]
+
+ 2 pass
+ 0 fail
+ 16 expect() calls
+Ran 2 tests across 2 files. [2.62s]
+exit=0
