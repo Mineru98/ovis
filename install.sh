@@ -143,51 +143,62 @@ old_stop_failed() {
   fail "could not stop the server of the old id $1, so nothing was moved. Stop it (herdr plugin action invoke $1.stop, or restart herdr), then run this again."
 }
 adopt_legacy_config() {
-  old=$(herdr plugin config-dir "$1" 2>/dev/null </dev/null) || return 0
-  new=$(herdr plugin config-dir "$PLUGIN" 2>/dev/null </dev/null) || return 0
-  pending="$new/.ovis-migration-pending"
-  complete="$new/.ovis-migration-complete"
-  [ ! -e "$complete" ] || return 0
-  if [ ! -e "$pending" ]; then
-    [ -e "$old/env" ] || [ -e "$old/.env" ] || return 0
-    has_settings=0
-    [ ! -e "$new/env" ] && [ ! -e "$new/.env" ] || has_settings=1
-    if [ "$has_settings" = 1 ]; then
-      for name in env .env; do
-        if [ -e "$old/$name" ] && [ ! -e "$new/$name" ]; then
-          say "Existing settings were kept. A missing file may have been deleted or an earlier migration may have stopped. Compare $old and $new. To restore a missing file, copy only the file you want with cp -pi \"OLD_FILE\" \"NEW_FILE\", replacing those paths; do not overwrite current settings." >&2
-          break
-        fi
-      done
-    fi
-    mkdir -p "$new"
-    if [ "$has_settings" = 1 ]; then record=$complete; else record=$pending; fi
-    record_dir=$(mktemp -d "$new/.ovis-migration-XXXXXX") || return 1
-    (umask 077; printf '1 %s\n' "$1" > "$record_dir/record") || return 1
-    ln "$record_dir/record" "$record" 2>/dev/null || [ -e "$record" ] || return 1
-    rm -rf "$record_dir"
-  fi
-  [ ! -e "$complete" ] || return 0
-  source=$(cat "$pending") || return 1
-  case "$source" in
-    '1 devswha.ovis') source_id=devswha.ovis ;;
-    '1 devswha.herdr-web-ui') source_id=devswha.herdr-web-ui ;;
-    *) return 1 ;;
-  esac
-  old=$(herdr plugin config-dir "$source_id" 2>/dev/null </dev/null) || return 1
-  [ -d "$old" ] || return 1
-  temp=$(mktemp -d "$new/.ovis-migration-XXXXXX") || return 1
-  for name in env .env; do
-    [ -e "$old/$name" ] && [ ! -e "$new/$name" ] || continue
-    cp -p "$old/$name" "$temp/$name" || return 1
-    ln "$temp/$name" "$new/$name" 2>/dev/null || [ -e "$new/$name" ] || return 1
-  done
-  rm -rf "$temp"
-  mv "$pending" "$complete"
+  old=$(herdr plugin config-dir "$1" 2>/dev/null </dev/null) || return 1
+  new=$(herdr plugin config-dir "$PLUGIN" 2>/dev/null </dev/null) || return 1
+  [ ! -e "$new/.ovis-migration-complete" ] || return 0
+  [ -e "$old/env" ] || [ -e "$old/.env" ] || [ -e "$new/.ovis-migration-pending" ] || return 0
+  command -v perl >/dev/null 2>&1 || { say "settings migration requires Perl; no settings were moved" >&2; return 1; }
+  mkdir -p "$new" || return 1
+  perl - "$old" "$new" "$1" <<'OVIS_MIGRATION'
+use strict;
+use warnings;
+use Fcntl qw(:DEFAULT :flock);
+use File::Copy qw(copy);
+use File::Temp qw(tempdir);
+my ($old, $new, $id) = @ARGV;
+my $guard = "$new/.ovis-migration.lock.guard";
+sysopen(my $lock, $guard, O_RDWR | O_CREAT | O_NOFOLLOW, 0600) or die "cannot open migration lock: $!\n";
+flock($lock, LOCK_EX) or die "cannot lock migration: $!\n";
+my $pending = "$new/.ovis-migration-pending";
+my $complete = "$new/.ovis-migration-complete";
+exit 0 if -e $complete;
+if (!-e $pending) {
+  exit 0 unless -e "$old/env" || -e "$old/.env";
+  my $has_settings = -e "$new/env" || -e "$new/.env";
+  if ($has_settings && ((-e "$old/env" && !-e "$new/env") || (-e "$old/.env" && !-e "$new/.env"))) {
+    warn "Existing settings were kept. A missing file may have been deleted or an earlier migration may have stopped. Compare $old and $new. To restore a missing file, copy only the file you want with cp -pi \"OLD_FILE\" \"NEW_FILE\", replacing those paths; do not overwrite current settings.\n";
+  }
+  my $tmp = tempdir('.ovis-migration-XXXXXX', DIR => $new, CLEANUP => 1);
+  sysopen(my $record, "$tmp/record", O_WRONLY | O_CREAT | O_EXCL, 0600) or die "cannot create migration record: $!\n";
+  print $record "1 $id\n" or die "cannot write migration record: $!\n";
+  close($record) or die "cannot close migration record: $!\n";
+  my $target = $has_settings ? $complete : $pending;
+  link("$tmp/record", $target) || -e $target or die "cannot publish migration record: $!\n";
+}
+exit 0 if -e $complete;
+open(my $record, '<', $pending) or die "cannot read migration record: $!\n";
+my $source = <$record> // '';
+close($record) or die "cannot close migration record: $!\n";
+$source =~ /\A1 (devswha\.ovis|devswha\.herdr-web-ui)\n?\z/ or die "invalid migration record\n";
+open(my $config, '-|', 'herdr', 'plugin', 'config-dir', $1) or die "cannot find migration source: $!\n";
+$old = <$config> // '';
+close($config) or die "cannot find migration source\n";
+chomp($old);
+-d $old or die "migration source is unavailable\n";
+my $tmp = tempdir('.ovis-migration-XXXXXX', DIR => $new, CLEANUP => 1);
+for my $name ('env', '.env') {
+  next if !-e "$old/$name" || -e "$new/$name";
+  my @stat = stat("$old/$name") or die "cannot stat migration source: $!\n";
+  copy("$old/$name", "$tmp/$name") or die "cannot copy settings: $!\n";
+  chmod($stat[2] & 0777, "$tmp/$name") or die "cannot preserve settings permissions: $!\n";
+  link("$tmp/$name", "$new/$name") || -e "$new/$name" or die "cannot publish settings: $!\n";
+}
+rename($pending, $complete) or die "cannot complete migration: $!\n";
+OVIS_MIGRATION
 }
 # remove_old_plugin <id>: its settings first, then the entry herdr has for it
 remove_old_plugin() {
-  adopt_legacy_config "$1"
+  adopt_legacy_config "$1" || fail "could not safely migrate settings; the old plugin was kept"
   herdr plugin uninstall "$1" </dev/null >/dev/null || fail "could not remove the plugin's old id; run: herdr plugin uninstall $1"
 }
 # a clickable address in a terminal (OSC 8); $terminal is set once, since $(link …) runs in a pipe
