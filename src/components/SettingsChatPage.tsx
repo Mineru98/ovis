@@ -64,7 +64,7 @@ export function ChatPage() {
           </span>
         </SettingsRow>
         {/* the most one message holds on this device; the PC's own limit (MAX_MESSAGE_CHARS) is the highest it goes */}
-        <SettingsRow icon={Ruler} label={t("Message length limit")} description={t("The most characters one message in the message box holds on this device. Typing and pasting stop there, and a quote or comment that would go past it is refused.")} reset={["composerMaxChars"]}>
+        <SettingsRow icon={Ruler} label={t("Message length limit")} description={t("The most characters one message in the message box holds on this device. Typing and pasting stop there, and a quote or comment that would go past it is refused.")} wide reset={["composerMaxChars"]}>
           <Stepper label={t("Message length limit")} value={settings.composerMaxChars} text={t("{count} characters", { count: formatChars(settings.composerMaxChars) })} min={COMPOSER_CHARS_MIN} max={MAX_MESSAGE_CHARS} increment={1_000}
             decreaseLabel={t("Lower the message length limit")} increaseLabel={t("Raise the message length limit")} onChange={(composerMaxChars) => update({ composerMaxChars })}
             unit={t("characters")} range={t("Enter {min}–{max} characters", { min: formatChars(COMPOSER_CHARS_MIN), max: formatChars(MAX_MESSAGE_CHARS) })} />
