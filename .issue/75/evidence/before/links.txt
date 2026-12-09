@@ -1,0 +1,7 @@
+[about]
+github.com/Mineru98/ovis -> https://github.com/Mineru98/ovis
+[appearance]
+File format -> https://github.com/Mineru98/ovis/blob/main/docs/themes.md
+anonymous GET https://github.com/Mineru98/ovis -> 404
+anonymous GET https://github.com/Mineru98/ovis/blob/main/docs/themes.md -> 404
+anonymous GET https://github.com/Mineru98/ovis-releases -> 200
