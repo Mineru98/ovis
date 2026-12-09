@@ -692,6 +692,11 @@
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
+
+  /* the unit is not typed in, so iOS has nothing to zoom for: it keeps the row's size, and the stepper fits a 320px phone */
+  .settings-stepper-value + span {
+    font-size: var(--fs-sm);
+  }
 }
 
 .settings-file-size {
