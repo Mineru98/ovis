@@ -693,8 +693,8 @@
     min-height: var(--touch-target);
   }
 
-  /* the unit is not typed in, so iOS has nothing to zoom for: it keeps the row's size, and the stepper fits a 320px phone */
-  .settings-stepper-value + span {
+  /* a unit of words is not typed in, so iOS has nothing to zoom for: it keeps the row's size, and the stepper fits a 320px phone */
+  .settings-stepper-value-long + span {
     font-size: var(--fs-sm);
   }
 }
@@ -899,6 +899,26 @@
   .settings-row.is-wide > .settings-stepper,
   .settings-row.is-wide > .settings-file-size {
     align-self: flex-end;
+  }
+
+  /* a stacked stepper never runs past its row, at any text size: the unit's words give way, the number and the buttons keep their room */
+  .settings-row.is-wide > .settings-stepper {
+    max-width: 100%;
+  }
+
+  .settings-row.is-wide > .settings-stepper > .icon-button,
+  .settings-row.is-wide > .settings-stepper .settings-stepper-value {
+    flex-shrink: 0;
+  }
+
+  .settings-row.is-wide > .settings-stepper .settings-stepper-field {
+    min-width: 0;
+  }
+
+  .settings-row.is-wide > .settings-stepper .settings-stepper-value + span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .settings-row.is-wide:has(> .settings-row-preview) {
