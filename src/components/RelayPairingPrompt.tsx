@@ -218,6 +218,22 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
     node.scrollIntoView({ block: "nearest" });
     if (layer.current?.scrollTop !== scrolled) for (const moved of since.current.keys()) since.current.set(moved, at);
   }, [ids]);
+  /**
+   * When a pointer may press each prompt's Approve. Until then Approve says so (aria-disabled, dimmed): a click there
+   * approves nothing, and must not look as if it would. Set after the effect above has moved `since`.
+   */
+  const [pointerReady, setPointerReady] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useLayoutEffect(() => {
+    setPointerReady(new Map([...since.current].map(([id, from]) => [id, from + APPROVE_POINTER_GUARD_MS])));
+  }, [ids]);
+  const [woke, wake] = useState(0);
+  useEffect(() => {
+    const at = Date.now();
+    const next = Math.min(...[...pointerReady.values()].filter((ready) => ready > at));
+    if (!Number.isFinite(next)) return;
+    const timer = setTimeout(() => wake((count) => count + 1), next - at);
+    return () => clearTimeout(timer);
+  }, [pointerReady, woke]);
   useLayoutEffect(() => {
     const node = layer.current;
     return () => {
@@ -267,6 +283,7 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
       onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) held.current = false; }}>
       {pairings.map((pairing, index) => {
         const deciding = busy?.id === pairing.id ? busy.decision : null;
+        const settling = (pointerReady.get(pairing.id) ?? Infinity) > Date.now();
         // a key's fingerprint is shown as the device shows it; digits in two halves
         const digits = <strong className="relay-pairing-digits">{pairing.own_window === "key" || pairing.own_window === "tailnet" ? pairing.digits : `${pairing.digits.slice(0, 3)} ${pairing.digits.slice(3)}`}</strong>;
         // the device this PC is added from shows an input, not digits (AddPcSheet): its person types this PC's there
@@ -307,6 +324,7 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
             ) : (
               <div className="device-paired-actions">
                 <button type="button" className="btn btn-primary" disabled={deciding !== null} aria-busy={deciding === "approve" ? true : undefined}
+                  aria-disabled={settling || undefined}
                   onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) pressed.current = { id: pairing.id, key: true, at: event.timeStamp }; }}
                   onPointerDown={(event) => { pressed.current = { id: pairing.id, key: false, at: event.timeStamp }; }}
                   onClick={(event) => approve(pairing, event)}>{pairing.own_window === undefined ? t("Approve") : t("Allow")}</button>
