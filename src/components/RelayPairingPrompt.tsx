@@ -219,21 +219,26 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
     if (layer.current?.scrollTop !== scrolled) for (const moved of since.current.keys()) since.current.set(moved, at);
   }, [ids]);
   /**
-   * When a pointer may press each prompt's Approve. Until then Approve says so (aria-disabled, dimmed): a click there
-   * approves nothing, and must not look as if it would. Set after the effect above has moved `since`.
+   * When a pointer and a key may press each prompt's Approve (where `approve` stops dropping them). Until then Approve
+   * says so (aria-disabled, dimmed): a press there approves nothing, and must not look as if it would. Set after the
+   * effect above has moved `since`, and again when Approve takes the focus (`entered` may have moved).
    */
-  const [pointerReady, setPointerReady] = useState<ReadonlyMap<string, number>>(() => new Map());
-  useLayoutEffect(() => {
-    setPointerReady(new Map([...since.current].map(([id, from]) => [id, from + APPROVE_POINTER_GUARD_MS])));
-  }, [ids]);
+  const [ready, setReady] = useState<ReadonlyMap<string, { pointer: number; key: number }>>(() => new Map());
+  const readiness = () => new Map([...since.current].map(([id, from]) => [id, {
+    pointer: from + APPROVE_POINTER_GUARD_MS,
+    key: Math.max(from, entered.current.get(id) ?? from) + APPROVE_KEY_GUARD_MS,
+  }]));
+  useLayoutEffect(() => { setReady(readiness()); }, [ids]);
+  /** the prompt whose Approve has the focus: a key goes to it alone, so its guard for keys is the one it shows */
+  const [keyed, setKeyed] = useState<string | null>(null);
   const [woke, wake] = useState(0);
   useEffect(() => {
     const at = Date.now();
-    const next = Math.min(...[...pointerReady.values()].filter((ready) => ready > at));
+    const next = Math.min(...[...ready.values()].flatMap(({ pointer, key }) => [pointer, key]).filter((time) => time > at));
     if (!Number.isFinite(next)) return;
     const timer = setTimeout(() => wake((count) => count + 1), next - at);
     return () => clearTimeout(timer);
-  }, [pointerReady, woke]);
+  }, [ready, woke]);
   useLayoutEffect(() => {
     const node = layer.current;
     return () => {
@@ -267,7 +272,8 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
 
   return (
     <div ref={layer} className="relay-pairing-layer" role="region" aria-live="assertive" aria-label={t("Devices waiting for approval")}
-      onFocus={(event) => {
+      // in the capture phase: the Approve button's own `onFocus` reads what this records
+      onFocusCapture={(event) => {
         // walked in by Tab from a modal dialog's round: that stop gets the focus back when the last prompt goes.
         // Not from the page (a tap on Approve from a terminal must not raise a phone's keyboard again afterwards)
         const from = event.relatedTarget;
@@ -283,7 +289,7 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
       onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) held.current = false; }}>
       {pairings.map((pairing, index) => {
         const deciding = busy?.id === pairing.id ? busy.decision : null;
-        const settling = (pointerReady.get(pairing.id) ?? Infinity) > Date.now();
+        const settling = ((keyed === pairing.id ? ready.get(pairing.id)?.key : ready.get(pairing.id)?.pointer) ?? Infinity) > Date.now();
         // a key's fingerprint is shown as the device shows it; digits in two halves
         const digits = <strong className="relay-pairing-digits">{pairing.own_window === "key" || pairing.own_window === "tailnet" ? pairing.digits : `${pairing.digits.slice(0, 3)} ${pairing.digits.slice(3)}`}</strong>;
         // the device this PC is added from shows an input, not digits (AddPcSheet): its person types this PC's there
@@ -325,6 +331,8 @@ export function RelayPairingPrompt({ pairings, onDecided }: { pairings: readonly
               <div className="device-paired-actions">
                 <button type="button" className="btn btn-primary" disabled={deciding !== null} aria-busy={deciding === "approve" ? true : undefined}
                   aria-disabled={settling || undefined}
+                  onFocus={() => { setKeyed(pairing.id); setReady(readiness()); }}
+                  onBlur={() => setKeyed((focused) => focused === pairing.id ? null : focused)}
                   onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) pressed.current = { id: pairing.id, key: true, at: event.timeStamp }; }}
                   onPointerDown={(event) => { pressed.current = { id: pairing.id, key: false, at: event.timeStamp }; }}
                   onClick={(event) => approve(pairing, event)}>{pairing.own_window === undefined ? t("Approve") : t("Allow")}</button>

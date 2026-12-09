@@ -487,6 +487,47 @@ describe("the PC's prompt for a device waiting for approval", () => {
     expect(settling()).toBeNull();
   });
 
+  it("says Approve is not ready for a key while the key guard would drop one, as it does for a click", async () => {
+    const field = inSettings("input");
+    const root = await show([request()]);
+    const approve = () => approveOf(prompts(root)[0]!);
+    const settling = () => approve().getAttribute("aria-disabled");
+    // a click is taken after half a second, and the focus is not on Approve: no key is on its way to it
+    await act(async () => { jest.advanceTimersByTime(APPROVE_POINTER_GUARD_MS); });
+    expect(settling()).toBeNull();
+    // the focus walks onto Approve from inside its prompt: its next key is dropped until the first second is over
+    await act(async () => { setActive(approve()); focusEvent(approve(), "focusin", prompts(root)[0]!); });
+    expect(settling()).toBe("true");
+    await act(async () => { click(approve(), KEY); });
+    expect(approved()).toEqual([]);
+    await act(async () => { jest.advanceTimersByTime(APPROVE_KEY_GUARD_MS - APPROVE_POINTER_GUARD_MS - 1); });
+    expect(settling()).toBe("true");
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(settling()).toBeNull();
+    await act(async () => { click(approve(), KEY); });
+    expect(approved()).toEqual(["p1"]);
+    // the focus leaves Approve: a key is not on its way to it, and a click was taken all along
+    await act(async () => { setActive(field); focusEvent(approve(), "focusout", field); });
+    expect(settling()).toBeNull();
+  });
+
+  it("says Approve is not ready again for the first second after the focus came into its prompt from outside", async () => {
+    const field = inSettings("input");
+    setActive(field);
+    const root = await show([request(), request({ id: "p2", label: "desk2" })]);
+    await act(async () => { jest.advanceTimersByTime(5000); });
+    const approve = () => approveOf(prompts(root)[0]!);
+    expect(approve().getAttribute("aria-disabled")).toBeNull();
+    await act(async () => { setActive(approve()); focusEvent(approve(), "focusin", field); });
+    expect(approve().getAttribute("aria-disabled")).toBe("true");
+    // the other prompt's Approve has no focus: it keeps its click's answer
+    expect(approveOf(prompts(root)[1]!).getAttribute("aria-disabled")).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(APPROVE_KEY_GUARD_MS - 1); });
+    expect(approve().getAttribute("aria-disabled")).toBe("true");
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(approve().getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("starts a prompt's guards again where it moved to, and leaves the ones that stayed", async () => {
     const field = makeNode("textarea");
     setActive(field);
