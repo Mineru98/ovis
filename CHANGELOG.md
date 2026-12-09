@@ -10,6 +10,20 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.19] - 2026-12-09
+
+### Changed
+- The installation guide now describes how to install and update compiled and source builds, and
+  when an access token is required. ([#106](https://github.com/Mineru98/ovis/pull/106))
+
+### Fixed
+- Approve and Allow on a device-approval prompt now say a key pressed on them would still be ignored with a
+  short hint, and are marked not ready only while a click would be ignored.
+  ([#108](https://github.com/Mineru98/ovis/pull/108))
+- Settings, Chat: the message length limit stepper no longer runs past its card on a 320px phone.
+  Its name now sits above the stepper there, and the unit beside the number is a little smaller.
+  ([#109](https://github.com/Mineru98/ovis/pull/109))
+
 ## [0.5.18] - 2026-12-09
 
 ### Fixed
@@ -14971,7 +14985,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.18...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.19...HEAD
+[0.5.19]: https://github.com/Mineru98/ovis/compare/v0.5.18...v0.5.19
 [0.5.18]: https://github.com/Mineru98/ovis/compare/v0.5.17...v0.5.18
 [0.5.17]: https://github.com/Mineru98/ovis/compare/v0.5.16...v0.5.17
 [0.5.16]: https://github.com/Mineru98/ovis/compare/v0.5.15...v0.5.16
