@@ -13,8 +13,8 @@ No screenshots: the change is to test scripts and nothing on screen changes, so 
 
 | Script | Before (`origin/main`) | After |
 | --- | --- | --- |
-| `bun scripts/diff-line-notes-demo-regression.ts` | `TimeoutError` at `:218`, `EXIT=1` ([before](.issue/102/evidence/before/diff-line-notes.txt)) | 7 `PASS`, `demo OK`, `EXIT=0` ([after](.issue/102/evidence/after/diff-line-notes.txt)) |
-| `bun scripts/ui-access-regression.ts` | `TimeoutError` at `relay-panel-regression.ts:254`, `EXIT=1` ([before](.issue/102/evidence/before/ui-access.txt)) | 3 `PASS`, `EXIT=0` ([after](.issue/102/evidence/after/ui-access.txt)) |
+| `bun scripts/diff-line-notes-demo-regression.ts` | `TimeoutError` at `:218`, `EXIT=1` ([before](https://github.com/Mineru98/ovis/blob/fix/102-browser-regression-scripts/.issue/102/evidence/before/diff-line-notes.txt)) | 7 `PASS`, `demo OK`, `EXIT=0` ([after](https://github.com/Mineru98/ovis/blob/fix/102-browser-regression-scripts/.issue/102/evidence/after/diff-line-notes.txt)) |
+| `bun scripts/ui-access-regression.ts` | `TimeoutError` at `relay-panel-regression.ts:254`, `EXIT=1` ([before](https://github.com/Mineru98/ovis/blob/fix/102-browser-regression-scripts/.issue/102/evidence/before/ui-access.txt)) | 3 `PASS`, `EXIT=0` ([after](https://github.com/Mineru98/ovis/blob/fix/102-browser-regression-scripts/.issue/102/evidence/after/ui-access.txt)) |
 
 ## Changed files
 
