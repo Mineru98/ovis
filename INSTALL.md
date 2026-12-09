@@ -126,11 +126,11 @@ at a terminal whether the invite's account is the user's; where nobody can answe
 your tool) it refuses
 before installing anything and names the flag to add. Never guess the id.
 
-Running it again keeps what is there (`nothing to do` for a version already installed); two runs at once
+Running it again installs a newer release of the compiled server and restarts Ovis, and says `nothing to do` for a version already installed; a source install is kept as it is. Two runs at once
 take turns through an install lock in `~/.local/share/ovis`: a waiter breaks the lock once the holder's pid no
-longer runs, one breaker at a time. A release
-from before the compiled server, a branch in `OVIS_REF`, an install from source already on the PC, or
-`OVIS_FROM_SOURCE=1` install from source as before ([one rule](#binary-or-source)) (Bun and herdr's plugin checkout, with the release's Rust PTY host). `OVIS_RELEASES_URL` (an https:// address, or a `file://` folder) points
+longer runs, one breaker at a time. A branch
+in `OVIS_REF`, an install from source already on the PC, or
+`OVIS_FROM_SOURCE=1` install from source as before ([one rule](#binary-or-source)) (Bun and herdr's plugin checkout, with the release's Rust PTY host). A release from before the compiled server is refused, and nothing is changed. `OVIS_RELEASES_URL` (an https:// address, or a `file://` folder) points
 it at another place for releases; plain http is refused. On a first install it prints a link
 for a GitHub star, unless the account gh is signed in to has starred the repository already. It
 asks whether to give one only at a terminal, and goes on by itself after 20 seconds: do not answer
@@ -143,8 +143,8 @@ C installs neither herdr nor the plugin. By default it installs the release's co
 to `~/.config/ovis/env`, and starts it with `~/.local/share/ovis/bin/ovis-server plugin start` from a
 user service that starts it again at login: `ovis.service` (`systemctl --user`) on Linux, the
 `sh.ovis.server` LaunchAgent on macOS. Without systemd it starts Ovis once and says how to start it
-again. A source install on herdr-core (`OVIS_FROM_SOURCE=1`, a branch, a release without the compiled
-server, or `~/.local/share/ovis/app` already there, [one rule](#binary-or-source)) instead installs Bun
+again. A source install on herdr-core (`OVIS_FROM_SOURCE=1`, a branch, or `~/.local/share/ovis/app` already
+there, [one rule](#binary-or-source)) instead installs Bun
 when missing, puts Ovis in its own checkout (`~/.local/share/ovis/app`, built as herdr builds the
 plugin) and starts it with `bun ~/.local/share/ovis/app/scripts/plugin.ts start` from the same kind of
 service. `OVIS_RUNTIME=herdr` or `OVIS_RUNTIME=herdr-core` before `sh` picks the runtime instead.
@@ -169,13 +169,12 @@ and `scripts/plugin.ts` run by Bun) when `OVIS_FROM_SOURCE=1` is set (a develope
   `ovis-server.json` at all (GitHub answers 404, or a `file://` folder has none: every release up to v0.5.3). Anything
   else fails: a server error, a network failure, or a manifest that is there but fails its signature, version, size or
   SHA-256 check;
-- `install.sh` today falls back to source when its manifest probe fails with any HTTP error, not only 404: the source
-  of the same tag, from GitHub over TLS. The update work (todo 7 of the relay-fleet plan) narrows it to 404 only. A
-  manifest that is there and fails a check fails, as above;
+- `install.sh` never falls back to source for a release: a manifest that is missing (404), of the shape from
+  before the compiled server, unreachable, or there and failing a check stops it before anything is installed;
 - the plugin's launcher takes the release's binary only when the checkout's `server/` and `shared/` are the git trees
   the signed manifest names: a branch, or main between releases, runs its own sources;
-- over an install of the release's binary, `install.sh` builds no source: asked for one (`OVIS_FROM_SOURCE=1`, a
-  branch, or a tag without the binary), it stops before installing anything and says how to remove the binary first;
+- over an install of the release's binary, `install.sh` builds no source: asked for one (`OVIS_FROM_SOURCE=1` or a
+  branch), it stops before installing anything and says how to remove the binary first;
   when the latest release cannot be checked, it leaves the installed Ovis as it is.
 
 - Success: the command exits 0 and `herdr plugin list` shows `mineru98.ovis`.
@@ -298,7 +297,7 @@ Without HTTPS, a phone can view the app but cannot install it or receive alerts.
 tailscale serve --bg --https=443 http://127.0.0.1:7317
 ```
 
-Or run the one-line installer (method C) again, which installs nothing when the app is there, or
+Or run the one-line installer (method C) again, which installs no Ovis when the app is there (a newer release of its compiled server excepted), or
 `bun scripts/plugin.ts phone` from a source checkout: it runs that command on the first
 free HTTPS port (only on `OVIS_TAILSCALE_HTTPS_PORT` when the user set one, for a user who
 keeps 443 for something else) when Tailscale runs and does not serve the app yet, says how to undo it, and prints the
@@ -349,7 +348,7 @@ Other PCs over SSH are added in Ovis (Settings → Remote PCs → **Add PC**), n
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | Bind address |
 | `PORT` | `7317` | HTTP and WebSocket port |
-| `OVIS_TOKEN` | unset | Token for scripts and proxies. Once set, every client that is not a paired device needs it, the user's own Tailscale login and this PC included |
+| `OVIS_TOKEN` | unset | Token for scripts and proxies. Once set, every client that is not a paired device or a Portal sign-in needs it, the user's own Tailscale login and this PC included |
 | `HERDR_SOCKET` | `~/.config/herdr/herdr.sock` | herdr socket. The plugin follows herdr's session (herdr passes `HERDR_SOCKET_PATH`); a `HERDR_SOCKET` set in the plugin config wins |
 | `OVIS_AUTO_UPDATE` | `0` | `1` installs new versions automatically |
 | `OVIS_STATE_DIR` | `~/.config/ovis` | Push keys, device subscriptions, PC registrations, update builds. Keep it across reinstalls. |
@@ -358,8 +357,9 @@ The old `HERDR_WEB_*` names still work. The [user guide](docs/guide.md#configura
 
 ## Update
 
-A compiled server is the default of methods A and C; a source install is method B, or A and C with
-`OVIS_FROM_SOURCE=1`, a branch, or a release without the compiled server ([one rule](#binary-or-source)).
+A compiled server is the default of methods A and C; a source install is method B, or A or C with
+`OVIS_FROM_SOURCE=1` or a branch, or A on a release without the compiled server, or C where a source
+install or a herdr plugin it did not link is already on the PC ([one rule](#binary-or-source)).
 
 - Compiled server: Settings → **About** shows how and does not update it.
   - Method A: `herdr plugin install Mineru98/ovis --yes` again, then restart the plugin
@@ -370,8 +370,9 @@ A compiled server is the default of methods A and C; a source install is method 
   The new version is built separately and the app restarts only if the build and health check pass.
   It needs a clean checkout: `main` for method B and for herdr-core, herdr's own plugin checkout for a
   plugin.
-- Plugin alternative, for a source plugin: `herdr plugin install Mineru98/ovis --yes` again. It
-  replaces the checkout; restart the plugin afterwards.
+- Plugin alternative, for a source plugin: `OVIS_FROM_SOURCE=1 herdr plugin install Mineru98/ovis --yes`
+  again (without the variable, the reinstall can switch to the compiled server). It replaces the
+  checkout; restart the plugin afterwards.
 - Source alternative: `git pull` on `main`, then restart `bun run start`. The in-app updater only
   offers published releases (`vX.Y.Z` tags); `main` can be ahead of the latest release.
 
