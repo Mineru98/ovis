@@ -6,3 +6,10 @@
 export function demoBuild(): boolean {
   return (globalThis as { __ovisDemo?: unknown }).__ovisDemo === true;
 }
+
+const PRIVATE_SOURCE = /^https:\/\/github\.com\/Mineru98\/ovis([/?#]|$)/;
+const PUBLIC_RELEASES = "https://github.com/Mineru98/ovis-releases";
+
+export function demoRepositoryAddress(url: string): string {
+  return demoBuild() && PRIVATE_SOURCE.test(url) ? PUBLIC_RELEASES : url;
+}
