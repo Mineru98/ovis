@@ -170,7 +170,9 @@ and `scripts/plugin.ts` run by Bun) when `OVIS_FROM_SOURCE=1` is set (a develope
   else fails: a server error, a network failure, or a manifest that is there but fails its signature, version, size or
   SHA-256 check;
 - `install.sh` never falls back to source for a release: a manifest that is missing (404), of the shape from
-  before the compiled server, unreachable, or there and failing a check stops it before anything is installed;
+  before the compiled server, or unreachable stops it at its first probe, before it installs any prerequisite; one
+  that is there and fails its signature, version, size or SHA-256 check stops it later, still before Ovis itself is
+  installed, but a fresh machine in herdr mode may have had herdr installed by then;
 - the plugin's launcher takes the release's binary only when the checkout's `server/` and `shared/` are the git trees
   the signed manifest names: a branch, or main between releases, runs its own sources;
 - over an install of the release's binary, `install.sh` builds no source: asked for one (`OVIS_FROM_SOURCE=1` or a
