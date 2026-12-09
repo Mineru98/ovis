@@ -1,4 +1,18 @@
 {
+  "0.5.18": {
+    "en": {
+      "fixed": ["Approve on a device prompt now shows when it is not ready yet.", "Repository links in the demo app open the public releases repository.", "Settings now says when an old plugin stays installed during a plugin id move.", "Plugin and installer move old settings in turn; files deleted afterward stay deleted."]
+    },
+    "ko": {
+      "fixed": ["기기 승인 창의 승인 버튼이 아직 준비되지 않은 상태를 표시합니다.", "데모 앱의 저장소 링크가 공개 릴리스 저장소로 연결됩니다.", "플러그인 ID를 옮길 때 이전 플러그인이 남는 경우를 설정에서 안내합니다.", "플러그인과 설치 프로그램이 기존 설정을 동시에 옮기지 않으며, 이동 후 삭제한 파일은 되살리지 않습니다."]
+    },
+    "ja": {
+      "fixed": ["デバイス承認の「承認」ボタンが、まだ準備できていない状態を表示します。", "デモアプリのリポジトリリンクが公開リリースリポジトリを開きます。", "プラグイン ID の移行で古いプラグインが残る場合を設定で案内します。", "プラグインとインストーラーは古い設定を一方ずつ移行し、移行後に削除したファイルは復元しません。"]
+    },
+    "zh": {
+      "fixed": ["设备批准提示中的“批准”按钮现在会显示尚未就绪的状态。", "演示应用中的仓库链接现在打开公开发布仓库。", "迁移插件 ID 时，设置会说明旧插件在何种情况下保留。", "插件和安装程序依次迁移旧设置，不会恢复迁移后删除的文件。"]
+    }
+  },
   "0.5.17": {
     "en": {
       "new": ["Reorder saved prompts with a drag handle or keyboard.", "See how to move an old plugin installation to mineru98.ovis."],

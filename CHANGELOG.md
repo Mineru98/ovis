@@ -10,6 +10,25 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.18] - 2026-12-09
+
+### Fixed
+- A device approval prompt's Approve now shows it is not ready for its first half second, when a
+  click on it approves nothing, instead of looking ready and dropping the click without a word.
+  ([#95](https://github.com/Mineru98/ovis/pull/95))
+- Repository links inside the demo app, such as the one under Settings → About, open the public
+  releases repository instead of a page that answers 404 without access to the source.
+  ([#98](https://github.com/Mineru98/ovis/pull/98))
+- Settings no longer says that moving off an old plugin id always removes the old plugin. It now says the
+  old plugin is removed and Ovis restarts only if the old server stops, and that otherwise the old
+  plugin stays and `herdr plugin log list` says what to run.
+  ([#100](https://github.com/Mineru98/ovis/pull/100))
+- On Linux and macOS, the plugin and the installer now take turns when both move the settings of an
+  old plugin id, and do not bring back files deleted after the move finished. A move whose process
+  was killed is resumed on the next run. The installer needs Perl when there are settings to move,
+  and keeps the old plugin if it cannot move them safely.
+  ([#94](https://github.com/Mineru98/ovis/pull/94))
+
 ## [0.5.17] - 2026-12-09
 
 ### Added
@@ -14952,7 +14971,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.17...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.18...HEAD
+[0.5.18]: https://github.com/Mineru98/ovis/compare/v0.5.17...v0.5.18
 [0.5.17]: https://github.com/Mineru98/ovis/compare/v0.5.16...v0.5.17
 [0.5.16]: https://github.com/Mineru98/ovis/compare/v0.5.15...v0.5.16
 [0.5.15]: https://github.com/Mineru98/ovis/compare/v0.5.14...v0.5.15
