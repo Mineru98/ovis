@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "issue": 99,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "3c4d575a6473e971e5609438a3d6d01d5cd42131",
+  "reviewedSha": "e85bbc29e6ae6eb431ca9d903ba0a05730c91fa5",
+  "coverage": {
+    "total_files": 2,
+    "reviewed_files": 2,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/SettingsControls.css",
+      "start_line": 918,
+      "end_line": 922,
+      "category": "bug",
+      "severity": "low",
+      "content": "The unit span is clipped with `overflow: hidden` and no `text-overflow: ellipsis`, so when it gives way the word is cut mid-letter with no sign that text is missing. Measured on the built demo (320px, touch, en, Settings > Chat, stepper inside the card at 38..282, +button 237..281 at every size): at interface font 16px the unit span has scrollWidth 89 vs clientWidth 82; at 18px 100 vs 79; at 20px (UI_FONT_MAX) 111 vs 70, so about 'charac' of 'characters' shows. At the default 14px, and in ko/ja, scrollWidth equals clientWidth (no clip). The fit itself is verified (the previous review's overflow at 18-20px is fixed; stepper left edge stays at 38, inside the card's 21). The unit is aria-hidden and the full text is in the visually hidden output, so it is a cosmetic/low issue only. Consider `text-overflow: ellipsis` next to `overflow: hidden` (SettingsControls.css:347 already uses it elsewhere), or accept the cut as intended."
+    },
+    {
+      "path": "src/components/SettingsControls.css",
+      "start_line": 904,
+      "end_line": 922,
+      "category": "test",
+      "severity": "low",
+      "content": "The new max-width/flex-shrink/min-width guard exists to hold at any interface font size, but nothing in scripts/ asserts that. settings-pages-demo-regression.ts `cutOff` (line 8-40) checks that buttons stay inside their card, but it runs only at the default font size (SETTINGS sets no uiFontSize), where the stepper already fits with about 5px to spare (stepper left 42.9 vs row inner 38); grep finds no regression that sets uiFontSize and measures the Message length limit stepper. A later change to --touch-target, the 7ch input or the unit margin could bring back the 18-20px overflow unnoticed. Optional: add a 320px check with uiFontSize 20 in settings-pages-demo-regression.ts or settings-rows-demo-regression.ts that the +button stays inside `.settings-card`."
+    },
+    {
+      "path": "src/components/SettingsControls.css",
+      "start_line": 696,
+      "end_line": 699,
+      "category": "other",
+      "severity": "low",
+      "content": "Checked, no defect: the unit rule is now scoped to `.settings-stepper-value-long + span`, and `-long` is only added when String(max).length > 2 (SettingsControls.tsx:517); the other unit steppers (Terminal font size max 22, Chat font size max 24, Appearance) have 2-digit maxima, so their 'px' unit is untouched. The 640px guard selectors all use `.settings-row.is-wide > .settings-stepper`: Appearance's steppers sit inside `.settings-font-size`, FileTextSizeRow's inside `.settings-file-size`, the Interface font size row is not `wide`, and Wheel scroll speed is hidden on a phone, so none of them match. The `.settings-stepper-range` message is a sibling of the stepper in the column row, not inside it, so it is not affected. Logical properties keep RTL correct (margin-inline-start, align-self: flex-end, text-align: end). Focus ring is on the input, which is not inside the overflow:hidden span."
+    }
+  ]
+}
