@@ -1,4 +1,22 @@
 {
+  "0.5.19": {
+    "en": {
+      "improved": ["The installation guide now explains compiled and source updates and access tokens."],
+      "fixed": ["Device approval buttons now show when keyboard input is still ignored.", "The Chat settings message length control fits on a 320px phone."]
+    },
+    "ko": {
+      "improved": ["설치 안내서에서 컴파일된 버전과 소스 버전의 업데이트 및 접근 토큰을 설명합니다."],
+      "fixed": ["기기 승인 버튼에서 키보드 입력이 아직 무시되는 상태를 표시합니다.", "320px 너비의 휴대전화에서 채팅 설정의 메시지 길이 조절기가 카드 안에 표시됩니다."]
+    },
+    "ja": {
+      "improved": ["インストールガイドにコンパイル版とソース版の更新方法とアクセストークンの説明を追加しました。"],
+      "fixed": ["デバイス承認ボタンでキーボード入力がまだ無視される状態を表示します。", "幅 320px のスマートフォンでチャット設定のメッセージ長の調整欄がカード内に収まります。"]
+    },
+    "zh": {
+      "improved": ["安装指南现已说明编译版和源码版的更新方法及访问令牌。"],
+      "fixed": ["设备批准按钮现在会显示键盘输入仍被忽略的状态。", "在宽度为 320px 的手机上，聊天设置的消息长度控件不再超出卡片。"]
+    }
+  },
   "0.5.18": {
     "en": {
       "fixed": ["Approve on a device prompt now shows when it is not ready yet.", "Repository links in the demo app open the public releases repository.", "Settings now says when an old plugin stays installed during a plugin id move.", "Plugin and installer move old settings in turn; files deleted afterward stay deleted."]
