@@ -106,7 +106,7 @@ function LegacyPluginSteps({ plugin }: { plugin: NonNullable<UpdateStatus["legac
     <p className="settings-hint">{t("herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.", { id: plugin.id, next: PLUGIN_ID })}</p>
     <CommandLine command={plugin.from_source ? `OVIS_FROM_SOURCE=1 ${install}` : install} copyLabel={t("Copy the install command")} />
     <CommandLine command={`herdr plugin action invoke ${PLUGIN_ID}.start`} copyLabel={t("Copy the start command")} />
-    <p className="settings-hint">{t("Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.")}</p>
+    <p className="settings-hint">{t("Your settings and token are copied over. If the old server stops, the old plugin is removed and Ovis restarts, so this page reconnects. If it does not stop, the old plugin stays, and herdr plugin log list says what to run. herdr panes keep running.")}</p>
   </>;
 }
 
