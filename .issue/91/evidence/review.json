@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 91,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "c9c39488737afefb2534b10a177e7097408f16ec",
+  "reviewedSha": "5dfca13cbb9bd914b03043b27c92cd28cc73d98c",
+  "coverage": {
+    "total_files": 4,
+    "reviewed_files": 4,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/UpdateControls.tsx",
+      "start_line": 109,
+      "end_line": 109,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The new hint says 'If the old server stops, the old plugin is removed'. In scripts/plugin-move.ts:56-58, after the old server stops, `herdr plugin uninstall <id>` can still fail. The old plugin then stays installed and stderr says 'could not remove the old plugin ... Run: herdr plugin uninstall <id>'. Ovis still starts under the new id in that case. INSTALL.md:184-187 leaves this case out as well, so the hint matches the documentation, which is what issue #91 asked for. It is still a small overstatement of what the code does. One option is to make the second sentence cover both cases: 'If the old plugin is not removed, herdr plugin log list says what to run.' The ko/ja/zh strings would need the same change. Not blocking."
+    }
+  ]
+}
