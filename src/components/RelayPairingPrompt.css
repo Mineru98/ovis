@@ -40,3 +40,16 @@
 .relay-pairing-prompt .relay-error {
   color: var(--danger-text);
 }
+
+/* Approve in its first moment, when a click is not taken yet: drawn as a disabled button is */
+.relay-pairing-prompt .btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .relay-pairing-prompt .btn-primary[aria-disabled="true"]:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+}

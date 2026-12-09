@@ -467,6 +467,26 @@ describe("the PC's prompt for a device waiting for approval", () => {
     expect(approved()).toEqual(["p1"]);
   });
 
+  it("says Approve is not ready for as long as a click on it would approve nothing, then takes the click", async () => {
+    const root = await show([request()]);
+    const settling = () => approveOf(prompts(root)[0]!).getAttribute("aria-disabled");
+    expect(settling()).toBe("true");
+    await act(async () => { jest.advanceTimersByTime(APPROVE_POINTER_GUARD_MS - 1); });
+    expect(settling()).toBe("true");
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(settling()).toBeNull();
+    await act(async () => { click(approveOf(prompts(root)[0]!), POINTER); });
+    expect(approved()).toEqual(["p1"]);
+    // one that moves up where another was is new under the pointer: it says so again
+    setActive(document.body);
+    await draw(element([request({ id: "p2", label: "desk2" }), request({ id: "p3", label: "desk3" })]));
+    await act(async () => { jest.advanceTimersByTime(APPROVE_POINTER_GUARD_MS); });
+    await draw(element([request({ id: "p3", label: "desk3" })]));
+    expect(settling()).toBe("true");
+    await act(async () => { jest.advanceTimersByTime(APPROVE_POINTER_GUARD_MS); });
+    expect(settling()).toBeNull();
+  });
+
   it("starts a prompt's guards again where it moved to, and leaves the ones that stayed", async () => {
     const field = makeNode("textarea");
     setActive(field);
