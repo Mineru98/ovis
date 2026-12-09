@@ -1,0 +1,24 @@
+{"time":"2026-12-09T04:05:19.873Z","event":"herdr.rpc.failed","episode_id":"982f4c9a-9660-4b22-9e53-5ea6f70b19df","operation":"ping","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxflulwl-1","phase":"connect","elapsed_ms":27,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-09T04:05:19.976Z","event":"herdr.rpc.recovered","episode_id":"982f4c9a-9660-4b22-9e53-5ea6f70b19df","operation":"ping","code":"connect_failed","failures":2,"suppressed":1,"since_first_failure_ms":104,"request_id":"br-mxflum06-3","phase":"response","elapsed_ms":1,"connect_ms":0,"timeout_ms":10000,"pending":0}
+ui-regression part access: herdr session check-49419e, socket /tmp/hwc-IVEgna/config/herdr/sessions/check-49419e/herdr.sock
+No PTY host: the Rust PTY host cannot run (<worktree>/crates/pty-sidecar/target/release/ovis-pty-sidecar: ENOENT), so herdr's terminals are mirrored; to fix it, run bun scripts/pty-sidecar.ts install for the release's host in bin/, build one with cargo build --release --manifest-path crates/pty-sidecar/Cargo.toml, or set OVIS_PTY_SIDECAR_BIN to a built binary's absolute path, in a folder that lets programs run (not mounted noexec)
+{"time":"2026-12-09T04:05:21.412Z","event":"websocket.failed","episode_id":"f42e9f56-144b-4f03-892d-700b16ecf02f","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}
+PASS Settings sign out: cancel preserves access, failure permits retry, token and paired-device sign out return to the access gate
+{"time":"2026-12-09T04:05:38.540Z","event":"websocket.failed","episode_id":"e2f236b2-1b9e-4efc-9bf2-ca55de3dbb5c","operation":"local","code":"closed","failures":1,"suppressed":0,"since_first_failure_ms":0,"close_code":1005}
+249 |     ownPage.on("pageerror", (error) => pageErrors.push(error.message));
+250 |     await openPhoneSettings(ownPage, fixture.origin);
+251 |     const own = relayUi(ownPage);
+252 |     await own.connect.click();
+253 |     await own.openTab("relay");
+254 |     await own.relayTab.getByTestId("connect-signin").getByRole("button", { name: "Continue with Google", exact: true }).waitFor();
+                                                                                                                              ^
+TimeoutError: waitFor: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('dialog', { name: 'Add a connection', exact: true }).locator('[data-tab-panel="relay"]').getByTestId('connect-signin').getByRole('button', { name: 'Continue with Google', exact: true }) to be visible[22m
+
+  log: [ "  - waiting for getByRole('dialog', { name: 'Add a connection', exact: true }).locator('[data-tab-panel=\"relay\"]').getByTestId('connect-signin').getByRole('button', { name: 'Continue with Google', exact: true }) to be visible" ],
+
+      at checkRelayPanel (<worktree>/scripts/relay-panel-regression.ts:254:121)
+
+Bun v1.4.3 (Linux arm64)
+EXIT=1
