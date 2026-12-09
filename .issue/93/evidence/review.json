@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "issue": 93,
+  "mode": "delegate",
+  "status": "skipped",
+  "skipReason": "리뷰 대상 파일 0개 (INSTALL.md는 ocr 미지원 확장자). 별도 에이전트가 문서 사실을 코드와 대조하고 지적 반영",
+  "base": "main",
+  "mergeBase": "3c4d575a6473e971e5609438a3d6d01d5cd42131",
+  "reviewedSha": "04f9c58ee9fcf09626b4a808a71298b4071ecd10",
+  "findings": []
+}
