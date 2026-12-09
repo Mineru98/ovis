@@ -75,5 +75,5 @@ export const UPDATES_JA: Record<string, string> = {
   "herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.": "herdr では、このインストールがまだ古いプラグイン ID {id} で登録されています。ここで更新しても登録は変わりません。{next} に移行するには、この PC のターミナルで次のコマンドを順に実行してください。",
   "Copy the install command": "インストールコマンドをコピー",
   "Copy the start command": "起動コマンドをコピー",
-  "Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.": "設定とトークンは引き継がれ、古いプラグインは削除されます。Ovis が再起動するためこのページは再接続されますが、herdr のペインは動き続けます。",
+  "Your settings and token are copied over. If the old server stops, the old plugin is removed and Ovis restarts, so this page reconnects. If it does not stop, the old plugin stays, and herdr plugin log list says what to run. herdr panes keep running.": "設定とトークンは引き継がれます。古いサーバーが停止すると、古いプラグインは削除され、Ovis が再起動してこのページは再接続されます。停止しない場合は古いプラグインが残ります。実行するコマンドは herdr plugin log list で確認できます。herdr のペインは動き続けます。",
 };

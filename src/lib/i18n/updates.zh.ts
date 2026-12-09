@@ -75,5 +75,5 @@ export const UPDATES_ZH: Record<string, string> = {
   "herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.": "herdr 中此安装仍以旧插件 ID {id} 登记，在这里更新不会改变它。要迁移到 {next}，请在这台 PC 的终端中按顺序运行以下命令。",
   "Copy the install command": "复制安装命令",
   "Copy the start command": "复制启动命令",
-  "Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.": "设置和令牌会复制过去，旧插件会被移除。Ovis 将重新启动，因此本页面会重新连接，herdr 窗格继续运行。",
+  "Your settings and token are copied over. If the old server stops, the old plugin is removed and Ovis restarts, so this page reconnects. If it does not stop, the old plugin stays, and herdr plugin log list says what to run. herdr panes keep running.": "设置和令牌会复制过去。如果旧服务器停止，旧插件会被移除，Ovis 重新启动，本页面随之重新连接。如果旧服务器没有停止，旧插件会保留，herdr plugin log list 会说明需要运行的命令。herdr 窗格继续运行。",
 };

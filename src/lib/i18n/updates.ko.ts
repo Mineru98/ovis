@@ -75,5 +75,5 @@ export const UPDATES_KO: Record<string, string> = {
   "herdr still lists this install under the old plugin id {id}, and updating here does not change that. To move it to {next}, run these commands in order in a terminal on this PC.": "herdr에는 이 설치가 아직 예전 플러그인 ID({id})로 등록되어 있고, 여기서 업데이트해도 바뀌지 않습니다. 새 ID({next})로 옮기려면 이 PC의 터미널에서 아래 명령을 순서대로 실행하세요.",
   "Copy the install command": "설치 명령 복사",
   "Copy the start command": "시작 명령 복사",
-  "Your settings and token are copied over and the old plugin is removed. Ovis restarts, so this page reconnects, and herdr panes keep running.": "설정과 토큰은 새 플러그인으로 복사되고 예전 플러그인은 제거됩니다. Ovis가 다시 시작되면 이 페이지도 다시 연결되며, herdr 패널은 계속 실행됩니다.",
+  "Your settings and token are copied over. If the old server stops, the old plugin is removed and Ovis restarts, so this page reconnects. If it does not stop, the old plugin stays, and herdr plugin log list says what to run. herdr panes keep running.": "설정과 토큰은 새 플러그인으로 복사됩니다. 예전 서버가 멈추면 예전 플러그인은 제거되고, Ovis가 다시 시작되어 이 페이지도 다시 연결됩니다. 서버가 멈추지 않으면 예전 플러그인이 그대로 남으며, 실행할 명령은 herdr plugin log list에서 확인할 수 있습니다. herdr 패널은 계속 실행됩니다.",
 };

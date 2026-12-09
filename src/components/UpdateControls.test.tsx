@@ -266,6 +266,12 @@ describe("an install under an old plugin id", () => {
     expect(commands(html)).toEqual(["herdr plugin install Mineru98/ovis", start]);
   });
 
+  it.each([true, false])("says the old plugin is removed only if its server stops, and stays otherwise (bare %p)", (bare) => {
+    const html = render(bare, model({ legacy_plugin: { id: "devswha.ovis", from_source: true } }));
+    expect(html).toContain("If the old server stops, the old plugin is removed and Ovis restarts, so this page reconnects.");
+    expect(html).toContain("If it does not stop, the old plugin stays, and herdr plugin log list says what to run.");
+  });
+
   it("keeps the commands beside the reason updates are blocked", () => {
     const html = render(true, model({ blocked_reason: blocked.blocked_reason, legacy_plugin: { id: "devswha.ovis", from_source: true } }));
     expect(html).toContain("Switch the source checkout to main to update.");
