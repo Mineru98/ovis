@@ -43,13 +43,16 @@ git --version
 
 | Method | When | Updates |
 | --- | --- | --- |
-| **A. herdr plugin** (default) | The user wants it to start with herdr | In-app: Settings → About |
+| **A. herdr plugin** (default) | The user wants it to start with herdr | Compiled server (the default): `herdr plugin install` again. From source: in-app, Settings → About |
 | **B. Source checkout** | The user wants to develop it, or asks for a clone | In-app, while the checkout stays on a clean `main` |
-| **C. One-line installer** | The user agrees to install what is missing (herdr and Bun), to let Tailscale serve the app, and, where herdr is not running, to have herdr started at login (and at boot, with lingering) | In-app, like A |
+| **C. One-line installer** | The user agrees to install what is missing (herdr, and Bun for a source install), to let Tailscale serve the app, and, where herdr is not running, to have herdr started at login (and at boot, with lingering) | Compiled server (the default): run the installer again. From source: in-app, like B |
+
+[Update](#update) has the steps for each.
 
 Methods A and B clone the private `Mineru98/ovis` repository. The user needs repository read access
 and Git authentication configured on this PC before running either method. Method C needs the same access
-and authentication when it clones source, including for herdr-core, `OVIS_FROM_SOURCE=1`, or a branch.
+and authentication only when it installs from source ([one rule](#binary-or-source)), which includes
+`OVIS_FROM_SOURCE=1` and a branch; its default compiled install, on herdr or herdr-core, clones nothing.
 Do not put credentials in the clone URL or a log.
 
 Use A unless the user says otherwise. C is A plus the prerequisites and step 5 in one command,
@@ -134,14 +137,19 @@ asks whether to give one only at a terminal, and goes on by itself after 20 seco
 the question, and do not star the repository for the user.
 
 On a Linux or macOS PC that has herdr-core (`hc`, the core the Herdr desktop app runs on) and no herdr,
-C installs neither herdr nor the plugin. It installs Bun when missing, puts Ovis in its own checkout
-(`~/.local/share/ovis/app`, built as herdr builds the plugin), writes `OVIS_RUNTIME=herdr-core` and
-the hc it found (`OVIS_HC_BIN`) to `~/.config/ovis/env`, and starts it with `bun ~/.local/share/ovis/app/scripts/plugin.ts start` from a
+C installs neither herdr nor the plugin. By default it installs the release's compiled server into
+`~/.local/share/ovis` as above, with no Bun and no source checkout, and records the runtime in
+`~/.local/share/ovis/runtime`. It writes `OVIS_RUNTIME=herdr-core` and the hc it found (`OVIS_HC_BIN`)
+to `~/.config/ovis/env`, and starts it with `~/.local/share/ovis/bin/ovis-server plugin start` from a
 user service that starts it again at login: `ovis.service` (`systemctl --user`) on Linux, the
 `sh.ovis.server` LaunchAgent on macOS. Without systemd it starts Ovis once and says how to start it
-again. `OVIS_RUNTIME=herdr` or `OVIS_RUNTIME=herdr-core` before `sh` picks the runtime instead.
+again. A source install on herdr-core (`OVIS_FROM_SOURCE=1`, a branch, a release without the compiled
+server, or `~/.local/share/ovis/app` already there, [one rule](#binary-or-source)) instead installs Bun
+when missing, puts Ovis in its own checkout (`~/.local/share/ovis/app`, built as herdr builds the
+plugin) and starts it with `bun ~/.local/share/ovis/app/scripts/plugin.ts start` from the same kind of
+service. `OVIS_RUNTIME=herdr` or `OVIS_RUNTIME=herdr-core` before `sh` picks the runtime instead.
 Where the herdr plugin already runs Ovis, it does not add a second one: it says to set
-`OVIS_RUNTIME=herdr-core` in the plugin's own settings instead. Updates work as for the plugin.
+`OVIS_RUNTIME=herdr-core` in the plugin's own settings instead. [Update](#update) says how each updates.
 
 ## 3A. Install as a herdr plugin
 
@@ -301,7 +309,8 @@ code, or the exact command still to run. Who gets in:
   server compares it with this PC's. Nothing to configure. Other people's logins are refused, and
   tagged devices (no person's login) need pairing. If the user's own phone is asked to pair anyway,
   `OVIS_TAILSCALE_SERVE_ONLY=1` lets it in without a code on a tailnet one login owns
-  ([Access and safety](docs/guide.md#access-and-safety)).
+  ([Access and safety](docs/guide.md#access-and-safety)). With `OVIS_TOKEN` set, that login enters the
+  token once on each device too, as any other client does.
 - Any other device (someone else's, or a LAN or public address) is paired: **Settings → Phone & devices**
   on the PC shows a six-digit code and a QR code; the device enters it once. On a headless PC with
   no browser, find the plugin path with `herdr plugin list` (herdr 0.9.4 moved plugin checkouts),
@@ -340,7 +349,7 @@ Other PCs over SSH are added in Ovis (Settings → Remote PCs → **Add PC**), n
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | Bind address |
 | `PORT` | `7317` | HTTP and WebSocket port |
-| `OVIS_TOKEN` | unset | Token for scripts and proxies. Once set, every client that is not a paired device or the user's own Tailscale login needs it, this PC included |
+| `OVIS_TOKEN` | unset | Token for scripts and proxies. Once set, every client that is not a paired device needs it, the user's own Tailscale login and this PC included |
 | `HERDR_SOCKET` | `~/.config/herdr/herdr.sock` | herdr socket. The plugin follows herdr's session (herdr passes `HERDR_SOCKET_PATH`); a `HERDR_SOCKET` set in the plugin config wins |
 | `OVIS_AUTO_UPDATE` | `0` | `1` installs new versions automatically |
 | `OVIS_STATE_DIR` | `~/.config/ovis` | Push keys, device subscriptions, PC registrations, update builds. Keep it across reinstalls. |
@@ -349,11 +358,20 @@ The old `HERDR_WEB_*` names still work. The [user guide](docs/guide.md#configura
 
 ## Update
 
-- Settings → **About** → **Update and restart** when a new release (`vX.Y.Z`) is out. It works for
-  both install methods. The new
-  version is built separately and the app restarts only if the build and health check pass.
-- Plugin alternative: `herdr plugin install Mineru98/ovis --yes` again. It replaces the
-  checkout; restart the plugin afterwards.
+A compiled server is the default of methods A and C; a source install is method B, or A and C with
+`OVIS_FROM_SOURCE=1`, a branch, or a release without the compiled server ([one rule](#binary-or-source)).
+
+- Compiled server: Settings → **About** shows how and does not update it.
+  - Method A: `herdr plugin install Mineru98/ovis --yes` again, then restart the plugin
+    (`herdr plugin action invoke mineru98.ovis.stop`, then `mineru98.ovis.start`).
+  - Method C, on herdr or herdr-core: run the one-line installer again. It installs a newer release,
+    restarts Ovis when it does, and says `nothing to do` when the release is already installed.
+- Source install: Settings → **About** → **Update and restart** when a new release (`vX.Y.Z`) is out.
+  The new version is built separately and the app restarts only if the build and health check pass.
+  It needs a clean checkout: `main` for method B and for herdr-core, herdr's own plugin checkout for a
+  plugin.
+- Plugin alternative, for a source plugin: `herdr plugin install Mineru98/ovis --yes` again. It
+  replaces the checkout; restart the plugin afterwards.
 - Source alternative: `git pull` on `main`, then restart `bun run start`. The in-app updater only
   offers published releases (`vX.Y.Z` tags); `main` can be ahead of the latest release.
 
@@ -378,7 +396,18 @@ A herdr the service started ends at the user's next logout once lingering is off
 lingering off: something else on the PC may rely on it. `launchctl disable` leaves the label listed as
 disabled in launchd's per-user overrides, which is harmless.
 
-An install on herdr-core (no herdr) has no plugin: stop it and remove its service and checkout.
+An install on herdr-core (no herdr) has no plugin: stop it and remove its service, then its files. For
+the compiled install, the default:
+
+```bash
+ovis stop
+systemctl --user disable --now ovis && rm ~/.config/systemd/user/ovis.service   # Linux
+launchctl bootout gui/$(id -u)/sh.ovis.server; rm ~/Library/LaunchAgents/sh.ovis.server.plist   # macOS
+rm -rf ~/.local/share/ovis/bin ~/.local/share/ovis/releases ~/.local/share/ovis/runtime
+```
+
+For a source install on herdr-core, stop it with the checkout's own script and remove the checkout
+instead:
 
 ```bash
 bun ~/.local/share/ovis/app/scripts/plugin.ts stop
