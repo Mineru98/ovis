@@ -1,0 +1,8 @@
+T: relay online, app "", server_id 54617a62dbfa5abe05a8979a7d441407
+T listed: server_id 54617a62dbfa5abe05a8979a7d441407, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+device: signed in to acct_github on the app shell; at /s/54617a62dbfa5abe05a8979a7d441407/ it asks for the number on spark-dbf4
+T Approve as the prompt arrives: aria-disabled true, disabled true
+T Approve right after the capture: aria-disabled true
+SHOT issue #86: T's prompt captured as it arrived; nothing pressed

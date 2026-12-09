@@ -1,0 +1,29 @@
+T: relay online, app "", server_id bbb33de464544d44c0d8df24be481105
+T listed: server_id bbb33de464544d44c0d8df24be481105, label "spark-dbf4", relay wss://relay.test
+T page: POST /api/relay/link x-ovis-offer=1 x-ovis-local-only=1 -> 200, answer keys offer,window_id
+T approval window: open true, local-only true
+device: signed in to acct_github on the app shell; at /s/bbb33de464544d44c0d8df24be481105/ it asks for the number on spark-dbf4
+T prompt: list [{"label":"Chrome (Linux)","intent":"account","local_only":true}], remoteList 0, ownJoins 0
+T prompt text: "Chrome (Linux) wants to add this PC to your account. Type 905 459 on Chrome (Linux), or check that Chrome (Linux) shows the same number, then press Approve here. 90 s left\nApprove\nDecline"
+T approvals before Approve: list 1, window open true, local-only true
+T approvals right after Approve: list 1
+T page trace (page clock; Approve pressed after 2537.9):
+  183.1 focusin textarea.xterm-helper-textarea from null
+  359.5 focusin button.icon-button from textarea.xterm-helper-textarea
+  360.0 focusin button.settings-tab(Appearance) from button.icon-button
+  508.4 focusin button.settings-tab(PCs & devices) from button.settings-tab(Appearance)
+  590.8 focusin summary from button.settings-tab(PCs & devices)
+  626.6 focusin button.btn.btn-primary(Add a connection) from summary
+  632.6 focusin button.icon-button from button.btn.btn-primary(Add a connection)
+  707.4 focusin button(Ovis relay) from button.icon-button
+  807.5 focusin button.btn.btn-primary.account-add-pc-button(Add this PC to my account) from button(Ovis relay)
+  2004.7 focusin div.update-notice.is-paired.relay-pairing-prompt from null
+  2007.4 mount div.relay-pairing-layer
+  2573.2 pointerdown button.btn.btn-primary(Approve) stamp 2571.9 detail 0 disabled false
+  2573.5 focusin button.btn.btn-primary(Approve) from div.update-notice.is-paired.relay-pairing-prompt
+  2573.8 pointerup button.btn.btn-primary(Approve) stamp 2572.0 detail 0 disabled false
+  2573.8 click button.btn.btn-primary(Approve) stamp 2572.0 detail 1 disabled false
+  2574.1 fetch POST /api/relay/pairing
+  2592.4 unmount div.relay-pairing-layer
+device: in T's app at /s/bbb33de464544d44c0d8df24be481105/; T's account is now acct_github
+PASS issue #86 (from #70): with no hosted app URL, T listed itself from its own window and opened a local-only window; a device of the account (the app shell) signed in and asked to join T; the comparison showed on T's window only (remote list empty throughout); the digits typed on the device and Approve on T's window finished the join; a plain hosted link still answered relay_app_missing and opened no window
