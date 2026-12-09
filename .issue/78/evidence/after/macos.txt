@@ -1,0 +1,22 @@
+bun test v1.4.3-canary.1 (76e9dcc6a)
+
+scripts/install-star.test.ts:
+(pass) install.sh over an install under an old plugin id > resumes after a lock holder dies while plugin and installer migrate together [808.43ms]
+(pass) install.sh over an install under an old plugin id > resumes a recorded interrupted migration without overwriting existing settings [916.24ms]
+(pass) install.sh over an install under an old plugin id > keeps the old plugin and settings when migration needs Perl but it is unavailable [1060.23ms]
+(pass) install.sh over an install under an old plugin id > resumes after the installer migration process is killed [1193.70ms]
+(pass) install.sh over an install under an old plugin id > leaves an unrecorded existing destination intact [1831.72ms]
+(pass) install.sh over an install under an old plugin id > keeps deleted files deleted after a complete migration [1975.43ms]
+
+scripts/plugin.test.ts:
+(pass) start under the new plugin id with an old one installed > keeps partial and full deletions after migration, including an initially empty destination [100.10ms]
+(pass) start under the new plugin id with an old one installed > warns how to restore a missing file from an unmarked partial migration [53.34ms]
+(pass) start under the new plugin id with an old one installed > refuses to read pending settings until migration resumes [429.81ms]
+
+ 9 pass
+ 182 filtered out
+ 0 fail
+ 61 expect() calls
+Ran 9 tests across 2 files. [2.62s]
+
+[exited with code 0]
