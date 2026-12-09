@@ -49,7 +49,13 @@ const STAND_INS: Record<string, string> = {
       cp "$SCRATCH/plugin/scripts/plugin.ts" "$SCRATCH/old/$id/scripts/plugin.ts"
     fi
     echo "Installed $id" ;;
-  "plugin config-dir "*) echo "$SCRATCH/herdr-config/$3" ;;
+  "plugin config-dir "*)
+    if [ -e "$SCRATCH/kill-migration" ] && [ -e "$SCRATCH/herdr-config/mineru98.ovis/.ovis-migration-pending" ] && [ "$3" != mineru98.ovis ]; then
+      rm "$SCRATCH/kill-migration"
+      kill -KILL "$PPID"
+      exit 1
+    fi
+    echo "$SCRATCH/herdr-config/$3" ;;
   "plugin uninstall devswha."*) echo "$*" >> "$SCRATCH/herdr.calls"; rm -r "$SCRATCH/old/$3" ;;
   "status server --json") if [ -e "$SCRATCH/running" ]; then echo '{"running":true}'; else echo '{"running":false}'; fi ;;
   "plugin action invoke "*) ;;
@@ -335,6 +341,68 @@ describe.skipIf(platform() === "win32")("install.sh over an install under an old
     expect(readFileSync(join(next, "env"), "utf8")).toBe("OVIS_TOKEN=mine\n");
     expect(readFileSync(join(next, ".env"), "utf8")).toBe("OVIS_AUTO_UPDATE=0\n");
     expect(statSync(join(next, ".env")).mode & 0o777).toBe(0o640);
+  });
+
+  it.concurrent("resumes after the installer migration process is killed", async () => {
+    const pc = new Pc().legacy("devswha.ovis");
+    const old = join(pc.scratch, "herdr-config", "devswha.ovis");
+    const next = join(pc.scratch, "herdr-config", "mineru98.ovis");
+    writeFileSync(join(old, ".env"), "OVIS_AUTO_UPDATE=0\n");
+    writeFileSync(join(pc.scratch, "kill-migration"), "");
+    const interrupted = await pc.unattended();
+    expect(interrupted.exitCode, interrupted.out).not.toBe(0);
+    expect(existsSync(join(next, ".ovis-migration-pending"))).toBe(true);
+    expect(pc.has("devswha.ovis")).toBe(true);
+    const resumed = await pc.unattended();
+    expect(resumed.exitCode, resumed.out).toBe(0);
+    expect(readFileSync(join(next, "env"), "utf8")).toBe("OVIS_TOKEN=kept-secret\n");
+    expect(readFileSync(join(next, ".env"), "utf8")).toBe("OVIS_AUTO_UPDATE=0\n");
+    expect(existsSync(join(old, ".env"))).toBe(true);
+  });
+
+  it.concurrent("resumes after a lock holder dies while plugin and installer migrate together", async () => {
+    const pc = new Pc().legacy("devswha.ovis");
+    const old = join(pc.scratch, "herdr-config", "devswha.ovis");
+    const next = join(pc.scratch, "herdr-config", "mineru98.ovis");
+    mkdirSync(next, { recursive: true });
+    writeFileSync(join(old, ".env"), "OVIS_AUTO_UPDATE=0\n");
+    writeFileSync(join(next, "env"), "OVIS_TOKEN=mine\n");
+    writeFileSync(join(next, ".ovis-migration-pending"), "1 devswha.ovis\n");
+    const holder = Bun.spawn([Bun.which("perl")!, "-e", 'use Fcntl qw(:DEFAULT :flock); sysopen(my $f, $ARGV[0], O_RDWR|O_CREAT, 0600) or die $!; flock($f, LOCK_EX) or die $!; $|=1; print "locked\\n"; sleep 60', join(next, ".ovis-migration.lock.guard")], { stdout: "pipe", stderr: "pipe" });
+    try {
+      expect(new TextDecoder().decode((await holder.stdout.getReader().read()).value)).toBe("locked\n");
+      const plugin = Bun.spawn([process.execPath, join(ROOT, "scripts", "plugin.ts"), "status"], {
+        env: { ...process.env, HOME: pc.scratch, PATH: join(pc.scratch, "bin"), HERDR_PLUGIN_CONFIG_DIR: next, HERDR_PLUGIN_STATE_DIR: join(pc.scratch, "state"), OVIS_STATE_DIR: join(pc.scratch, "app-state") },
+        stdout: "pipe", stderr: "pipe",
+      });
+      const install = pc.unattended();
+      holder.kill("SIGKILL");
+      await holder.exited;
+      const [pluginExit, pluginErr, result] = await Promise.all([plugin.exited, new Response(plugin.stderr).text(), install]);
+      expect(pluginExit, pluginErr).toBe(0);
+      expect(result.exitCode, result.out).toBe(0);
+      expect(readFileSync(join(next, "env"), "utf8")).toBe("OVIS_TOKEN=mine\n");
+      expect(readFileSync(join(next, ".env"), "utf8")).toBe("OVIS_AUTO_UPDATE=0\n");
+      expect(existsSync(join(next, ".ovis-migration-complete"))).toBe(true);
+      rmSync(join(next, ".env"));
+      pc.legacy("devswha.ovis");
+      const again = await pc.unattended();
+      expect(again.exitCode, again.out).toBe(0);
+      expect(existsSync(join(next, ".env"))).toBe(false);
+      expect(existsSync(join(old, ".env"))).toBe(true);
+    } finally {
+      holder.kill("SIGKILL");
+    }
+  });
+
+  it.concurrent("keeps the old plugin and settings when migration needs Perl but it is unavailable", async () => {
+    const pc = new Pc(undefined, { perl: false }).legacy("devswha.ovis");
+    const result = await pc.unattended();
+    expect(result.exitCode, result.out).not.toBe(0);
+    expect(result.out).toContain("settings migration requires Perl");
+    expect(pc.has("devswha.ovis")).toBe(true);
+    expect(pc.uninstalled()).toEqual([]);
+    expect(pc.token("mineru98.ovis")).toBeNull();
   });
 
   it.concurrent("moves nothing while the old id's server will not stop", async () => {

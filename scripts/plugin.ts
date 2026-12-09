@@ -21,7 +21,7 @@
  */
 
 import { mergeEnvLayers } from "../server/legacy-env.ts";
-import { acquireOwnerDirectory, guardPath, type OwnerLease } from "../server/owner-guard.ts";
+import { acquireOwnerDirectory, guardPath, withOwnerGuard, type OwnerLease } from "../server/owner-guard.ts";
 import { parseBirth, readProcessBirth } from "../server/process-owner.ts";
 import { writeStateDocument } from "../server/state-document.ts";
 import { defaultStateDir } from "../server/update-state.ts";
@@ -135,6 +135,14 @@ const PHONE_AGAIN = platform() === "win32"
 
 function adoptLegacyConfig(dir: string): void {
   if (basename(dir) !== PLUGIN_ID) return;
+  if (platform() === "win32") return adoptLegacyConfigInTurn(dir);
+  if (existsSync(join(dir, ".ovis-migration-complete"))) return;
+  if (!existsSync(join(dir, ".ovis-migration-pending")) && !LEGACY_PLUGIN_IDS.some((id) => ENV_FILES.some((name) => existsSync(join(dirname(dir), id, name))))) return;
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  withOwnerGuard(join(dir, ".ovis-migration.lock"), () => adoptLegacyConfigInTurn(dir));
+}
+
+function adoptLegacyConfigInTurn(dir: string): void {
   const pending = join(dir, ".ovis-migration-pending");
   const complete = join(dir, ".ovis-migration-complete");
   if (existsSync(complete)) return;
