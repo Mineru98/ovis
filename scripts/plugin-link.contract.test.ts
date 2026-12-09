@@ -15,6 +15,7 @@ import { decodeOffer } from "../shared/relay-offer.ts";
 import { channelBinding, importPublicKey } from "../shared/relay-e2ee.ts";
 import { FrameType, PAIR_INTENT_ACCOUNT, PAIR_SAS_FEATURE, type MuxFrame } from "../shared/relay-mux.ts";
 import { fromBase64Url, pairCommitment, pairDigits, randomPairNonce, toBase64Url } from "../shared/relay-pair-sas.ts";
+import { GLOBAL_APP } from "../shared/relay-regions.ts";
 import { PAIRING_LINK_MS } from "../server/devices.ts";
 import { JOIN_HOLD_MS } from "../server/account/join-hold.ts";
 import { ask, ended, linkRecord, pairingPc, phone, sendLink, signedInWith, vouchFor, type Pc, type Phone } from "../server/account/pairing.test-helpers.ts";
@@ -76,7 +77,7 @@ async function adding(typed?: (pc: Pc) => void) {
   });
   const waiting = () => new Promise<void>((resolve) => { if (parked !== null) resolve(); else onPark = resolve; });
   const run = link(["--qr"], {
-    origin, headers: {}, fetch, accountService: "https://account.test", serviceFetch: service.fetch, signal: stop.signal,
+    origin, headers: {}, fetch, app: GLOBAL_APP, accountService: "https://account.test", serviceFetch: service.fetch, signal: stop.signal,
     lines: { next: () => new Promise(() => {}) }, terminal: true, isTty: true, wait,
     out: (text) => {
       out.push(text);

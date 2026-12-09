@@ -73,7 +73,7 @@ async function pcB(login: string, options: { codeServerId?: string; mode?: PcAdd
   // on a relay of its own beside an app of its own, it holds its codes on that relay
   const service = options.ownRelay
     ? new RelayService({ stateDir: bState, relay: OWN_RELAY, app: "https://app.own.test", connect: local })
-    : new RelayService({ stateDir: bState, relay: `wss://127.0.0.1:${relay.port}`, connect: local, pairCodeRelay: GLOBAL_RELAY });
+    : new RelayService({ stateDir: bState, app: "https://app.example.test", relay: `wss://127.0.0.1:${relay.port}`, connect: local, pairCodeRelay: GLOBAL_RELAY });
   const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: "me@example.com", sidecar: false, registerBridge: false, relay: service,
     accountOpensAll: options.mode !== undefined && options.mode !== "off", platform: "linux" });
   cleanup.push(async () => { await service.shutdown(); b.stop(); });

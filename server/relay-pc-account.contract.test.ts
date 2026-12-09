@@ -67,7 +67,7 @@ async function accountPcs(options: { clock?: () => number; accountOpensAll?: boo
   const member = { id: randomBytes(8).toString("hex"), label: "Owner's phone", role: "drive", token_hash: randomBytes(32).toString("hex"),
     relay_public_key: memberKey, account: ACCOUNT, created_at: new Date().toISOString(), last_seen_at: null };
   writeFileSync(join(bState, "devices.json"), JSON.stringify({ gate_closed_at: member.created_at, devices: [member] }), { mode: 0o600 });
-  const relayService = new RelayService({ stateDir: bState, relay: `wss://127.0.0.1:${relay.port}`, connect: local });
+  const relayService = new RelayService({ stateDir: bState, app: "https://app.example.test", relay: `wss://127.0.0.1:${relay.port}`, connect: local });
   // A previously paired drive member approves through its own authenticated session at B.
   const b = createServer({ port: 0, hostname: "127.0.0.1", stateDir: bState, token: "", tailscaleOwner: null, sidecar: false, registerBridge: false, relay: relayService, accountOpensAll, platform: "linux", pushLoopbackHttp: true,
     accountService: { url: "https://account.test", fetch: service.fetch } });
