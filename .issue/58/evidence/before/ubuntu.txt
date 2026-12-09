@@ -1,0 +1,8 @@
+2026-12-09T00:16:03Z
+Path and owner details omitted from the recorded SSH output.
+Linux x86_64
+Existing runtime entries:
+remote-v45 -> remote-v45-bf70390806c1b7d8
+remote-v45-bf70390806c1b7d8 directory exists
+Running Ovis processes:
+Ovis supervisor running under the user's home directory.

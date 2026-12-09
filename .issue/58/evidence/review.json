@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "issue": 58,
+  "mode": "delegate",
+  "status": "skipped",
+  "skipReason": "No code changes to review; live installation evidence only",
+  "base": "main",
+  "mergeBase": "c9c39488737afefb2534b10a177e7097408f16ec",
+  "reviewedSha": "c9c39488737afefb2534b10a177e7097408f16ec",
+  "findings": []
+}
