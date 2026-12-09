@@ -1,0 +1,27 @@
+bun test v1.4.3 (c6da4a4d3)
+
+server/ssh-account-add-install.contract.test.ts:
+bun test v1.4.3 (c6da4a4d3)
+
+scripts/ssh-account-add-install.test-helpers.ts:
+{"time":"2026-12-09T00:43:37.170Z","event":"herdr.rpc.failed","episode_id":"5cff5768-e73e-40cd-a183-895f8694489c","operation":"ping","code":"connect_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"request_id":"br-mxfen7f5-1","phase":"connect","elapsed_ms":1,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-09T00:43:37.276Z","event":"herdr.rpc.recovered","episode_id":"5cff5768-e73e-40cd-a183-895f8694489c","operation":"ping","code":"connect_failed","failures":2,"suppressed":1,"since_first_failure_ms":106,"request_id":"br-mxfen7i2-3","phase":"response","elapsed_ms":2,"connect_ms":0,"timeout_ms":10000,"pending":0}
+{"time":"2026-12-09T00:43:37.562Z","event":"machine.local.failed","episode_id":"0af839db-6c27-4465-ae84-4b1853e23293","operation":"snapshot","code":"refresh_failed","failures":1,"suppressed":0,"since_first_failure_ms":0,"elapsed_ms":3}
+{"time":"2026-12-09T00:43:37.803Z","event":"machine.remote.failed","episode_id":"0f62f874-6c56-46d9-aa6b-c698138389b6","operation":"bridge","code":"action_required","failures":1,"suppressed":0,"since_first_failure_ms":0,"machine_id":"c8d18868-4431-4f73-9133-48b5c4ac766f"}
+(pass) Ovis is installed on that PC from a local artifact, then the PC is added to the account over the same SSH and completes its add [2948.13ms]
+
+ 1 pass
+ 0 fail
+ 16 expect() calls
+Ran 1 test across 1 file. [3.37s]
+
+server/ssh-account-add.test.ts:
+SSH account tests skipped: Docker unavailable or unverified: cannot verify Docker socket peer and protected path
+
+ 29 pass
+ 1 skip
+ 0 fail
+ 83 expect() calls
+Ran 30 tests across 4 files. [11.90s]
+
+[exited with code 0]
