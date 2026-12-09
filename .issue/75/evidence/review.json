@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 75,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "c9c39488737afefb2534b10a177e7097408f16ec",
+  "reviewedSha": "e0f984d8ce69b61946c9e297f1a49f5d45e5258f",
+  "coverage": {
+    "total_files": 5,
+    "reviewed_files": 5,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/lib/externalLink.ts",
+      "start_line": 183,
+      "end_line": 186,
+      "category": "bug",
+      "severity": "low",
+      "content": "The rewrite covers the anchor's href, but not a caller's onClick that opens the address it captured itself. Markdown links pass onClick={webClick(node.href)} (src/components/Markdown.tsx:285 and :298), and with 'Reuse tab for external links' on (off by default) webClick calls preventDefault() and openExternal(<original href>) at Markdown.tsx:269, so a plain click in the demo still opens the private repository. The shipped demo content has no Markdown or terminal link to Mineru98/ovis and its release notes are empty, so this needs text the visitor adds; the fixed repository links in the issue are not affected. openExternal() itself (also used for terminal links) does not rewrite either; applying demoRepositoryAddress there as well would close both paths."
+    }
+  ]
+}

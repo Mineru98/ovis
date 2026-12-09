@@ -1,0 +1,6 @@
+[about]
+github.com/Mineru98/ovis-releases -> https://github.com/Mineru98/ovis-releases
+[appearance]
+File format -> https://github.com/Mineru98/ovis-releases
+anonymous GET https://github.com/Mineru98/ovis-releases -> 200
+clicked About link -> https://github.com/Mineru98/ovis-releases (title: GitHub - Mineru98/ovis-releases: Release assets (remote PC bundles, Rust PTY host, ACP keeper, launcher) for Mineru98/ovis. Binaries only; no source. · GitHub)

@@ -1,0 +1,29 @@
+bun test v1.4.3 (c6da4a4d3)
+
+src/lib/externalLink.test.ts:
+32 |     const source = ["https://github.com/Mineru98/ovis", "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#updates"];
+33 |     const other = ["https://github.com/Mineru98/ovis-releases#readme", "https://github.com/Mineru98/ovis-theme", "https://ovis.sh/"];
+34 |     expect(source.map(hrefOf)).toEqual(source);
+35 |     page.__ovisDemo = true;
+36 |     try {
+37 |       expect(source.map(hrefOf)).toEqual(["https://github.com/Mineru98/ovis-releases", "https://github.com/Mineru98/ovis-releases"]);
+                                      ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "https://github.com/Mineru98/ovis-releases",
+-   "https://github.com/Mineru98/ovis-releases",
++   "https://github.com/Mineru98/ovis",
++   "https://github.com/Mineru98/ovis/blob/main/docs/guide.md#updates",
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/mineru/Documents/Github/ovis-issue-75/src/lib/externalLink.test.ts:37:34)
+(fail) ExternalLink > sends a demo visitor to the public releases repository instead of the private source [0.42ms]
+
+ 13 pass
+ 1 fail
+ 61 expect() calls
+Ran 14 tests across 1 file. [274.00ms]
