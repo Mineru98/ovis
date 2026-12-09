@@ -1,0 +1,16 @@
+bun test v1.4.3 (c6da4a4d3)
+
+scripts/plugin.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '@noble/hashes/sha2.js' from '[redacted checkout path]/shared/relay-e2ee.ts'
+-------------------------------
+
+
+ 3 pass
+ 31 filtered out
+ 1 fail
+ 1 error
+ 19 expect() calls
+Ran 4 tests across 2 files. [3.62s]

@@ -1,0 +1,12 @@
+bun test v1.4.3-canary.1 (76e9dcc6a)
+
+scripts/install-star.test.ts:
+(pass) install.sh over an install under an old plugin id > resumes after a lock holder dies while plugin and installer migrate together [615.01ms]
+
+ 1 pass
+ 36 filtered out
+ 0 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [648.00ms]
+
+[exited with code 0]

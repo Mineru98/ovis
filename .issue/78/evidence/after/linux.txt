@@ -1,0 +1,10 @@
+$ bun scripts/typecheck.ts
+bun test v1.4.3 (c6da4a4d3)
+
+ 9 pass
+ 182 filtered out
+ 0 fail
+ 61 expect() calls
+Ran 9 tests across 2 files. [9.49s]
+
+[exited with code 0]
