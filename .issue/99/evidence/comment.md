@@ -4,7 +4,9 @@ On a 320px phone the "Message length limit" stepper on Settings > Chat ran past 
 
 ## Before and after
 
-Evidence images are added below once they are uploaded.
+| Before | After |
+| --- | --- |
+| ![Settings Chat at 320px, before: the stepper runs past the card](https://github.com/user-attachments/assets/51fc2356-4cf2-4f48-ac7b-5b147c6a7d41) | ![Settings Chat at 320px, after: the stepper sits inside the card](https://github.com/user-attachments/assets/471ebcd8-5196-4a14-bde0-d6dbc04ae1ac) |
 
 The red box marks the stepper. Before, it ends at x=312 while the card ends at x=299, and the row's name is squeezed to nothing beside it. After, it spans x=42.9 to x=282 inside the card, under the row's name.
 
