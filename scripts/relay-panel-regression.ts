@@ -44,6 +44,7 @@ export function startRelayFixture(options: { serveOnly?: boolean } = {}): RelayF
   const stateDir = mkdtempSync(join(tmpdir(), "ovis-relay-panel-"));
   const service = new RelayService({
     stateDir,
+    app: "https://app.example.test",
     relay: `wss://127.0.0.1:${relay.port}`,
     pairCodeRelay: `wss://127.0.0.1:${relay.port}`,
     connect: (url) => {
@@ -237,6 +238,9 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
   const fixtures: RelayFixture[] = [];
   const contexts: BrowserContext[] = [];
   const pageErrors: string[] = [];
+  // the policy of the pages the fixture serves admits an account service only where the PC names one (server/static.ts)
+  const accountService = process.env["OVIS_ACCOUNT_SERVICE_URL"];
+  process.env["OVIS_ACCOUNT_SERVICE_URL"] = ACCOUNT_SERVICE;
   try {
     const fixture = startRelayFixture();
     fixtures.push(fixture);
@@ -704,5 +708,6 @@ export async function checkRelayPanel(browser: Browser): Promise<void> {
   } finally {
     for (const context of contexts) await context.close();
     for (const fixture of fixtures) await fixture.stop();
+    if (accountService === undefined) delete process.env["OVIS_ACCOUNT_SERVICE_URL"]; else process.env["OVIS_ACCOUNT_SERVICE_URL"] = accountService;
   }
 }

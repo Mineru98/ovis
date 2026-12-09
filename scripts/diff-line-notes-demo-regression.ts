@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import panes from "../site/demo/fixtures/panes.json";
+import { MAX_MESSAGE_CHARS } from "../shared/launch-rules.ts";
 import { appContext } from "./app-context.ts";
 import { withDemoBrowser } from "./demo-browser.ts";
 
 const evidence = process.env.UI_EVIDENCE_DIR;
 const PANE = panes.api;
 const WAIT = { timeout: 15_000 } as const;
-const COMPOSER_LIMIT = 20_000;
 interface Submit { text: string; agent_only?: true }
 type Language = "en" | "ko";
 const WORDS = {
@@ -209,7 +209,7 @@ async function desktop(browser: Browser, origin: string, theme: "dark" | "light"
     await shot(page, name, "chip");
 
     const composer = page.getByRole("textbox", { name: "Message", exact: true });
-    const long = "x".repeat(COMPOSER_LIMIT - 400);
+    const long = "x".repeat(MAX_MESSAGE_CHARS - 400);
     await composer.fill(long);
     await openDiff(page, false, "src/money.ts");
     await pressPlus(page, '[data-line="5"][data-line-type="change-addition"]', true);

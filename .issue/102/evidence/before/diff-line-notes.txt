@@ -1,0 +1,19 @@
+213 |     await composer.fill(long);
+214 |     await openDiff(page, false, "src/money.ts");
+215 |     await pressPlus(page, '[data-line="5"][data-line-type="change-addition"]', true);
+216 |     await field.fill("y".repeat(300));
+217 |     await form.getByRole("button", { name: "Add to next message", exact: true }).click();
+218 |     await form.locator(".repo-diff-line-note-error").filter({ hasText: "This note would make your next message too long." }).waitFor();
+                                                                                                                                   ^
+TimeoutError: waitFor: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for locator('.repo-diff-line-note-form').locator('.repo-diff-line-note-error').filter({ hasText: 'This note would make your next message too long.' }) to be visible[22m
+
+  log: [ "  - waiting for locator('.repo-diff-line-note-form').locator('.repo-diff-line-note-error').filter({ hasText: 'This note would make your next message too long.' }) to be visible" ],
+
+      at desktop (<worktree>/scripts/diff-line-notes-demo-regression.ts:218:126)
+      at <worktree>/scripts/diff-line-notes-demo-regression.ts:331:57
+      at withDemoBrowser (<worktree>/scripts/demo-browser.ts:68:22)
+
+Bun v1.4.3 (Linux arm64)
+EXIT=1

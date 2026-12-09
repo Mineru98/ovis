@@ -1,0 +1,9 @@
+PASS desktop-1280-dark: hover +, keys, Escape, chip, length refusal, agent-only send
+PASS desktop-1280-light: hover +, keys, Escape, chip, length refusal, agent-only send
+PASS phone-390-dark: tap picks the line, 44px targets, note waits in the chip
+PASS phone-390-light: tap picks the line, 44px targets, note waits in the chip
+PASS phone-390-dark-ko: tap picks the line, 44px targets, note waits in the chip
+PASS phone-390-light-ko: tap picks the line, 44px targets, note waits in the chip
+PASS no-agent: disabled with its reason
+diff line notes: demo OK (hover +, keys, touch, chip, agent-only send, length refusal, no agent, Korean)
+EXIT=0
