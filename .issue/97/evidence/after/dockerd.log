@@ -1,0 +1,25 @@
+time="2026-12-09T13:17:38.910832479+09:00" level=info msg="Starting up"
+time="2026-12-09T13:17:38.911353106+09:00" level=info msg="OTEL tracing is not configured, using no-op tracer provider"
+time="2026-12-09T13:17:38.912518746+09:00" level=info msg="CDI directory does not exist, skipping" dir=/etc/cdi
+time="2026-12-09T13:17:38.912594955+09:00" level=info msg="detected 127.0.0.53 nameserver, assuming systemd-resolved, so using resolv.conf: /run/systemd/resolve/resolv.conf"
+time="2026-12-09T13:17:38.930681649+09:00" level=info msg="Creating a containerd client" address=/run/containerd/containerd.sock timeout=1m0s
+time="2026-12-09T13:17:38.936360199+09:00" level=info msg="Loading containers: start."
+time="2026-12-09T13:17:38.938122306+09:00" level=info msg="NRI is disabled"
+time="2026-12-09T13:17:38.954251116+09:00" level=info msg="[graphdriver] using prior storage driver: overlay2"
+time="2026-12-09T13:17:38.960582917+09:00" level=info msg="Restoring containers: start."
+time="2026-12-09T13:17:39.006570595+09:00" level=info msg="Deleting nftables IPv4 rules" error="running nft: /dev/stdin:1:17-30: Error: Could not process rule: No such file or directory\ndelete table ip docker-bridges\n                ^^^^^^^^^^^^^^\n exit status 1"
+time="2026-12-09T13:17:39.026549286+09:00" level=info msg="Deleting nftables IPv6 rules" error="running nft: /dev/stdin:1:18-31: Error: Could not process rule: No such file or directory\ndelete table ip6 docker-bridges\n                 ^^^^^^^^^^^^^^\n exit status 1"
+time="2026-12-09T13:17:39.870902137+09:00" level=info msg="sbJoin: gwep4 ''->'b4e55f8aa920', gwep6 ''->''" eid=b4e55f8aa920 ep=cli-proxy-api net=kakao-cliproxyapi_default nid=9003b901a0f3
+time="2026-12-09T13:17:39.908913219+09:00" level=info msg="Loading containers: done."
+time="2026-12-09T13:17:39.922619133+09:00" level=info msg="Docker daemon" commit=3d80467 containerd-snapshotter=false storage-driver=overlay2 version=29.6.2
+time="2026-12-09T13:17:39.922659981+09:00" level=info msg="Initializing buildkit"
+time="2026-12-09T13:17:40.157923828+09:00" level=info msg="Completed buildkit initialization"
+time="2026-12-09T13:17:40.160060098+09:00" level=info msg="Daemon has completed initialization"
+time="2026-12-09T13:17:40.160084514+09:00" level=info msg="API listen on /run/docker.sock"
+time="2026-12-09T13:17:41.049397421+09:00" level=info msg="sbJoin: gwep4 ''->'', gwep6 ''->''" eid=414d3b736ce7 ep=quirky_volhard net=none nid=d9cb64ad9514
+time="2026-12-09T13:17:42.337890881+09:00" level=info msg="received task-delete event from containerd" container=925f399e638bec972bded2af74ddff0c187b278f29f954196c66a3d0987d53b0 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2026-12-09T13:17:43.089746118+09:00" level=info msg="Processing signal 'terminated'"
+time="2026-12-09T13:17:43.090022519+09:00" level=info msg="stopping restart-manager" container=decb2313d3564e695b99080b35d6bc5732f5647024df336797e6c92682c59ac3
+time="2026-12-09T13:17:43.113319568+09:00" level=info msg="received task-delete event from containerd" container=decb2313d3564e695b99080b35d6bc5732f5647024df336797e6c92682c59ac3 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2026-12-09T13:17:43.262905046+09:00" level=info msg="stopping event stream following graceful shutdown" error="<nil>" module=libcontainerd namespace=moby
+time="2026-12-09T13:17:43.263225768+09:00" level=info msg="Daemon shutdown complete"
