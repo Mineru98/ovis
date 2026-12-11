@@ -30,6 +30,8 @@ export const COMPOSER_JA: Record<string, string> = {
   "Or type your own answer": "または回答を直接入力",
   "Esc": "Esc",
   "Terminal keys, sent as they are": "ターミナルのキーをそのまま送信",
+  "Press a key above, or type its name…": "上のキーを押すか、キー名を入力…",
+  "Press one of the keys above, or type its name.": "上のキーのいずれかを押すか、キー名を入力してください。",
   "Press Esc in the terminal": "ターミナルで Esc を押す",
   "From the terminal, until the agent saves this turn": "ターミナルから読み取った内容です。エージェントがこのターンを保存するまで表示します",
   "Preview of {option}": "{option} のプレビュー",

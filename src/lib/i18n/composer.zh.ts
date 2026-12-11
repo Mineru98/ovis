@@ -30,6 +30,8 @@ export const COMPOSER_ZH: Record<string, string> = {
   "Or type your own answer": "或输入你自己的回答",
   "Esc": "Esc",
   "Terminal keys, sent as they are": "按原样发送终端按键",
+  "Press a key above, or type its name…": "按上方的按键，或输入按键名称…",
+  "Press one of the keys above, or type its name.": "请按上方的一个按键，或输入按键名称。",
   "Press Esc in the terminal": "在终端中按 Esc",
   "From the terminal, until the agent saves this turn": "读自终端，代理保存此轮对话前暂时显示",
   "Preview of {option}": "{option} 的预览",

@@ -121,8 +121,13 @@ export function answerFromText(prompt: InteractivePrompt, text: string): TypedAn
 
 function range(prompt: InteractivePrompt): string {
   const numbers = choices(prompt).map((index) => index + 1);
+  // a key row amid the answers leaves its number out: listed, not spanned
+  if (numbers.some((number, at) => at > 0 && number !== numbers[at - 1]! + 1)) return numbers.join(", ");
   return numbers.length > 1 ? `${numbers[0]}–${numbers.at(-1)}` : String(numbers[0] ?? 1);
 }
+
+/** a card whose rows are all keys (key_actions): nothing to number, each key named instead */
+const keysOnly = (prompt: InteractivePrompt): boolean => choices(prompt).length === 0 && choices(prompt, true).length > 0;
 
 export function sendsChecksWithText(prompt: InteractivePrompt): boolean {
   return prompt.multi_select && !prompt.fallback && (prompt.checks_with_text === true || prompt.agent === "opencode");
@@ -138,6 +143,7 @@ export function blocksStepNavigation(prompt: InteractivePrompt, selected: Readon
 export function answerHint(prompt: InteractivePrompt): string {
   if (prompt.multi_select) return t("Type the numbers you choose, e.g. 1 3");
   // a free-form question (Codex's queue) has no options to number
+  if (keysOnly(prompt)) return t("Press a key above, or type its name…");
   if (choices(prompt).length === 0) return t("Type your reply…");
   return prompt.custom_option_index !== null
     ? t("Type {range} or your own reply…", { range: range(prompt) })
@@ -147,6 +153,7 @@ export function answerHint(prompt: InteractivePrompt): string {
 export function answerRefusal(prompt: InteractivePrompt): string {
   return prompt.multi_select
     ? t("Choose with the option numbers above, e.g. 1 3.")
+    : keysOnly(prompt) ? t("Press one of the keys above, or type its name.")
     : t("Choose one of the options above: type {range}.", { range: range(prompt) });
 }
 

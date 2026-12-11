@@ -30,6 +30,8 @@ export const COMPOSER_KO: Record<string, string> = {
   "Or type your own answer": "또는 직접 답을 입력",
   "Esc": "Esc",
   "Terminal keys, sent as they are": "터미널 키를 그대로 보냄",
+  "Press a key above, or type its name…": "위의 키를 누르거나 키 이름을 입력…",
+  "Press one of the keys above, or type its name.": "위의 키 중 하나를 누르거나 키 이름을 입력하세요.",
   "Press Esc in the terminal": "터미널에서 Esc 누르기",
   "From the terminal, until the agent saves this turn": "에이전트가 이 턴을 저장하기 전까지 터미널에서 읽어 보여 줍니다",
   "Preview of {option}": "{option} 미리보기",
