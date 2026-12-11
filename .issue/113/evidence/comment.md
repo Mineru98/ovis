@@ -43,4 +43,4 @@ A client without this change still draws and sends the Enter and Esc rows, becau
 - Low (review): the number-gap listing also applies where a typed-answer row sits amid the answers (GJC's "Other"), e.g. `Type 1, 3, 4 or your own reply…`; the code comment names key rows only.
 - The hint `Terminal keys, sent as they are` is not tied to the buttons as a group label for screen readers; each button has its own name.
 - The captures come from a standalone page rendering PromptCard, not the demo or a herdr test session; accepted as equivalent evidence for criterion 4.
-- The evidence is on the work branch only. It was not mirrored to `main`.
+- The evidence was not mirrored to `main` by a separate commit; it reaches `main` only through the squash of this PR.
