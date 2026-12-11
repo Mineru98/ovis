@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "issue": 113,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "dc92028c4c847dc790b0d0f4718ac82fac19d756",
+  "reviewedSha": "1ccc154a6ec5126f13662fd7c8d2d85fec39a5fc",
+  "coverage": {
+    "total_files": 6,
+    "reviewed_files": 6,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/lib/promptAnswer.ts",
+      "start_line": 121,
+      "end_line": 124,
+      "category": "bug",
+      "severity": "low",
+      "content": "range() prints the first and last visible number (e.g. `1–4`). Because hidden key rows keep their original index, a key row between other rows (rows 1, 2, [3 = key], 4) produces a hint range that includes a number the card does not show and answerFromText rejects. Servers send key rows last today, so this is an edge case. Listing the numbers when they are not contiguous would avoid it."
+    },
+    {
+      "path": "src/lib/promptAnswer.ts",
+      "start_line": 12,
+      "end_line": 16,
+      "category": "bug",
+      "severity": "low",
+      "content": "choices() now leaves key rows out of name matching as well as number matching. On a card that also has a custom field (custom_option_index !== null), typing a key row's name such as `Esc` in the chat composer no longer picks that row: typed() sends it as custom_text `Esc`. Before this change the same text picked the Esc row. The issue only asks to exclude key rows from numbering and number shortcuts. Either confirm this is intended or map a typed key name to the matching key_action. The new test only covers a card without a custom field, where the result is null."
+    },
+    {
+      "path": "src/components/PromptCard.tsx",
+      "start_line": 376,
+      "end_line": 387,
+      "category": "other",
+      "severity": "low",
+      "content": "The visible label `Terminal keys, sent as they are` is not tied to the key buttons for assistive technology: the wrapper has no role=\"group\" with aria-labelledby. A screen reader user hears only `Press Esc in the terminal` and misses the context that these buttons are outside the answer list. Consider role=\"group\" with aria-labelledby pointing to the label span, as the options list does for multi-select."
+    }
+  ]
+}
