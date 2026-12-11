@@ -9,8 +9,10 @@ const KEYED_STEPS = new Set(["pi", "claude", "omo", "omp", "codex", "hermes", "a
 
 export type TypedAnswer = Pick<PromptAnswer, "option_index" | "option_indices" | "custom_text">;
 
-function choices(prompt: InteractivePrompt): number[] {
-  return prompt.options.flatMap((_, index) => index === prompt.custom_option_index ? [] : [index]);
+/** `named`: also the rows a key button stands for (key_actions), which the card shows without a number: still named by their key */
+function choices(prompt: InteractivePrompt, named = false): number[] {
+  const keyRows = new Set(named ? [] : prompt.key_actions?.map((action) => action.option_index));
+  return prompt.options.flatMap((_, index) => index === prompt.custom_option_index || keyRows.has(index) ? [] : [index]);
 }
 
 function boundLetter(label: string): string | null {
@@ -60,11 +62,12 @@ function bareLabel(label: string): string {
 export function answerFromText(prompt: InteractivePrompt, text: string): TypedAnswer | null {
   const value = text.trim();
   if (!value) return null;
-  const valid = choices(prompt);
+  const valid = choices(prompt, true);
+  const numbered = choices(prompt);
   const byNumber = (token: string): number | null => {
     if (!/^\d+$/.test(token)) return null;
     const index = Number(token) - 1;
-    return valid.includes(index) ? index : null;
+    return numbered.includes(index) ? index : null;
   };
   const typed = (): TypedAnswer | null => prompt.custom_option_index !== null ? { custom_text: value } : null;
   const words = promptWords(prompt);
@@ -118,8 +121,13 @@ export function answerFromText(prompt: InteractivePrompt, text: string): TypedAn
 
 function range(prompt: InteractivePrompt): string {
   const numbers = choices(prompt).map((index) => index + 1);
+  // a key row amid the answers leaves its number out: listed, not spanned
+  if (numbers.some((number, at) => at > 0 && number !== numbers[at - 1]! + 1)) return numbers.join(", ");
   return numbers.length > 1 ? `${numbers[0]}–${numbers.at(-1)}` : String(numbers[0] ?? 1);
 }
+
+/** a card whose rows are all keys (key_actions): nothing to number, each key named instead */
+const keysOnly = (prompt: InteractivePrompt): boolean => choices(prompt).length === 0 && choices(prompt, true).length > 0;
 
 export function sendsChecksWithText(prompt: InteractivePrompt): boolean {
   return prompt.multi_select && !prompt.fallback && (prompt.checks_with_text === true || prompt.agent === "opencode");
@@ -135,6 +143,7 @@ export function blocksStepNavigation(prompt: InteractivePrompt, selected: Readon
 export function answerHint(prompt: InteractivePrompt): string {
   if (prompt.multi_select) return t("Type the numbers you choose, e.g. 1 3");
   // a free-form question (Codex's queue) has no options to number
+  if (keysOnly(prompt)) return t("Press a key above, or type its name…");
   if (choices(prompt).length === 0) return t("Type your reply…");
   return prompt.custom_option_index !== null
     ? t("Type {range} or your own reply…", { range: range(prompt) })
@@ -144,6 +153,7 @@ export function answerHint(prompt: InteractivePrompt): string {
 export function answerRefusal(prompt: InteractivePrompt): string {
   return prompt.multi_select
     ? t("Choose with the option numbers above, e.g. 1 3.")
+    : keysOnly(prompt) ? t("Press one of the keys above, or type its name.")
     : t("Choose one of the options above: type {range}.", { range: range(prompt) });
 }
 

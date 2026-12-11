@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "issue": 113,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "dc92028c4c847dc790b0d0f4718ac82fac19d756",
+  "reviewedSha": "ceff347c652c90a82051788b4e1227c91bff2ff1",
+  "coverage": {
+    "total_files": 6,
+    "reviewed_files": 6,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "src/components/PromptCard.tsx",
+      "start_line": 376,
+      "end_line": 389,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "Still open from the 70f810d7b review. When a typed chat answer picks a key row (for example \"Esc\" on a fallback menu; needsConfirmation holds it because kind is \"menu\"), the confirm line reads \"Send Esc?\" (line 387), but nothing on the card is marked: is-typed is applied only to numbered option rows (line 337), and the key buttons rendered at lines 380-384 get no equivalent state. Consider adding is-typed to the key button whose key_actions entry has option_index === typedAnswer.option_index."
+    },
+    {
+      "path": "src/lib/promptAnswer.ts",
+      "start_line": 62,
+      "end_line": 72,
+      "category": "bug",
+      "severity": "low",
+      "content": "Still open from the 70f810d7b review. Typing a key's name picks it only when the key has a row (option_index). Claude's question card offers key_actions [{ key: \"escape\" }] with no row (server/dialogs/claude.ts:280), so a typed \"Esc\" finds no name and falls to typed(): on a card with a custom row it sends the literal text \"Esc\" as the answer, while the card shows an Esc button that closes the question. Not a regression, but it does not match the rule that typing a key's name picks that key. Consider mapping a typed key name to { key_action } when the key has no row."
+    },
+    {
+      "path": "src/lib/promptAnswer.ts",
+      "start_line": 122,
+      "end_line": 126,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The new gap check in range() fires for any hole in choices(), not only a key row: choices() also drops custom_option_index. So GJC's clarification card with Other in the middle (promptAnswer.test.ts:56, custom_option_index 1) changes from \"Type 1–4 or your own reply…\" to \"Type 1, 3, 4 or your own reply…\". The new text is accurate (byNumber refuses 2 there), but the comment at line 124 names only a key row, and no test pins the custom-row case. Consider wording the comment as \"a row without a number (a key row or the custom row)\" and adding an answerHint assertion to that GJC test."
+    }
+  ]
+}

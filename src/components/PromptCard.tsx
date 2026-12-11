@@ -148,7 +148,9 @@ export function PromptCard({ paneId, prompt, onPromptChanged, onTextChange, init
   const scopeIdBase = useId();
   // Claude renders the menu's own pick as "Redis (Recommended)": a tag reads better than the suffix (optionName)
   const labelOf = (option: string | InteractivePrompt["options"][number]): { text: string; recommended: boolean } => optionName(prompt, option);
-  const hasChoices = prompt.options.some((_, index) => index !== prompt.custom_option_index);
+  // rows that send a terminal key the card offers as a key button (key_actions): kept on the wire for an older client only
+  const keyRows = new Set(prompt.key_actions?.flatMap((action) => action.option_index === undefined ? [] : [action.option_index]));
+  const hasChoices = prompt.options.some((_, index) => index !== prompt.custom_option_index && !keyRows.has(index));
   const words = promptWords(prompt, t);
   const markdown = prompt.text_format === "markdown";
   const openFile = useContext(OpenFileContext);
@@ -292,7 +294,7 @@ export function PromptCard({ paneId, prompt, onPromptChanged, onTextChange, init
            read (Chromium), and the status line below has to be */
         <div className={`prompt-card-options${watching ? " is-unavailable" : ""}`} role={prompt.multi_select ? "group" : undefined} aria-label={prompt.multi_select ? words.question : undefined} aria-busy={pending || refreshing}>
           {prompt.options.map((option, index) => {
-            if (index === prompt.custom_option_index) return null;
+            if (index === prompt.custom_option_index || keyRows.has(index)) return null;
             const { text, recommended } = labelOf({ ...option, label: words.label(index) });
             const description = words.description(index);
             // The same words, as text, are the option's description: in a hidden span beside the option
@@ -371,9 +373,21 @@ export function PromptCard({ paneId, prompt, onPromptChanged, onTextChange, init
           {t("Skip question")}
         </button>
       )}
+      {prompt.key_actions !== undefined && prompt.key_actions.length > 0 && (
+        <div className="prompt-card-keys">
+          <span className="prompt-card-keys-label">{t("Terminal keys, sent as they are")}</span>
+          <span className="prompt-card-keys-actions">
+            {prompt.key_actions.map(({ key }) => (
+              <button key={key} type="button" className="btn prompt-card-key" disabled={held} aria-label={key === "enter" ? t("Press Enter in the terminal") : t("Press Esc in the terminal")} aria-describedby={watchDescribed} title={watchReason} onClick={(event) => void answer({ key_action: key }, event)}>
+                {key === "enter" ? t("Enter") : t("Esc")}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
       {typedAnswer?.option_index !== undefined && (
         <div className="prompt-card-confirm" role="alert" ref={confirmRef}>
-          <span className="prompt-card-confirm-text">{t("Send {answer}?", { answer: `${typedAnswer.option_index + 1}. ${words.label(typedAnswer.option_index)}` })}</span>
+          <span className="prompt-card-confirm-text">{t("Send {answer}?", { answer: keyRows.has(typedAnswer.option_index) ? words.label(typedAnswer.option_index) : `${typedAnswer.option_index + 1}. ${words.label(typedAnswer.option_index)}` })}</span>
           <span className="prompt-card-confirm-actions">
             <button type="button" className="btn btn-primary" disabled={held} aria-describedby={watchDescribed} title={watchReason} onClick={(event) => void answer(typedAnswer, event).then((current) => { if (current) onTypedAnswerDone?.(); })}>{t("Confirm")}</button>
             <button type="button" className="btn" disabled={pending} onClick={() => onTypedAnswerDone?.()}>{t("Cancel")}</button>

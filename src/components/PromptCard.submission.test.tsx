@@ -209,6 +209,12 @@ describe("a device that may only watch sees the card's answers as unavailable an
       options: [{ label: "A", description: null }, { label: "B", description: null }, { label: "Type something", description: null }],
       multi_select: true, custom_option_index: 2, checks_with_text: true, can_step_next: true, optional: true,
     },
+    {
+      id: "watch-keys", agent: "claude", kind: "menu", title: "Waiting", question: "Proceed?", body: null, fallback: true,
+      options: [{ label: "Yes", description: null }, { label: "Enter", description: null }, { label: "Esc", description: null }],
+      multi_select: false, custom_option_index: null,
+      key_actions: [{ key: "enter", option_index: 1 }, { key: "escape", option_index: 2 }],
+    },
   ];
 
   it.each(prompts.map((prompt) => [prompt.id, prompt] as const))("%s", async (_id, prompt) => {
@@ -251,5 +257,25 @@ describe("a device that may only watch sees the card's answers as unavailable an
       await act(async () => { option().click(); });
       expect(sent.map((answer) => answer.option_index)).toEqual([0]);
     }, { watching: true });
+  });
+});
+
+describe("a card's terminal keys, offered apart from its numbered answers (#113)", () => {
+  const menu: InteractivePrompt = {
+    id: "keys", agent: "claude", kind: "menu", title: "Waiting", question: "Proceed?", body: null, fallback: true,
+    options: [{ label: "Yes", description: null }, { label: "No", description: null }, { label: "Enter", description: null }, { label: "Esc", description: null }],
+    multi_select: false, custom_option_index: null,
+    key_actions: [{ key: "enter", option_index: 2 }, { key: "escape", option_index: 3 }],
+  };
+
+  it("sends the key itself, never the row it stands for, and holds every key while it is on its way", async () => {
+    await withFailingCard(menu, async ({ sent, root, settle }) => {
+      const keys = () => [...root().querySelectorAll<HTMLButtonElement>("button.prompt-card-key")];
+      expect(keys().map((key) => key.textContent)).toEqual(["Enter", "Esc"]);
+      await act(async () => { keys()[1]!.click(); });
+      expect(sent).toEqual([{ pane_id: "w1D:p1", prompt_id: "keys", key_action: "escape" }]);
+      expect(keys().map((key) => key.disabled)).toEqual([true, true]);
+      await settle();
+    });
   });
 });

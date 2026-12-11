@@ -600,6 +600,31 @@
   height: var(--icon-size);
 }
 
+/* the terminal keys the card offers apart from its answers, unnumbered, at its bottom right */
+.prompt-card-keys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.prompt-card-keys-label {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.prompt-card-keys-actions {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.prompt-card-key {
+  font-family: var(--font-mono);
+}
+
 .prompt-card-error {
   display: flex;
   flex-wrap: wrap;
