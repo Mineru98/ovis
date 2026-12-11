@@ -1,0 +1,57 @@
+isolated herdr session: check-033c90, pane w2:p1
+card: {"title":"Color","question":"Which color do you like?","options":["Red","Blue"],"key_actions":[{"key":"escape"}]}
+POST {key_action:"escape"}: {"status":200,"body":{"ok":true}}
+question card after Esc: gone
+dialog on screen after Esc: not drawn
+
+--- screen before Esc (last 25 lines) ---
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Color
+
+  Which color do you like?
+  ❯ 1. Red
+       Choose Red.
+    2. Blue
+       Choose Blue.
+    3. Type something else
+
+  ↑/↓ to navigate · enter to select · esc to cancel
+
+
+--- screen after Esc (last 25 lines) ---
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
