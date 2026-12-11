@@ -1,0 +1,331 @@
+=== claude-question-2.1.345-single-119.txt
+{
+ "responder": "claude-question",
+ "title": "Merge",
+ "question": "Which way should we merge?",
+ "body": null,
+ "options": [
+  {
+   "label": "Review first (Recommended)",
+   "description": "Run the code review once more on the latest commit before merging and merge only if it comes back clean, which is the safest route."
+  },
+  {
+   "label": "Squash now",
+   "description": "Squash-merge right away with gh pr merge --squash since CI and conflict checks passed; faster but harder to undo afterwards."
+  },
+  {
+   "label": "Hold",
+   "description": "Stop here and leave the pull request open for another reviewer or team discussion, to pick up later."
+  }
+ ],
+ "multi_select": false,
+ "custom_option_index": 3,
+ "menuLabels": [
+  "Review first (Recommended)",
+  "Squash now",
+  "Hold",
+  "Type something else"
+ ],
+ "selectedIndex": 0,
+ "checked": []
+}
+=== claude-question-2.1.345-drafted-119.txt
+{
+ "responder": "claude-question",
+ "title": "Merge",
+ "question": "Which way should we merge?",
+ "body": null,
+ "options": [
+  {
+   "label": "Review first (Recommended)",
+   "description": "Run the code review once more on the latest commit before merging and merge only if it comes back clean, which is the safest route."
+  },
+  {
+   "label": "Squash now",
+   "description": "Squash-merge right away with gh pr merge --squash since CI and conflict checks passed; faster but harder to undo afterwards."
+  },
+  {
+   "label": "Hold",
+   "description": "Stop here and leave the pull request open for another reviewer or team discussion, to pick up later."
+  }
+ ],
+ "multi_select": false,
+ "custom_option_index": 3,
+ "menuLabels": [
+  "Review first (Recommended)",
+  "Squash now",
+  "Hold",
+  "hello draft"
+ ],
+ "selectedIndex": 3,
+ "checked": []
+}
+=== claude-question-2.1.345-tabs-first-119.txt
+{
+ "responder": "claude-question",
+ "title": "Scope · 1 of 2",
+ "question": "Which scope?",
+ "body": null,
+ "options": [
+  {
+   "label": "Server",
+   "description": "Only the server code."
+  },
+  {
+   "label": "Client",
+   "description": "Only the browser client."
+  }
+ ],
+ "multi_select": false,
+ "custom_option_index": 2,
+ "steps": [
+  "Scope*",
+  "Checks",
+  "Submit"
+ ],
+ "menuLabels": [
+  "Server",
+  "Client",
+  "Type something else"
+ ],
+ "selectedIndex": 0,
+ "checked": []
+}
+=== claude-question-2.1.345-tabs-multi-119.txt
+{
+ "responder": "claude-question",
+ "title": "Checks · 2 of 2",
+ "question": "Which checks?",
+ "body": null,
+ "options": [
+  {
+   "label": "lint",
+   "description": "Run the linter and report style issues."
+  },
+  {
+   "label": "test",
+   "description": "Run the test suite and report failures."
+  },
+  {
+   "label": "build",
+   "description": "Run the build and report compile errors."
+  }
+ ],
+ "multi_select": true,
+ "custom_option_index": 3,
+ "steps": [
+  "Scope✓",
+  "Checks*",
+  "Submit"
+ ],
+ "menuLabels": [
+  "lint",
+  "test",
+  "build",
+  "Type something else",
+  "Next"
+ ],
+ "selectedIndex": 0,
+ "checked": []
+}
+=== claude-question-2.1.345-multi-checked-119.txt
+{
+ "responder": "claude-question",
+ "title": "Checks · 2 of 2",
+ "question": "Which checks?",
+ "body": null,
+ "options": [
+  {
+   "label": "lint",
+   "description": "Run the linter and report style issues."
+  },
+  {
+   "label": "test",
+   "description": "Run the test suite and report failures."
+  },
+  {
+   "label": "build",
+   "description": "Run the build and report compile errors."
+  }
+ ],
+ "multi_select": true,
+ "custom_option_index": 3,
+ "steps": [
+  "Scope✓",
+  "Checks*✓",
+  "Submit"
+ ],
+ "menuLabels": [
+  "lint",
+  "test",
+  "build",
+  "Type something else",
+  "Next"
+ ],
+ "selectedIndex": 1,
+ "checked": [
+  0,
+  1
+ ]
+}
+=== claude-question-2.1.345-multi-next-119.txt
+{
+ "responder": "claude-question",
+ "title": "Checks · 2 of 2",
+ "question": "Which checks?",
+ "body": null,
+ "options": [
+  {
+   "label": "lint",
+   "description": "Run the linter and report style issues."
+  },
+  {
+   "label": "test",
+   "description": "Run the test suite and report failures."
+  },
+  {
+   "label": "build",
+   "description": "Run the build and report compile errors."
+  }
+ ],
+ "multi_select": true,
+ "custom_option_index": 3,
+ "steps": [
+  "Scope✓",
+  "Checks*✓",
+  "Submit"
+ ],
+ "menuLabels": [
+  "lint",
+  "test",
+  "build",
+  "Type something else",
+  "Next"
+ ],
+ "selectedIndex": 4,
+ "checked": [
+  0,
+  1
+ ]
+}
+=== claude-question-2.1.345-multi-drafted-119.txt
+{
+ "responder": "claude-question",
+ "title": "Checks · 2 of 2",
+ "question": "Which checks?",
+ "body": null,
+ "options": [
+  {
+   "label": "lint",
+   "description": "Run the linter and report style issues."
+  },
+  {
+   "label": "test",
+   "description": "Run the test suite and report failures."
+  },
+  {
+   "label": "build",
+   "description": "Run the build and report compile errors."
+  }
+ ],
+ "multi_select": true,
+ "custom_option_index": 3,
+ "steps": [
+  "Scope✓",
+  "Checks*✓",
+  "Submit"
+ ],
+ "menuLabels": [
+  "lint",
+  "test",
+  "build",
+  "extra",
+  "Next"
+ ],
+ "selectedIndex": 3,
+ "checked": [
+  0,
+  1
+ ]
+}
+=== claude-question-2.1.345-multi-one-119.txt
+{
+ "responder": "claude-question",
+ "title": "Checks",
+ "question": "Which checks?",
+ "body": null,
+ "options": [
+  {
+   "label": "lint",
+   "description": "Run the linter."
+  },
+  {
+   "label": "test",
+   "description": "Run the tests."
+  },
+  {
+   "label": "build",
+   "description": "Run the build."
+  }
+ ],
+ "multi_select": true,
+ "custom_option_index": 3,
+ "menuLabels": [
+  "lint",
+  "test",
+  "build",
+  "Type something else",
+  "Submit"
+ ],
+ "selectedIndex": 0,
+ "checked": [
+  0
+ ]
+}
+=== claude-question-2.1.345-multi-one-drafted-119.txt
+{
+ "responder": "claude-question",
+ "title": "Checks",
+ "question": "Which checks?",
+ "body": null,
+ "options": [
+  {
+   "label": "lint",
+   "description": "Run the linter."
+  },
+  {
+   "label": "test",
+   "description": "Run the tests."
+  },
+  {
+   "label": "build",
+   "description": "Run the build."
+  }
+ ],
+ "multi_select": true,
+ "custom_option_index": 3,
+ "menuLabels": [
+  "lint",
+  "test",
+  "build",
+  "abc",
+  "Submit"
+ ],
+ "selectedIndex": 3,
+ "checked": [
+  0
+ ]
+}
+=== claude-question-2.1.345-review-119.txt
+claude-question: null (falls to fallback-menu)
+{
+ "title": "Waiting for your answer",
+ "body": "▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Haiku 5.5 with medium effort · Claude Team\n▝▝   ▝▝   ~/rec114\n❯ Do not use any tool except AskUserQuestion and write nothing else. Call AskUserQuestion once with one question\n\"Which way should we merge?\", header \"Merge\", single choice, options: \"Review first (Recommended)\" with description\n\"Run the code review once more on the latest commit before merging and merge only if it comes back clean, which is\nthe safest route.\", \"Squash now\" with description \"Squash-merge right away with gh pr merge --squash since CI and\nconflict checks passed; faster but harder to undo afterwards.\", \"Hold\" with description \"Stop here and leave the\npull request open for another reviewer or team discussion, to pick up later.\"\n● Declined to answer Claude's questions:\n⎿  · Which way should we merge? (Review first (Recommended) / Squash now / Hold)\n❯ Do not use any tool except AskUserQuestion and write nothing else. Call AskUserQuestion once with two questions.\nQuestion 1: \"Which scope?\", header \"Scope\", single choice, options \"Server\" (description \"Only the server code.\")\nand \"Client\" (description \"Only the browser client.\"). Question 2: \"Which checks?\", header \"Checks\", multiSelect\ntrue, options \"lint\" (description \"Run the linter and report style issues.\"), \"test\" (description \"Run the test\nsuite and report failures.\"), \"build\" (description \"Run the build and report compile errors.\").\nAsk  Scope ✔   Checks ✔   Submit\nScope:   Server",
+ "options": [
+  "Submit answers",
+  "Cancel",
+  "Enter",
+  "Esc"
+ ],
+ "custom_option_index": null
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 114,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "793aad33606cf8aab2d2d677eb94f4a7f1bbb2e5",
+  "reviewedSha": "7087af4e97f8f7652cc1e36894027bed0fd4bafa",
+  "coverage": {
+    "total_files": 2,
+    "reviewed_files": 2,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/dialogs/claude.ts",
+      "start_line": 262,
+      "end_line": 262,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "selectedIndex is now a doubly nested ternary (`onSubmit ? asked ? rows.length : rows.length - 1 : submit && !asked && rowAt === rows.length - 1 ? rowAt + 1 : rowAt`) that mixes the 2.1.345 layout (Next/Submit row after the last row, index rows.length) with the older one (Submit row before \"Chat about this\", index rows.length - 1 or rowAt + 1). The value is correct for the recorded fixtures, but the same asked/not-asked split is repeated in nested ternaries at submitLine (234-237), drafted (245-247) and menuLabels (284-286); the review rule set disallows nested ternaries. Splitting the two layouts into small helpers (or an if/else block computing submitLine, customIndex, selectedIndex and menuLabels together) would keep the menuLabels order and selectedIndex visibly in step."
+    }
+  ]
+}
