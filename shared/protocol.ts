@@ -1166,6 +1166,13 @@ export interface InteractivePrompt {
   /** the last-resort card for a blocked pane no reader knows: answered with its own buttons only,
    * so a message typed in the chat still goes to the agent as typed */
   fallback?: true;
+  /**
+   * Terminal keys the card offers apart from its answers (a fallback card's Enter and Esc, Esc on Claude's question,
+   * which closes it there), unnumbered, in this order. Each is answered with `key_action`. `option_index` names the row
+   * of `options` that sends the same key, kept there for a client that does not read this field: a client that does
+   * draws that row as this key instead. Absent: the card offers no key apart from its options. Not part of the card's id.
+   */
+  key_actions?: InteractivePromptKeyAction[];
   /** Claude's plan file behind a plan card, whose whole text is then the body: opened in the file viewer */
   plan_file?: string;
   /**
@@ -1223,6 +1230,15 @@ export interface InteractivePromptAnswer {
   note?: string;
 }
 
+export interface InteractivePromptKeyAction {
+  key: PromptKeyAction;
+  /** the row of `options` that sends the same key, for a client that does not read `key_actions` */
+  option_index?: number;
+}
+
+/** A terminal key a card offers apart from its answers: `enter` or `escape`. */
+export type PromptKeyAction = "enter" | "escape";
+
 export interface InteractivePromptOption {
   /** Release a blocking hook instead of selecting an answer (also on a multiple-choice card). */
   action?: "terminal";
@@ -1242,6 +1258,8 @@ export interface PromptAnswer {
   step_back?: boolean;
   /** to the next question, this one left unanswered (`can_step_next`) */
   step_next?: boolean;
+  /** one of the card's `key_actions`, sent alone: the key itself, never a guessed digit */
+  key_action?: PromptKeyAction;
   step_index?: number;
   /** Unsent edits for the current OpenCode step, saved only when navigating back. */
   draft?: { option_indices: number[]; custom_text: string };

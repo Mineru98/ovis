@@ -276,6 +276,8 @@ function parseClaudeQuestion(screen: string): ParsedPrompt | null {
     // a multiple choice takes its typed answer where its Submit row shows: Enter there sends it
     multi_select: multiSelect, custom_option_index: preview || (multiSelect && !submit) ? null : customIndex,
     ...(nav ? { steps: nav.steps, can_step_back: nav.index > 0 } : {}),
+    // Esc closes the question in Claude, answering none of it: a key of its own, with no row
+    key_actions: [{ key: "escape" }],
   }, {
     responder: "claude-question",
     ...(nav ? { claudeTabs: { identity: nav.identity, index: nav.index } } : {}),

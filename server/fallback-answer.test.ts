@@ -53,7 +53,7 @@ async function card(): Promise<InteractivePrompt | null> {
   return ((await (await handlePromptRequest(new Request(url), url, {}))!.json()) as { prompt: InteractivePrompt | null }).prompt;
 }
 
-async function answer(promptId: string, choice: { option_index: number }, signal?: AbortSignal): Promise<{ status: number; code?: string }> {
+async function answer(promptId: string, choice: { option_index: number } | { key_action: string }, signal?: AbortSignal): Promise<{ status: number; code?: string }> {
   const url = new URL("http://127.0.0.1/api/pane/prompt/answer");
   const response = (await handlePromptRequest(new Request(url, { method: "POST", signal, body: JSON.stringify({ pane_id: "p_1", prompt_id: promptId, ...choice }) }), url, {}))!;
   const body = await response.json() as { error?: { code: string } };
@@ -80,6 +80,29 @@ test.each([
     expect(await answer(prompt.id, { option_index: labels(prompt).indexOf("Enter") })).toEqual({ status: 200, code: undefined });
     expect(pane.sent).toEqual(["enter"]);
   });
+});
+
+// Enter and Esc are terminal keys, not the agent's answers: the card offers them apart, by the rows it keeps for a
+// client that does not read them, and each sends its own key, as its row does (#112)
+test.each([
+  ["copilot", "copilot-1.0.109-trust-logo-a", ["Yes", "Yes, and remember this folder for future sessions", "No (Esc)"]],
+  ["copilot", "copilot-1.0.109-ask-32s", ["↑", "↓"]],
+])("offers Enter and Esc on %s's fallback card apart from its rows (%s)", async (agent, name, rows) => {
+  for (const [key, sent] of [["enter", "enter"], ["escape", "esc"]] as const) {
+    await withPane(agent, "blocked", recorded(name), async (pane) => {
+      const prompt = (await card())!;
+      expect(labels(prompt)).toEqual([...rows, "Enter", "Esc"]);
+      expect(prompt.key_actions).toEqual([{ key: "enter", option_index: rows.length }, { key: "escape", option_index: rows.length + 1 }]);
+      expect(await answer(prompt.id, { key_action: key })).toEqual({ status: 200, code: undefined });
+      expect(pane.sent).toEqual([sent]);
+    });
+  }
+});
+
+test("offers only Enter apart on Grok's permission panel, whose refusal row is its own answer", () => {
+  const prompt = parseFallbackPrompt("grok", recordedTurn("grok", "short-d"));
+  expect(labels(prompt).slice(-2)).toEqual(["Enter", "No, reject"]);
+  expect(prompt.key_actions).toEqual([{ key: "enter", option_index: labels(prompt).length - 2 }]);
 });
 
 // A card showing its record's command (record-cards.ts) answers that request only: the record is read again right
