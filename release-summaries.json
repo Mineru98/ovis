@@ -1,4 +1,22 @@
 {
+  "0.5.20": {
+    "en": {
+      "improved": ["Question cards show Enter and Esc as key buttons apart from the numbered answers."],
+      "fixed": ["Claude Code 2.1.345 questions show as Claude question cards again."]
+    },
+    "ko": {
+      "improved": ["질문 카드에서 Enter와 Esc를 번호 답변과 따로 키 버튼으로 표시합니다."],
+      "fixed": ["Claude Code 2.1.345의 질문이 다시 Claude 질문 카드로 표시됩니다."]
+    },
+    "ja": {
+      "improved": ["質問カードで Enter と Esc を番号付きの回答とは別のキーボタンとして表示します。"],
+      "fixed": ["Claude Code 2.1.345 の質問が再び Claude の質問カードとして表示されます。"]
+    },
+    "zh": {
+      "improved": ["问题卡片现在将 Enter 和 Esc 显示为与编号答案分开的按键按钮。"],
+      "fixed": ["Claude Code 2.1.345 的问题重新显示为 Claude 问题卡片。"]
+    }
+  },
   "0.5.19": {
     "en": {
       "improved": ["The installation guide now explains compiled and source updates and access tokens."],
