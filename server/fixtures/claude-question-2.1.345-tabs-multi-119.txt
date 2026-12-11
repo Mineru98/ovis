@@ -1,0 +1,40 @@
+
+[0m[38;2;215;119;87m ▐[0m[38;2;215;119;87m[48;2;0;0;0m▛███▛█   [0m[1mClaude Code [0m[38;2;153;153;153mv2.1.345[0m
+[0m[38;2;215;119;87m▝▜[0m[38;2;215;119;87m[48;2;0;0;0m█████[0m[38;2;215;119;87m█▀  [0m[38;2;153;153;153mHaiku 5.5 with medium effort · Claude Team[0m
+[0m[38;2;215;119;87m ▝▝   ▝▝   [0m[38;2;153;153;153m~/rec114[0m
+
+
+[0m[38;2;153;153;153m[48;2;55;55;55m❯ [0m[38;2;255;255;255m[48;2;55;55;55mDo not use any tool except AskUserQuestion and write nothing else. Call AskUserQuestion once with one question [0m[48;2;55;55;55m      [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55m"Which way should we merge?", header "Merge", single choice, options: "Review first (Recommended)" with description [0m[48;2;55;55;55m [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55m"Run the code review once more on the latest commit before merging and merge only if it comes back clean, which is [0m[48;2;55;55;55m  [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mthe safest route.", "Squash now" with description "Squash-merge right away with gh pr merge --squash since CI and [0m[48;2;55;55;55m   [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mconflict checks passed; faster but harder to undo afterwards.", "Hold" with description "Stop here and leave the [0m[48;2;55;55;55m    [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mpull request open for another reviewer or team discussion, to pick up later."[0m[48;2;55;55;55m                                        [0m
+
+[0m[38;2;153;153;153m● [0mDeclined to answer Claude's questions:
+[0m[38;2;153;153;153m  ⎿  · Which way should we merge? (Review first (Recommended) / Squash now / Hold)[0m
+
+[0m[38;2;153;153;153m[48;2;55;55;55m❯ [0m[38;2;255;255;255m[48;2;55;55;55mDo not use any tool except AskUserQuestion and write nothing else. Call AskUserQuestion once with two questions. [0m[48;2;55;55;55m    [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mQuestion 1: "Which scope?", header "Scope", single choice, options "Server" (description "Only the server code.") [0m[48;2;55;55;55m   [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mand "Client" (description "Only the browser client."). Question 2: "Which checks?", header "Checks", multiSelect [0m[48;2;55;55;55m    [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mtrue, options "lint" (description "Run the linter and report style issues."), "test" (description "Run the test [0m[48;2;55;55;55m     [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55msuite and report failures."), "build" (description "Run the build and report compile errors.").[0m[48;2;55;55;55m                      [0m
+
+
+
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [0m[1mAsk  [0mScope ✔  [0m[1m[7m Checks   [0mSubmit
+
+  Which checks?
+  [0m[38;2;177;185;249m❯[0m [0m[38;2;153;153;153m1.[0m [ ] [0m[38;2;177;185;249mlint[0m
+           [0m[38;2;153;153;153mRun the linter and report style issues.[0m
+    [0m[38;2;153;153;153m2.[0m [ ] test
+           [0m[38;2;153;153;153mRun the test suite and report failures.[0m
+    [0m[38;2;153;153;153m3.[0m [ ] build
+           [0m[38;2;153;153;153mRun the build and report compile errors.[0m
+    [0m[38;2;153;153;153m4. [0m[ ] [0m[38;2;153;153;153mType something else[0m
+       [0m[1mNext[0m
+
+  [0m[38;2;153;153;153m↑/↓ to navigate · ←/→ to switch · space to toggle · esc to cancel[0m

@@ -1,0 +1,22 @@
+Live answers on fix/114, Claude Code 2.1.345 (Haiku 5.5), isolated herdr session `ovis-114`
+(pane 119x40), Ovis server from the worktree on 127.0.0.1 with HERDR_SOCKET of that session.
+Each answer went through POST /api/pane/prompt/answer; the result is Claude's own
+"Answered Claude's questions" line read from the pane afterwards.
+
+shape                                   request                          Claude got
+--------------------------------------  -------------------------------  -----------------------------------
+one question (Merge)                    option_index 1                   Which way should we merge? → Squash now
+one question (Merge)                    custom_text "merge after lunch"  → merge after lunch
+one question, row drafted "old draft"   custom_text "replaced draft"     → replaced draft
+one multiple choice (Checks)            custom_text "docs"               → docs
+two questions (Scope, Checks)           option_index 0, then              Which scope? → Server
+                                        option_indices [1], then review   Which checks? → test
+                                        (fallback card) option 0
+two questions with steps                option_index 1, step_back,        Which scope? → Client
+                                        step_index 1, option_indices      Which checks? → lint, build
+                                        [0,2], review option 0
+
+Card read from the server for the tabbed questions (GET /api/pane/prompt):
+  Scope · 1 of 2  steps Scope* / Checks / Submit   custom_option_index 2
+  Checks · 2 of 2 steps Scope / Checks* / Submit   custom_option_index 3
+  review          fallback-menu "Waiting for your answer" (unchanged, not in this issue's scope)

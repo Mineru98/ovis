@@ -632,3 +632,75 @@ describe("the preview Claude draws for the option under its cursor (#1212)", () 
     expect(plain?.option_preview).toBeUndefined();
   });
 });
+
+/** Claude Code 2.1.345's AskUserQuestion, recorded through an isolated herdr's pane.read (colored) at 119 columns (#114) */
+const asked345 = (state: string): string =>
+  readFileSync(new URL(`../fixtures/claude-question-2.1.345-${state}-119.txt`, import.meta.url), "utf8");
+
+describe("Claude Code 2.1.345's question dialog (#114)", () => {
+  const steps = (prompt: InteractivePrompt | null) => prompt?.steps?.map(({ label, answered, current }) => [label, answered, current]);
+  const internal = (prompt: InteractivePrompt | null) => prompt === null ? undefined : parsedByPublicPrompt.get(prompt);
+
+  test("reads one question under its `Ask · <header>` line, each option's title over its description", () => {
+    const prompt = parseInteractivePrompt("claude", asked345("single"));
+    expect(internal(prompt)?.responder).toBe("claude-question");
+    expect(prompt).toMatchObject({ kind: "question", title: "Merge", question: "Which way should we merge?", body: null, multi_select: false, custom_option_index: 3 });
+    expect(prompt?.options).toEqual([
+      { label: "Review first (Recommended)", description: "Run the code review once more on the latest commit before merging and merge only if it comes back clean, which is the safest route." },
+      { label: "Squash now", description: "Squash-merge right away with gh pr merge --squash since CI and conflict checks passed; faster but harder to undo afterwards." },
+      { label: "Hold", description: "Stop here and leave the pull request open for another reviewer or team discussion, to pick up later." },
+    ]);
+    expect(answerKeys(prompt!, { option_index: 1 })).toEqual([{ keys: ["down"] }, { keys: ["enter"] }]);
+    expect(answerKeys(prompt!, { custom_text: "merge it later" })).toEqual([{ keys: ["down"] }, { keys: ["down"] }, { keys: ["down"] }, { text: "merge it later" }, { keys: ["enter"] }]);
+  });
+
+  test("reads the drafted typed-answer row as the custom row, emptied before the answer is typed", () => {
+    const prompt = parseInteractivePrompt("claude", asked345("drafted"));
+    expect(prompt).toMatchObject({ title: "Merge", custom_option_index: 3 });
+    expect(prompt?.options.map((option) => option.label)).toEqual(["Review first (Recommended)", "Squash now", "Hold"]);
+    expect(answerKeys(prompt!, { custom_text: "later" })).toEqual([{ keys: ["ctrl+k"] }, { keys: ["ctrl+u"] }, { text: "later" }, { keys: ["enter"] }]);
+    // the row holding the typed words is what the answer checks before its Enter
+    const shown = internal(prompt)!;
+    expect(shown.customEditorMatches?.({ prompt: shown, text: "hello draft" }, "submit")).toBe(true);
+    expect(shown.customEditorMatches?.({ prompt: shown, text: "hello" }, "submit")).toBe(false);
+  });
+
+  test("gives several questions the tab bar's steps, the shown one drawn in reverse video", () => {
+    const first = parseInteractivePrompt("claude", asked345("tabs-first"));
+    expect(first).toMatchObject({ title: "Scope · 1 of 2", question: "Which scope?", custom_option_index: 2 });
+    expect(steps(first)).toEqual([["Scope", false, true], ["Checks", false, false], ["Submit", false, false]]);
+    const second = parseInteractivePrompt("claude", asked345("tabs-multi"));
+    expect(second).toMatchObject({ title: "Checks · 2 of 2", question: "Which checks?", multi_select: true, custom_option_index: 3, can_step_back: true });
+    expect(steps(second)).toEqual([["Scope", true, false], ["Checks", false, true], ["Submit", false, false]]);
+    expect(second?.options.map((option) => [option.label, option.description])).toEqual([
+      ["lint", "Run the linter and report style issues."], ["test", "Run the test suite and report failures."], ["build", "Run the build and report compile errors."],
+    ]);
+    // without colors nothing says which tab is shown
+    expect(parseInteractivePrompt("claude", asked345("tabs-multi").replace(ANSI_RE, ""))?.steps).toBeUndefined();
+  });
+
+  test("moves a multiple choice through its unnumbered Next row", () => {
+    const checked = parseInteractivePrompt("claude", asked345("multi-checked"));
+    expect(internal(checked)).toMatchObject({ checkedOptionIndices: [0, 1], selectedIndex: 1, menuLabels: ["lint", "test", "build", "Type something else", "Next"] });
+    expect(answerKeys(checked!, { option_indices: [0, 2] })).toEqual([{ keys: ["enter"] }, { keys: ["down"] }, { keys: ["enter"] }, { keys: ["right"] }]);
+    expect(answerKeys(checked!, { custom_text: "extra" })).toEqual([{ keys: ["down"] }, { keys: ["down"] }, { text: "extra" }, { keys: ["down"] }, { keys: ["enter"] }]);
+    const onNext = parseInteractivePrompt("claude", asked345("multi-next"));
+    expect(internal(onNext)).toMatchObject({ responder: "claude-question", selectedIndex: 4, checkedOptionIndices: [0, 1] });
+    const drafted = internal(parseInteractivePrompt("claude", asked345("multi-drafted")))!;
+    expect(drafted).toMatchObject({ customMenuIndex: 3, selectedIndex: 3, checkedOptionIndices: [0, 1] });
+    expect(drafted.customEditorMatches?.({ prompt: drafted, text: "extra" }, "editor")).toBe(true);
+  });
+
+  test("reads one multiple choice over its Submit row, drafted or not", () => {
+    const one = parseInteractivePrompt("claude", asked345("multi-one"));
+    expect(one).toMatchObject({ title: "Checks", question: "Which checks?", multi_select: true, custom_option_index: 3 });
+    expect(internal(one)).toMatchObject({ menuLabels: ["lint", "test", "build", "Type something else", "Submit"], checkedOptionIndices: [0] });
+    const drafted = internal(parseInteractivePrompt("claude", asked345("multi-one-drafted")))!;
+    expect(drafted).toMatchObject({ customMenuIndex: 3, selectedIndex: 3 });
+    expect(drafted.customEditorMatches?.({ prompt: drafted, text: "abc" }, "editor")).toBe(true);
+  });
+
+  test("does not read the review of several answers as a question", () => {
+    expect(internal(parseInteractivePrompt("claude", asked345("review")))?.responder).not.toBe("claude-question");
+  });
+});

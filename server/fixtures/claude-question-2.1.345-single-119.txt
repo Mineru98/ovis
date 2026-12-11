@@ -1,0 +1,40 @@
+
+[0m[38;2;215;119;87m ▐[0m[38;2;215;119;87m[48;2;0;0;0m▛███▛█   [0m[1mClaude Code [0m[38;2;153;153;153mv2.1.345[0m
+[0m[38;2;215;119;87m▝▜[0m[38;2;215;119;87m[48;2;0;0;0m█████[0m[38;2;215;119;87m█▀  [0m[38;2;153;153;153mHaiku 5.5 with medium effort · Claude Team[0m
+[0m[38;2;215;119;87m ▝▝   ▝▝   [0m[38;2;153;153;153m~/rec114[0m
+
+
+[0m[38;2;153;153;153m[48;2;55;55;55m❯ [0m[38;2;255;255;255m[48;2;55;55;55mDo not use any tool except AskUserQuestion and write nothing else. Call AskUserQuestion once with one question [0m[48;2;55;55;55m      [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55m"Which way should we merge?", header "Merge", single choice, options: "Review first (Recommended)" with description [0m[48;2;55;55;55m [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55m"Run the code review once more on the latest commit before merging and merge only if it comes back clean, which is [0m[48;2;55;55;55m  [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mthe safest route.", "Squash now" with description "Squash-merge right away with gh pr merge --squash since CI and [0m[48;2;55;55;55m   [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mconflict checks passed; faster but harder to undo afterwards.", "Hold" with description "Stop here and leave the [0m[48;2;55;55;55m    [0m
+[0m[48;2;55;55;55m  [0m[38;2;255;255;255m[48;2;55;55;55mpull request open for another reviewer or team discussion, to pick up later."[0m[48;2;55;55;55m                                        [0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [0m[1mAsk[0m[38;2;153;153;153m · [0mMerge
+
+  Which way should we merge?
+  [0m[38;2;177;185;249m❯ [0m[38;2;153;153;153m1. [0m[38;2;177;185;249mReview first (Recommended)[0m
+       [0m[38;2;153;153;153mRun the code review once more on the latest commit before merging and merge only if it comes back clean, which[0m
+       [0m[38;2;153;153;153mis the safest route.[0m
+    [0m[38;2;153;153;153m2. [0mSquash now
+       [0m[38;2;153;153;153mSquash-merge right away with gh pr merge --squash since CI and conflict checks passed; faster but harder to [0m
+       [0m[38;2;153;153;153mundo afterwards.[0m
+    [0m[38;2;153;153;153m3.[0m Hold
+       [0m[38;2;153;153;153mStop here and leave the pull request open for another reviewer or team discussion, to pick up later.[0m
+    [0m[38;2;153;153;153m4. Type something else[0m
+
+  [0m[38;2;153;153;153m↑/↓ to navigate · enter to select · esc to cancel[0m
