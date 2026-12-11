@@ -10,7 +10,9 @@ const KEYED_STEPS = new Set(["pi", "claude", "omo", "omp", "codex", "hermes", "a
 export type TypedAnswer = Pick<PromptAnswer, "option_index" | "option_indices" | "custom_text">;
 
 function choices(prompt: InteractivePrompt): number[] {
-  return prompt.options.flatMap((_, index) => index === prompt.custom_option_index ? [] : [index]);
+  // a row a key button stands for (key_actions) is no numbered choice: the card hides it
+  const keyRows = new Set(prompt.key_actions?.map((action) => action.option_index));
+  return prompt.options.flatMap((_, index) => index === prompt.custom_option_index || keyRows.has(index) ? [] : [index]);
 }
 
 function boundLetter(label: string): string | null {

@@ -205,3 +205,44 @@ describe("a question's typed answer survives a page reload (G-008)", () => {
     }
   });
 });
+
+describe("a card's terminal keys at its bottom right, unnumbered (#113)", () => {
+  const fallback: InteractivePrompt = {
+    id: "k", agent: "claude", kind: "menu", title: "Waiting", question: "What next?", body: null, fallback: true,
+    options: ["Review again", "Squash merge", "Stop", "Type something else", "Enter", "Esc"].map((label) => ({ label, description: null })),
+    multi_select: false, custom_option_index: null,
+    key_actions: [{ key: "enter", option_index: 4 }, { key: "escape", option_index: 5 }],
+  };
+  const numbers = (html: string): string[] => [...html.matchAll(/<span class="prompt-card-number"><span aria-hidden="true">(\d+)<\/span>/g)].map((match) => match[1]!);
+  const keys = (html: string): string[] => [...html.matchAll(/<button[^>]*class="btn prompt-card-key"[^>]*>([^<]*)<\/button>/g)].map((match) => match[1]!);
+
+  it("leaves the rows a key stands for out of the numbered answers, which keep their own numbers", () => {
+    const html = render(fallback, ["en"]);
+    expect(numbers(html)).toEqual(["1", "2", "3", "4"]);
+    expect(keys(html)).toEqual(["Enter", "Esc"]);
+    expect(html.indexOf("prompt-card-options")).toBeLessThan(html.indexOf("prompt-card-keys"));
+  });
+
+  it("offers Esc alone on a Claude question, after the typed answer, named in the reader's language", () => {
+    const question: InteractivePrompt = {
+      id: "q", agent: "claude", kind: "question", title: "Merge", question: "What next?", body: null,
+      options: [{ label: "Review", description: null }, { label: "Merge", description: null }, { label: "Type something else", description: null }],
+      multi_select: false, custom_option_index: 2, key_actions: [{ key: "escape" }],
+    };
+    for (const language of ["en", "ko", "ja", "zh"] as const) {
+      const html = render(question, [language]);
+      expect(numbers(html)).toEqual(["1", "2"]);
+      expect(keys(html)).toEqual([translate(language, "Esc")]);
+      expect(html).toContain(`aria-label="${translate(language, "Press Esc in the terminal")}"`);
+      expect(html).toContain(translate(language, "Terminal keys, sent as they are"));
+      expect(html.indexOf("prompt-card-custom")).toBeLessThan(html.indexOf("prompt-card-keys"));
+    }
+  });
+
+  it("draws every row as an answer for a card that offers no keys", () => {
+    const { key_actions: _, ...older } = fallback;
+    const html = render(older, ["en"]);
+    expect(numbers(html)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(html).not.toContain("prompt-card-keys");
+  });
+});
