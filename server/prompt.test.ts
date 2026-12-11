@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HerdrPane, InteractivePrompt } from "../shared/protocol.ts";
+import type { HerdrPane, InteractivePrompt, PromptKeyAction } from "../shared/protocol.ts";
 
 import { answerKeys, claudeBoxRows, hermesInputDraft, isHermesForeground, claudeClearableDraft, claudeInputBoxText, claudeInputDraft, claudeInputEmpty, historyEndShowsLive, viewportShowsLive, removedInvisible, noteSubmitted, codexQuestionsCollapsed, codexQueuedPrompt, handlePromptRequest, openOmoAsks, parseClaudeSuggestion, parseFallbackPrompt, parseInteractivePrompt, pendingOmoAsk, promptWaitEnded, claudeRestoredDraft, lastChatSubmitted, piListsTemplate, piRunsCommand, OpenCodePromptState, shownPromptText, onPromptAnswering, waitingKindOf } from "./prompt.ts";
 import { rememberPaneCommands } from "./commands.ts";
@@ -4862,7 +4862,7 @@ describe("an answer and the menu it was made for", () => {
     return ((await (await handlePromptRequest(new Request(url), url, { codexHome }))!.json()) as { prompt: InteractivePrompt | null }).prompt;
   }
 
-  async function answer(promptId: string, choice: { option_index?: number; option_indices?: number[]; custom_text?: string; step_back?: boolean; step_index?: number }, more: { signal?: AbortSignal; codexHome?: string; beforeKey?: () => Promise<void> } = {}): Promise<{ status: number; code?: string }> {
+  async function answer(promptId: string, choice: { option_index?: number; option_indices?: number[]; custom_text?: string; step_back?: boolean; step_index?: number; key_action?: PromptKeyAction }, more: { signal?: AbortSignal; codexHome?: string; beforeKey?: () => Promise<void> } = {}): Promise<{ status: number; code?: string }> {
     const url = new URL("http://127.0.0.1/api/pane/prompt/answer");
     const response = (await handlePromptRequest(new Request(url, { method: "POST", signal: more.signal, body: JSON.stringify({ pane_id: "p_1", prompt_id: promptId, ...choice }) }), url, { codexHome: more.codexHome, ...(more.beforeKey ? { beforeKey: more.beforeKey } : {}) }))!;
     const body = await response.json() as { error?: { code: string } };
@@ -6997,6 +6997,24 @@ Enter to select · ↑/↓ to navigate · Esc to cancel
       expect(await answer(checks.id, { step_back: true })).toEqual({ status: 200, code: undefined });
       expect(pane.sent).toEqual(["left"]);
       expect(await card()).toMatchObject({ title: "Scope · 1 of 2", question: "Which scope?" });
+    });
+  });
+
+  // Esc closes Claude's question there: the card offers it apart from the agent's numbered rows, and sends only Esc (#112)
+  test("offers Esc on Claude's question as a key of its own and sends it as Esc", async () => {
+    const panel = readFileSync(new URL("./fixtures/claude-question-2.1.345-single-119.txt", import.meta.url), "utf8");
+    await withPane("claude", "blocked", "", async (pane) => {
+      pane.viewport = panel;
+      pane.screen = panel.replace(ANSI_RE, "");
+      const question = (await card())!;
+      expect(question.options.map((option) => option.label)).toEqual(["Review first (Recommended)", "Squash now", "Hold"]);
+      expect(question.key_actions).toEqual([{ key: "escape" }]);
+      for (const choice of [{ key_action: "enter" }, { key_action: "escape", option_index: 0 }, { key_action: "escape", custom_text: "x" }, { key_action: "tab" as PromptKeyAction }] as const) {
+        expect(await answer(question.id, choice)).toEqual({ status: 400, code: "invalid_answer" });
+      }
+      expect(pane.sent).toEqual([]);
+      expect(await answer(question.id, { key_action: "escape" })).toEqual({ status: 200, code: undefined });
+      expect(pane.sent).toEqual(["esc"]);
     });
   });
 

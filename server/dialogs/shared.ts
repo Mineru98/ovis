@@ -372,8 +372,10 @@ export function finishPrompt(
   internal: Omit<ParsedPrompt, keyof InteractivePrompt>,
   hashed: Partial<Pick<InteractivePrompt, "title" | "question" | "body" | "steps" | "can_step_back" | "can_step_next" | "default_option_index" | "default_option_indices" | "default_custom_text">> & { call?: string } = {},
 ): ParsedPrompt {
+  // the keys a card offers apart from its answers follow from its kind and rows: not part of its id
+  const { key_actions: keyActions, ...shown } = draft;
   const input: Omit<InteractivePrompt, "id" | "agent"> = {
-    ...draft,
+    ...shown,
     title: englishOf(draft.title),
     question: englishOf(draft.question),
     body: draft.body === null ? null : englishOf(draft.body),
@@ -396,7 +398,8 @@ export function finishPrompt(
     .slice(0, 12);
   // Hash all approval details before applying the display cap. Cursor movement
   // is excluded, but a different command, plan or option description is stale.
-  return { id, agent, ...input, body: input.body?.slice(0, CARD_BODY_MAX) ?? null, ...(Object.keys(owned).length > 0 ? { own_text: owned } : {}), ...internal };
+  return { id, agent, ...input, body: input.body?.slice(0, CARD_BODY_MAX) ?? null, ...(Object.keys(owned).length > 0 ? { own_text: owned } : {}),
+    ...(keyActions ? { key_actions: keyActions } : {}), ...internal };
 }
 
 export function publicPrompt(parsed: ParsedPrompt): InteractivePrompt {
@@ -423,6 +426,7 @@ export function publicPrompt(parsed: ParsedPrompt): InteractivePrompt {
     ...(parsed.default_option_indices ? { default_option_indices: parsed.default_option_indices } : {}),
     ...(parsed.default_custom_text ? { default_custom_text: parsed.default_custom_text } : {}),
     ...(parsed.fallback ? { fallback: true as const } : {}),
+    ...(parsed.key_actions ? { key_actions: parsed.key_actions } : {}),
     ...(parsed.own_text ? { own_text: parsed.own_text } : {}),
     ...(parsed.screen_words ? { screen_words: parsed.screen_words } : {}),
     ...(parsed.option_preview ? { option_preview: parsed.option_preview } : {}),

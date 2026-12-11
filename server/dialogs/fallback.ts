@@ -214,6 +214,8 @@ export function parseFallbackPrompt(agent: string, screen: string): InteractiveP
       kind: "menu", fallback: true, title: own("Waiting for your answer"), question: question ?? own("The agent is waiting for your answer."),
       body,
       options: choices.map(({ label }) => ({ label, description: null })),
+      // Enter and Esc are terminal keys, not the agent's answers: offered apart, by their rows for an older client
+      key_actions: [{ key: "enter", option_index: menu.rows.length }, { key: "escape", option_index: menu.rows.length + 1 }],
       multi_select: false, custom_option_index: null,
     }, {
       responder: "fallback-menu", menuLabels: choices.map(({ label }) => label), selectedIndex: 0,
@@ -285,6 +287,9 @@ export function parseFallbackPrompt(agent: string, screen: string): InteractiveP
     kind: "menu", fallback: true, title: own("Waiting for input"), question: question ?? own("The agent is waiting for input."),
     body,
     options: choices.map(({ label }) => ({ label, description: null })),
+    // Grok's refusal row stands where Esc would: it is the panel's own answer, so only Enter is offered apart then
+    key_actions: grokReject ? [{ key: "enter", option_index: choices.length - 2 }]
+      : [{ key: "enter", option_index: choices.length - 2 }, { key: "escape", option_index: choices.length - 1 }],
     multi_select: false, custom_option_index: null,
   }, {
     responder: "fallback-keys", menuLabels: choices.map(({ label }) => englishOf(label)), selectedIndex: 0,

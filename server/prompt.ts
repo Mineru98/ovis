@@ -507,9 +507,17 @@ export function parseInteractivePrompt(agent: string, screen: string, omoAsk: Om
 
 class InvalidAnswer extends Error {}
 
-export function answerKeys(prompt: InteractivePrompt, answer: Pick<PromptAnswer, "option_index" | "option_indices" | "custom_text">): AnswerStep[] {
+export function answerKeys(prompt: InteractivePrompt, answer: Pick<PromptAnswer, "option_index" | "option_indices" | "custom_text" | "key_action">): AnswerStep[] {
   const parsed = parsedByPublicPrompt.get(prompt);
   if (!parsed) throw new InvalidAnswer("The prompt was not produced by parseInteractivePrompt.");
+  if (answer.key_action !== undefined) {
+    // a key the card offers apart from its answers goes alone, as that key: by its row where the card keeps one
+    if (answer.option_index !== undefined || answer.option_indices !== undefined || answer.custom_text !== undefined) throw new InvalidAnswer("A key action goes alone.");
+    const offered = parsed.key_actions?.find((action) => action.key === answer.key_action);
+    if (!offered) throw new InvalidAnswer("This prompt does not offer that key.");
+    if (offered.option_index !== undefined) return answerKeys(prompt, { option_index: offered.option_index });
+    return keySteps([offered.key === "enter" ? KEY.enter : KEY.escape]);
+  }
   if (parsed.piQuestionnaireInput !== undefined) throw new InvalidAnswer("Finish or cancel the terminal-owned questionnaire draft in the terminal.");
   const combined = Boolean(parsed.checks_with_text && parsed.multi_select && answer.option_indices !== undefined && answer.custom_text !== undefined && answer.option_index === undefined);
   const supplied = [answer.option_index !== undefined, answer.option_indices !== undefined, answer.custom_text !== undefined].filter(Boolean).length;
@@ -1846,6 +1854,19 @@ export async function handlePromptRequest(request: Request, url: URL, options: P
       waitedOn = waitingKindOf(prompt) !== undefined;
 
       const parsedPrompt = parsedByPublicPrompt.get(prompt);
+      // a key the card keeps a row for is answered as that row, on every path a row's answer takes; one it offers
+      // with no row (Esc on Claude's question) goes as keys only (answerKeys), and one it does not offer, nowhere
+      if (body.key_action !== undefined) {
+        const offered = parsedPrompt?.key_actions?.find((action) => action.key === body.key_action);
+        if (!offered || body.option_index !== undefined || body.option_indices !== undefined || body.custom_text !== undefined
+          || body.step_back !== undefined || body.step_next !== undefined || body.step_index !== undefined || body.draft !== undefined) {
+          return badRequest("invalid_answer", "Choose a key the card offers, alone.");
+        }
+        if (offered.option_index !== undefined) {
+          const { key_action: _key, ...row } = body;
+          body = { ...row, option_index: offered.option_index };
+        }
+      }
       // before each key: the look the key needs (beforeKey), then, for an omp card read under an open ask call, that
       // call is still the pane's one open call: omp asking again since the last read takes none of this card's keys
       const ompCall = agent === "omp" ? parsedPrompt?.ompCall : undefined;
@@ -2358,7 +2379,7 @@ export async function handlePromptRequest(request: Request, url: URL, options: P
         const parsed = parsedByPublicPrompt.get(target)!;
         const responder = parsed.responder;
         const reader = registry.readerFor(responder);
-        const interaction = body.custom_text === undefined ? reader?.interaction?.(parsed) : undefined;
+        const interaction = body.custom_text === undefined && body.key_action === undefined ? reader?.interaction?.(parsed) : undefined;
         const checkBeforeText = responder === "fallback-gjc-menu" || responder === "pi-ask-question"
           || responder === "pi-questionnaire-question" || responder === "agy-question";
         const codexTyped = responder === "codex-question" || responder === "codex-async-question";
@@ -2680,7 +2701,7 @@ export async function handlePromptRequest(request: Request, url: URL, options: P
         if (committed && parsedPrompt?.record !== undefined) form.record = { agent, id: parsedPrompt.record.id };
         const sent = chatSent.get(body.pane_id)?.commands.at(-1);
         if (committed && sent?.dialogId === prompt.id && sent.form?.dialog === parsed.responder
-          && body.option_index !== parsed.rejectWithEscapeIndex) noteCommandEvidence(body.pane_id, sent.id, { kind: "dialog", at: Date.now() });
+          && body.option_index !== parsed.rejectWithEscapeIndex && body.key_action === undefined) noteCommandEvidence(body.pane_id, sent.id, { kind: "dialog", at: Date.now() });
       } catch (error) {
         if (error instanceof InvalidAnswer) return badRequest("invalid_answer", error.message);
         if (error instanceof KeyRefused) return promptChanged();
