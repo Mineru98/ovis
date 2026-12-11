@@ -10,6 +10,20 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.20] - 2026-12-11
+
+### Changed
+- Question cards show the terminal keys they offer (Enter, Esc) as buttons at their bottom right,
+  apart from the numbered answers, which keep their own numbers. Claude's question cards offer Esc
+  there to close the question.
+  ([#117](https://github.com/Mineru98/ovis/pull/117))
+
+### Fixed
+- Claude Code 2.1.345's questions show as Claude question cards again, not as a generic menu: the
+  header is the title, each option keeps its description under it, "Type something else" is the text
+  field, and several questions keep their tabs as steps.
+  ([#115](https://github.com/Mineru98/ovis/pull/115))
+
 ## [0.5.19] - 2026-12-09
 
 ### Changed
@@ -14985,7 +14999,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.19...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.20...HEAD
+[0.5.20]: https://github.com/Mineru98/ovis/compare/v0.5.19...v0.5.20
 [0.5.19]: https://github.com/Mineru98/ovis/compare/v0.5.18...v0.5.19
 [0.5.18]: https://github.com/Mineru98/ovis/compare/v0.5.17...v0.5.18
 [0.5.17]: https://github.com/Mineru98/ovis/compare/v0.5.16...v0.5.17
