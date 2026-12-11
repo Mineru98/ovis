@@ -6983,6 +6983,23 @@ Enter to select · ↑/↓ to navigate · Esc to cancel
     });
   });
 
+  test("reads Claude Code 2.1.345's `Ask` tab bar from the pane's colors and goes back with ← (#114)", async () => {
+    const panel = (state: string) => readFileSync(new URL(`./fixtures/claude-question-2.1.345-${state}-119.txt`, import.meta.url), "utf8");
+    // back on the first tab Claude marks it answered
+    const drawn = (state: string) => state === "tabs-first" ? panel(state).replace(" Scope   ", " Scope ✔   ") : panel(state);
+    const show = (pane: Pane, state: string) => { pane.viewport = drawn(state); pane.screen = drawn(state).replace(ANSI_RE, ""); };
+    await withPane("claude", "blocked", "", async (pane) => {
+      show(pane, "tabs-multi");
+      const checks = (await card())!;
+      expect(checks).toMatchObject({ title: "Checks · 2 of 2", question: "Which checks?", can_step_back: true });
+      expect(checks.steps?.map((step) => [step.label, step.current])).toEqual([["Scope", false], ["Checks", true], ["Submit", false]]);
+      pane.onSent = (sent) => { if (sent === "left") setTimeout(() => show(pane, "tabs-first"), 100); };
+      expect(await answer(checks.id, { step_back: true })).toEqual({ status: 200, code: undefined });
+      expect(pane.sent).toEqual(["left"]);
+      expect(await card()).toMatchObject({ title: "Scope · 1 of 2", question: "Which scope?" });
+    });
+  });
+
   test("goes back between Claude's question tabs with ← only as the pane shows each tab, and stops when it does not", async () => {
     // Claude Code 2.1.312 at 120 columns, colors kept: the active tab is drawn on a background (#2465)
     const panel = (state: string) => readFileSync(new URL(`./fixtures/claude-tabs-2.1.312-${state}-120.ansi`, import.meta.url), "utf8");
