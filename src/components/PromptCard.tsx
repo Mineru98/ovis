@@ -387,7 +387,7 @@ export function PromptCard({ paneId, prompt, onPromptChanged, onTextChange, init
       )}
       {typedAnswer?.option_index !== undefined && (
         <div className="prompt-card-confirm" role="alert" ref={confirmRef}>
-          <span className="prompt-card-confirm-text">{t("Send {answer}?", { answer: `${typedAnswer.option_index + 1}. ${words.label(typedAnswer.option_index)}` })}</span>
+          <span className="prompt-card-confirm-text">{t("Send {answer}?", { answer: keyRows.has(typedAnswer.option_index) ? words.label(typedAnswer.option_index) : `${typedAnswer.option_index + 1}. ${words.label(typedAnswer.option_index)}` })}</span>
           <span className="prompt-card-confirm-actions">
             <button type="button" className="btn btn-primary" disabled={held} aria-describedby={watchDescribed} title={watchReason} onClick={(event) => void answer(typedAnswer, event).then((current) => { if (current) onTypedAnswerDone?.(); })}>{t("Confirm")}</button>
             <button type="button" className="btn" disabled={pending} onClick={() => onTypedAnswerDone?.()}>{t("Cancel")}</button>

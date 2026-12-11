@@ -15,7 +15,7 @@ const goal: InteractivePrompt = {
   own_text: { title: { key: "Goal active" }, labels: { 0: { key: "Close" } } },
 };
 
-const render = (prompt: InteractivePrompt, languages: string[], screenWords: string | null = null, state: Pick<PromptCardProps, "answered" | "stale" | "context"> = {}): string => {
+const render = (prompt: InteractivePrompt, languages: string[], screenWords: string | null = null, state: Pick<PromptCardProps, "answered" | "stale" | "context" | "typedAnswer"> = {}): string => {
   const saved = Object.getOwnPropertyDescriptor(navigator, "languages");
   Object.defineProperty(navigator, "languages", { configurable: true, value: languages });
   try {
@@ -237,6 +237,19 @@ describe("a card's terminal keys at its bottom right, unnumbered (#113)", () => 
       expect(html).toContain(translate(language, "Terminal keys, sent as they are"));
       expect(html.indexOf("prompt-card-custom")).toBeLessThan(html.indexOf("prompt-card-keys"));
     }
+  });
+
+  it("asks to send a key typed by name without a number the card does not show", () => {
+    expect(render(fallback, ["en"], null, { typedAnswer: { option_index: 5 } })).toContain("Send Esc?");
+    expect(render(fallback, ["en"], null, { typedAnswer: { option_index: 1 } })).toContain("Send 2. Squash merge?");
+  });
+
+  it("draws a card whose rows are all keys as its key buttons alone", () => {
+    const keysOnly: InteractivePrompt = { ...fallback, options: [{ label: "Enter", description: null }, { label: "Esc", description: null }], key_actions: [{ key: "enter", option_index: 0 }, { key: "escape", option_index: 1 }] };
+    const html = render(keysOnly, ["en"]);
+    expect(numbers(html)).toEqual([]);
+    expect(html).not.toContain("prompt-card-options");
+    expect(keys(html)).toEqual(["Enter", "Esc"]);
   });
 
   it("draws every row as an answer for a card that offers no keys", () => {

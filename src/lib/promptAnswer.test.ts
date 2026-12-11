@@ -33,12 +33,17 @@ describe("a multi-select's checks and typed answer", () => {
 });
 
 describe("answering a prompt from the chat", () => {
-  it("never takes a row a key button stands for as a numbered answer (#113)", () => {
+  it("never takes a row a key button stands for as a numbered answer, but still by its key's name (#113)", () => {
     const keys: InteractivePrompt = { ...prompt(["Yes", "No", "Enter", "Esc"], null), kind: "menu", key_actions: [{ key: "enter", option_index: 2 }, { key: "escape", option_index: 3 }] };
     expect(answerFromText(keys, "2")).toEqual({ option_index: 1 });
     expect(answerFromText(keys, "3")).toBeNull();
-    expect(answerFromText(keys, "Esc")).toBeNull();
+    expect(answerFromText(keys, "Esc")).toEqual({ option_index: 3 });
+    expect(answerFromText(keys, "enter")).toEqual({ option_index: 2 });
     expect(answerHint(keys)).toBe(answerHint({ ...prompt(["Yes", "No"], null), kind: "menu" }));
+    // a card whose rows are all keys has no numbers at all
+    const onlyKeys: InteractivePrompt = { ...prompt(["Enter", "Esc"], null), kind: "menu", key_actions: [{ key: "enter", option_index: 0 }, { key: "escape", option_index: 1 }] };
+    expect(answerFromText(onlyKeys, "1")).toBeNull();
+    expect(answerFromText(onlyKeys, "Esc")).toEqual({ option_index: 1 });
   });
   it("keeps GJC's native numbers when Other precedes a numbered clarification choice", () => {
     const question = { ...prompt(["1. Read only", "2. Other (type your own)", "3. Ask about these choices", "Esc"], 1), agent: "gjc", kind: "menu" as const };

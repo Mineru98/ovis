@@ -9,9 +9,9 @@ const KEYED_STEPS = new Set(["pi", "claude", "omo", "omp", "codex", "hermes", "a
 
 export type TypedAnswer = Pick<PromptAnswer, "option_index" | "option_indices" | "custom_text">;
 
-function choices(prompt: InteractivePrompt): number[] {
-  // a row a key button stands for (key_actions) is no numbered choice: the card hides it
-  const keyRows = new Set(prompt.key_actions?.map((action) => action.option_index));
+/** `named`: also the rows a key button stands for (key_actions), which the card shows without a number: still named by their key */
+function choices(prompt: InteractivePrompt, named = false): number[] {
+  const keyRows = new Set(named ? [] : prompt.key_actions?.map((action) => action.option_index));
   return prompt.options.flatMap((_, index) => index === prompt.custom_option_index || keyRows.has(index) ? [] : [index]);
 }
 
@@ -62,11 +62,12 @@ function bareLabel(label: string): string {
 export function answerFromText(prompt: InteractivePrompt, text: string): TypedAnswer | null {
   const value = text.trim();
   if (!value) return null;
-  const valid = choices(prompt);
+  const valid = choices(prompt, true);
+  const numbered = choices(prompt);
   const byNumber = (token: string): number | null => {
     if (!/^\d+$/.test(token)) return null;
     const index = Number(token) - 1;
-    return valid.includes(index) ? index : null;
+    return numbered.includes(index) ? index : null;
   };
   const typed = (): TypedAnswer | null => prompt.custom_option_index !== null ? { custom_text: value } : null;
   const words = promptWords(prompt);
