@@ -1,0 +1,20 @@
+commit: 15e88294c
+
+## fallback-menu (copilot-1.0.109-trust-logo-a)
+options: ["Yes","Yes, and remember this folder for future sessions","No (Esc)","Enter","Esc"]
+key_actions: null
+answer {key_action: "enter"}: rejected: Exactly one answer is required.
+answer {key_action: "escape"}: rejected: Exactly one answer is required.
+
+## fallback-keys (copilot-1.0.109-ask-32s)
+options: ["↑","↓","Enter","Esc"]
+key_actions: null
+answer {key_action: "enter"}: rejected: Exactly one answer is required.
+answer {key_action: "escape"}: rejected: Exactly one answer is required.
+
+## claude-question (claude-question-2.1.345-single-119)
+options: ["Review first (Recommended)","Squash now","Hold"]
+key_actions: null
+answer {key_action: "enter"}: rejected: Exactly one answer is required.
+answer {key_action: "escape"}: rejected: Exactly one answer is required.
+

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "issue": 112,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "15e88294c490ecd82cf2acce667b3870de85e677",
+  "reviewedSha": "13ba561f63b36871a9152a5a6c5308c6d3a7774a",
+  "coverage": {
+    "total_files": 5,
+    "reviewed_files": 5,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/prompt.ts",
+      "start_line": 1812,
+      "end_line": 1827,
+      "category": "bug",
+      "severity": "low",
+      "content": "The key_action check (line 1859: 'one it does not offer, nowhere') only runs after the cross-PC (fap-on.), cmd and ACP early returns, so those paths never see key_action. answerCmdCard does not reject it, so a body with key_action plus option_index answers that option. answerAcpPrompt's question branch turns a key_action-only body (no option_index) into indices [] and responds with an empty answer. None of these cards offers key_actions, and a body of {} already does the same today, so this does not break a current client. Still, PromptAnswer documents key_action as 'sent alone' and 'never a guessed' answer. Rejecting any body.key_action before these early returns (or in answerCmdCard, answerAcpPrompt and crossPcCards.answer) would make the contract hold on every path."
+    },
+    {
+      "path": "server/prompt.ts",
+      "start_line": 513,
+      "end_line": 520,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "The route (lines 1859-1869) and answerKeys each look up key_action in key_actions and check that it goes alone. Because the route already rewrites row-backed keys to option_index and strips key_action, answerKeys' 'offered.option_index !== undefined' recursion is unreachable from handlePromptRequest. Only direct callers of the exported answerKeys reach it. The answerKeys branch also does not reject step_back/step_next/step_index/draft, so its 'alone' rule is weaker than the route's. Consider keeping a single helper so the two checks cannot drift apart."
+    },
+    {
+      "path": "server/dialogs/fallback.ts",
+      "start_line": 241,
+      "end_line": 262,
+      "category": "other",
+      "severity": "low",
+      "content": "The fallback-gjc-menu card (also fallback: true) still offers Esc only as its last numbered row (line 251) and sets no key_actions. A client that draws key_actions will show Esc apart on fallback-menu and fallback-keys but as a numbered answer here. The issue names fallback-menu and fallback-keys, so this may be intended. If so, a note that GJC's Esc row is deliberately left as a row would stop a later reader from treating it as an omission."
+    },
+    {
+      "path": "shared/protocol.ts",
+      "start_line": 1259,
+      "end_line": 1263,
+      "category": "documentation",
+      "severity": "low",
+      "content": "key_action is inserted between step_next and step_index, which splits the navigation fields (step_back, step_next, step_index, draft) into two groups. The PromptAnswer summary comment ('One answer or navigation action; native OpenCode multiselect may combine...') does not mention the new key action. Moving the field after draft and extending the summary would keep the wire contract easier to read for phone-app clients."
+    }
+  ]
+}
