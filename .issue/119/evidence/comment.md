@@ -16,8 +16,8 @@ All shots come from an isolated `ovis-test` herdr session and a temporary state 
 
 The red box marks the changed area. Request log from the browser:
 
-- Before ([requests.txt](.issue/119/evidence/before/requests.txt)): `PUT /api/preferences 413` three times. The edit was never stored.
-- After ([requests.txt](.issue/119/evidence/after/requests.txt)): one `GET /api/saved-prompts` manifest, one `GET /api/saved-prompts/prompt?id=…` per prompt on the first load, then a single `PUT /api/saved-prompts/prompt 200`. Later loads read the manifest only.
+- Before ([requests.txt](https://github.com/Mineru98/ovis/blob/main/.issue/119/evidence/before/requests.txt)): `PUT /api/preferences 413` three times. The edit was never stored.
+- After ([requests.txt](https://github.com/Mineru98/ovis/blob/main/.issue/119/evidence/after/requests.txt)): one `GET /api/saved-prompts` manifest, one `GET /api/saved-prompts/prompt?id=…` per prompt on the first load, then a single `PUT /api/saved-prompts/prompt 200`. Later loads read the manifest only.
 
 <details>
 <summary>After: server out of reach (2 more shots)</summary>
