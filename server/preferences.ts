@@ -21,6 +21,10 @@ export function writeStateId(dir: string, id: string): void {
   writeStateDocument(join(dir, STATE_ID_FILE), `${JSON.stringify({ state_id: id }, null, 2)}\n`, false);
 }
 const byteLength = (text: string): number => new TextEncoder().encode(text).length;
+/** the setting a release before #119 kept the saved prompts in, still written for it (#121) */
+const LEGACY_PROMPTS = "savedPrompts";
+/** Whether a release before #119 saves `doc`: it refuses every save past 64 KB, dropping only its tab labels to fit */
+const legacyFits = ({ tab_labels: _dropped, ...doc }: SharedPreferences): boolean => byteLength(JSON.stringify(doc)) <= MAX_PREFERENCES_BYTES;
 
 export class PreferencesTooLarge extends Error {
   constructor() { super(`Shared preferences are at most ${MAX_PREFERENCES_BYTES / 1024} KB`); }
@@ -53,13 +57,6 @@ export class PreferenceStore {
   private unsettled = true;
   private mutesUnsettled = true;
   private labelsUnsettled = true;
-  /**
-   * The saved prompts as a release before #119 reads them, in preferences.json beside the shared settings: the copy
-   * of saved-prompts.json kept for a rollback (writeLegacyPrompts, migrateSavedPrompts, #121). Written back as it is,
-   * so no save here loses it.
-   */
-  private legacyPrompts: unknown = undefined;
-
   constructor(stateDir: string) {
     this.path = join(stateDir, "preferences.json");
     this.mutesPath = join(stateDir, "muted-panes.json");
@@ -127,10 +124,12 @@ export class PreferenceStore {
       return null;
     }
     const revision = isJsonObject(parsed) && Number.isSafeInteger(parsed["revision"]) ? parsed["revision"] as number : 0;
-    const settings = isJsonObject(parsed) && isJsonObject(parsed["settings"]) ? parsed["settings"] : {};
-    this.legacyPrompts = Object.hasOwn(settings, "savedPrompts") ? settings["savedPrompts"] : undefined;
+    const stored = isJsonObject(parsed) && isJsonObject(parsed["settings"]) ? parsed["settings"] : {};
+    // the saved prompts as a release before #119 reads them (writeLegacyPrompts): kept in the document and sent with it, so
+    // a page of that release still open takes the list as it is now, and every save writes it back (#121)
+    const settings = Object.hasOwn(stored, "savedPrompts") ? { ...body.settings, [LEGACY_PROMPTS]: stored["savedPrompts"] } : body.settings;
     const labels = this.current.tab_labels;
-    return { revision: Math.max(0, revision), ...(typeof this.stateId === "string" ? { state_id: this.stateId } : {}), settings: body.settings, ...(body.pins === undefined ? {} : { pins: body.pins }), muted_panes: this.current.muted_panes, ...(labels === undefined ? {} : { tab_labels: labels }) };
+    return { revision: Math.max(0, revision), ...(typeof this.stateId === "string" ? { state_id: this.stateId } : {}), settings, ...(body.pins === undefined ? {} : { pins: body.pins }), muted_panes: this.current.muted_panes, ...(labels === undefined ? {} : { tab_labels: labels }) };
   }
 
   get(): SharedPreferences { return this.current; }
@@ -143,19 +142,12 @@ export class PreferenceStore {
    * rather than refused, so they are not counted), or is not one to write over.
    */
   writeLegacyPrompts(list: readonly SavedPrompt[]): boolean {
-    if (JSON.stringify(this.legacyPrompts ?? []) === JSON.stringify(list)) return true;
-    let base = this.current;
-    if (this.unsettled) {
-      const held = this.readDisk();
-      if (held === null) return false;
-      if (held) base = held;
-    }
-    const { tab_labels: _dropped, ...counted } = base;
-    if (byteLength(JSON.stringify({ ...counted, revision: base.revision + 1, settings: { ...base.settings, savedPrompts: list } })) > MAX_PREFERENCES_BYTES) return false;
-    const { muted_panes: _stored, tab_labels: _labels, state_id: _id, ...shared } = base;
-    const { agentHarnessTool: _policy, ...general } = shared.settings;
-    writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: { ...general, savedPrompts: list } }, null, 2)}\n`, false);
-    this.legacyPrompts = list;
+    const held = (this.current.settings as Record<string, unknown>)[LEGACY_PROMPTS];
+    if (JSON.stringify(held ?? []) === JSON.stringify(list)) return true;
+    if (!legacyFits({ ...this.current, revision: this.current.revision + 1, settings: { ...this.current.settings, [LEGACY_PROMPTS]: list } as SharedPreferences["settings"] })) return false;
+    // a save of its own, with a revision: a page of that release still open takes the new list instead of keeping one
+    // from before, which it would write back over this one after a rollback
+    this.set({ settings: { [LEGACY_PROMPTS]: list } as PreferencesChange["settings"] });
     return true;
   }
 
@@ -216,6 +208,11 @@ export class PreferenceStore {
     let kept = labels !== undefined && Object.keys(labels).length > 0 ? labels : undefined;
     const document = (): SharedPreferences => ({ revision: base.revision + 1, ...(stateId === undefined ? {} : { state_id: stateId }), settings, ...(pins === undefined ? {} : { pins }), muted_panes: muted, ...(kept === undefined ? {} : { tab_labels: kept }) });
     const labelsHeld = base.tab_labels;
+    // the saved prompts' copy goes where it would push the document past what a release before #119 saves (#121)
+    if (LEGACY_PROMPTS in settings && !legacyFits(document())) {
+      delete (settings as Record<string, unknown>)[LEGACY_PROMPTS];
+      console.error(`The saved prompts no longer fit in ${this.path} beside the shared settings; a release before #119 rolled back to shows none`);
+    }
     let labelsFit = true;
     if (kept !== undefined) {
       const bare = { ...document() };
@@ -227,8 +224,7 @@ export class PreferenceStore {
     const keepDamagedMutes = change.muted_panes !== undefined && this.mutesUnsettled && this.readMutes() === null;
     const { muted_panes: _stored, tab_labels: _labels, state_id: _id, ...shared } = document();
     const { agentHarnessTool: _policy, ...general } = shared.settings;
-    const legacy = this.legacyPrompts === undefined ? {} : { savedPrompts: this.legacyPrompts };
-    writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: { ...general, ...legacy } }, null, 2)}\n`, keepDamaged);
+    writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: general }, null, 2)}\n`, keepDamaged);
     // the labels before the mutes, and never in their way: mutes saved before a failed save of the labels
     // would otherwise silence panes though the browser was told they were not.
     let labelsWritten = false;
@@ -259,7 +255,7 @@ export class PreferenceStore {
           this.current = { ...rest, ...(kept === undefined ? {} : { tab_labels: kept }) };
         }
         const { muted_panes: _held, tab_labels: _heldLabels, state_id: _heldId, ...before } = base;
-        try { writeStateDocument(this.path, `${JSON.stringify({ ...before, settings: { ...before.settings, ...legacy } }, null, 2)}\n`, false); }
+        try { writeStateDocument(this.path, `${JSON.stringify(before, null, 2)}\n`, false); }
         catch (restore) { console.error(`Cannot put ${this.path} back after a failed save of ${this.mutesPath}: ${restore instanceof Error ? restore.message : String(restore)}`); }
         throw error;
       }

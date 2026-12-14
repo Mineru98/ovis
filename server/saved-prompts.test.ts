@@ -220,6 +220,32 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     expect(previousRelease(dir).read().map((entry) => entry.id)).toEqual(["c", "y"]);
   });
 
+  it("sends a page of a release before #119 still open each new list with a new revision, so it never writes an old one back (#121 review)", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const { store, preferences } = start(dir);
+    const heard: { revision: number; ids: string[] }[] = [];
+    preferences.subscribe((doc) => heard.push({ revision: doc.revision, ids: ((doc.settings as Record<string, unknown>)["savedPrompts"] as { id: string }[]).map((entry) => entry.id) }));
+    store.put({ id: "n", title: "New", prompt: "new" }, 0);
+    expect(heard).toEqual([{ revision: 8, ids: ["a", "b", "c", "n"] }]);
+    expect(held(dir).revision).toBe(8);
+  });
+
+  it("drops the copy from a save of the shared settings that would push preferences.json past 64 KB with it, and takes nothing wrongly after (#121 review)", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    quietly();
+    const { store, preferences } = start(dir);
+    preferences.set({ settings: {}, pins: Array.from({ length: 120 }, (_, index) => `local:${index}:${"w".repeat(180)}`) });
+    expect(readFileSync(join(dir, "preferences.json")).length).toBeLessThanOrEqual(MAX_PREFERENCES_BYTES);
+    expect(held(dir).settings).not.toHaveProperty("savedPrompts");
+    expect(held(dir).pins).toHaveLength(120);
+    expect(start(dir).store.list()).toEqual(legacy);
+    expect(store.list()).toEqual(legacy);
+  });
+
   it("keeps preferences.json's list when the store cannot be written, through the preferences' own saves, and takes it at the next start", () => {
     const dir = root();
     seed(dir);
@@ -229,7 +255,7 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     expect(existsSync(join(dir, SAVED_PROMPTS_FILE))).toBe(false);
     // the server runs on: a theme change saves preferences.json, which keeps the list
     const preferences = new PreferenceStore(dir);
-    expect(preferences.get().settings).not.toHaveProperty("savedPrompts");
+    expect((preferences.get().settings as Record<string, unknown>)["savedPrompts"]).toEqual(legacy);
     preferences.set({ settings: { theme: "light" } });
     expect(held(dir).settings).toEqual({ theme: "light", savedPrompts: legacy });
     mock.restore();
