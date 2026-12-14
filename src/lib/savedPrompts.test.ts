@@ -176,6 +176,23 @@ describe("saved prompts sync", () => {
     expect(page.view().failures).toEqual([]);
   });
 
+  it("holds an edit the server refuses with 403 and keeps it through a reload (#119 review)", async () => {
+    const server = new Server();
+    server.write({ id: "a", title: "A", prompt: "old" }, 0);
+    const storage = browser();
+    const page = open(server, storage);
+    await page.run();
+    server.refuse = () => new ApiError("/api/saved-prompts/prompt", 403, "this device can only watch", "read_only");
+    page.save({ id: "a", title: "A", prompt: "mine" });
+    await page.run();
+    expect(page.view().failures).toMatchObject([{ id: "a", transient: false }]);
+    expect(texts(open(server, storage))).toEqual(["a:mine"]);
+    server.refuse = null;
+    page.retry();
+    await page.run();
+    expect(server.prompts[0]?.prompt).toBe("mine");
+  });
+
   it("drops a prompt deleted elsewhere, and sends a delete and a new order", async () => {
     const server = new Server();
     for (const id of ["a", "b", "c"]) server.write({ id, title: id, prompt: id }, 0);

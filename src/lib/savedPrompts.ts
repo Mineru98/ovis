@@ -108,8 +108,6 @@ export class SavedPromptsSync {
   private sendTimer: ReturnType<typeof setTimeout> | undefined;
   private retryWait = RETRY_MS;
   private snapshot: SavedPromptsView | null = null;
-  /** a watching device: it reads and sends nothing */
-  private readOnly = false;
 
   constructor(private readonly api: SavedPromptsApi = httpApi, private readonly storage: () => Storage | null = () => {
     try { return window.localStorage; } catch { return null; }
@@ -304,7 +302,7 @@ export class SavedPromptsSync {
       }
       this.pullWanted = false;
     }
-    if (this.readOnly || this.unsupported) return true;
+    if (this.unsupported) return true;
     const sent = await this.flush();
     for (const failure of [...this.failures.values()]) {
       const waiting = failure.id === "order" ? this.record.order_op !== null : this.record.outbox[failure.id] !== undefined;
@@ -423,19 +421,11 @@ export class SavedPromptsSync {
     return !(error instanceof ApiError) || error.status >= 500 || error.status === 408 || error.status === 429;
   }
 
+  /** An older server (404): what is saved here stays here. A refusal (403, a watching device among others) is held like any other, never dropped */
   private forbidden(error: unknown): boolean {
-    if (!(error instanceof ApiError)) return false;
-    if (error.status === 404) {
-      this.unsupported = true;
-      this.changed(false);
-      return true;
-    }
-    if (error.status !== 403) return false;
-    // a watching device: what it changed stays its own until the next pull
-    this.readOnly = true;
-    this.record = { ...this.record, outbox: {}, order_op: null };
-    this.pullWanted = true;
-    this.changed(true);
+    if (!(error instanceof ApiError) || error.status !== 404) return false;
+    this.unsupported = true;
+    this.changed(false);
     return true;
   }
 

@@ -8,6 +8,7 @@
  * A document this release does not know (a `version` above STORE_VERSION) is read and never written over; a document
  * that is not one is set aside as `.bad` by the next write, as preferences.json is.
  */
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   MAX_SAVED_PROMPT_BYTES, MAX_SAVED_PROMPT_TOMBSTONES, MAX_SAVED_PROMPTS, parseSavedPromptRecord, sanitizeSavedPrompts, savedPromptBytes,
@@ -18,6 +19,8 @@ import { badRequest, isJsonObject, jsonResponse } from "./http.ts";
 import { damagedCopy, readStateDocument, writeStateDocument } from "./state-document.ts";
 
 export const SAVED_PROMPTS_FILE = "saved-prompts.json";
+/** preferences.json as it was before its saved prompts were moved out (migrateSavedPrompts) */
+export const LEGACY_PREFERENCES_COPY = "preferences-before-saved-prompts.json";
 const STORE_VERSION = 1;
 /** a prompt at its limit, its title and the JSON around them */
 const MAX_BODY_BYTES = MAX_SAVED_PROMPT_BYTES + 16 * 1024;
@@ -118,6 +121,8 @@ export class SavedPromptStore {
   }
 
   manifest(): SavedPromptsManifest { return savedPromptsManifest(this.doc); }
+  /** why the store can be neither read nor written (a document too new, one that could not be read); null when it can */
+  get unavailable(): string | null { return this.refusal; }
   get revision(): number { return this.doc.revision; }
   prompt(id: string): SavedPromptRecord | null { return this.doc.prompts.find((record) => record.id === id) ?? null; }
   /** the list as a release before this one kept it (state-merge.ts, tests) */
@@ -184,11 +189,12 @@ export class SavedPromptStore {
   /**
    * The list a release before this one kept in preferences.json, taken in once: a prompt this store already holds,
    * or deleted lately, is not taken again (a second run after a move that failed halfway, or a rollback that wrote
-   * the list back), so the move may run again without undoing a change. Returns how many were taken.
+   * the list back), so the move may run again without undoing a change. Every prompt is taken as it was, a title or a
+   * count past this store's limits too: the list leaves preferences.json after this, and none may be lost. Returns how
+   * many were taken.
    */
   importLegacy(list: readonly SavedPrompt[]): number {
-    const taken = list.filter((entry) => this.prompt(entry.id) === null && !this.doc.tombstones.some((gone) => gone.id === entry.id) && savedPromptProblem(entry) === null)
-      .slice(0, Math.max(0, MAX_SAVED_PROMPTS - this.doc.prompts.length));
+    const taken = list.filter((entry) => this.prompt(entry.id) === null && !this.doc.tombstones.some((gone) => gone.id === entry.id));
     if (taken.length === 0) return 0;
     const revision = this.doc.revision + 1;
     const at = this.now().toISOString();
@@ -223,6 +229,13 @@ export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): 
     return false;
   }
   const { savedPrompts: _moved, ...rest } = settings;
+  // the document as it was, once: a release before this one rolled back to finds no list in preferences.json
+  const kept = join(stateDir, LEGACY_PREFERENCES_COPY);
+  try { if (!existsSync(kept)) writeStateDocument(kept, `${JSON.stringify(document, null, 2)}\n`, false); }
+  catch (error) {
+    console.error(`Cannot keep a copy of ${path} as ${kept} before moving its saved prompts: ${error instanceof Error ? error.message : String(error)}; they stay there and are moved at the next start`);
+    return false;
+  }
   try { writeStateDocument(path, `${JSON.stringify({ ...document, settings: rest }, null, 2)}\n`, false); }
   catch (error) {
     console.error(`Cannot take the moved saved prompts out of ${path}: ${error instanceof Error ? error.message : String(error)}; they are taken out at the next start`);
@@ -253,6 +266,8 @@ export async function handleSavedPromptsRequest(request: Request, url: URL, stor
     if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return tooLarge();
     try { return JSON.parse(text); } catch { return badRequest("invalid_json", "The body is not JSON"); }
   };
+  // what cannot be read is not answered as nothing: a device would drop every prompt it holds
+  if (store.unavailable !== null) return reply({ error: { code: "saved_prompts_unavailable", message: store.unavailable } }, 503);
   if (url.pathname === "/api/saved-prompts") {
     if (request.method !== "GET") return reply({ error: { code: "method_not_allowed", message: "Use GET /api/saved-prompts" } }, 405);
     return reply(store.manifest());

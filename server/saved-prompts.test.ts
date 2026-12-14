@@ -7,7 +7,7 @@ import { MAX_PREFERENCES_BYTES } from "../shared/preferences.ts";
 import { MAX_SAVED_PROMPT_BYTES } from "../shared/saved-prompts.ts";
 import { subscribeMachineEvents } from "./machine-events.ts";
 import { PreferenceStore } from "./preferences.ts";
-import { handleSavedPromptsRequest, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
+import { handleSavedPromptsRequest, LEGACY_PREFERENCES_COPY, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
 
 const roots: string[] = [];
 const root = (): string => { const dir = mkdtempSync(join(tmpdir(), "herdr-saved-prompts-")); roots.push(dir); return dir; };
@@ -102,7 +102,8 @@ describe("saved prompts store", () => {
     writeFileSync(join(dir, SAVED_PROMPTS_FILE), bytes);
     quietly();
     const store = new SavedPromptStore(dir);
-    expect((await put(store, { id: "a", title: "A", prompt: "a", expected_revision: 0 })).status).toBe(500);
+    expect((await put(store, { id: "a", title: "A", prompt: "a", expected_revision: 0 })).status).toBe(503);
+    expect((await call(store, "/api/saved-prompts")).status).toBe(503);
     expect(readFileSync(join(dir, SAVED_PROMPTS_FILE), "utf8")).toBe(bytes);
   });
 
@@ -142,6 +143,18 @@ describe("moving the saved prompts out of preferences.json", () => {
     // a second start moves nothing twice
     expect(migrateSavedPrompts(dir, new SavedPromptStore(dir))).toBe(true);
     expect(new SavedPromptStore(dir).manifest().revision).toBe(1);
+  });
+
+  it("moves every prompt, a title or a count past the store's limits too, and keeps preferences.json as it was beside it", () => {
+    const dir = root();
+    const many = Array.from({ length: 230 }, (_, index) => ({ id: `p${index}`, title: index === 0 ? "t".repeat(400) : `P${index}`, prompt: `prompt ${index}` }));
+    writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ revision: 2, settings: { savedPrompts: many } })}\n`);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const store = new SavedPromptStore(dir);
+    expect(migrateSavedPrompts(dir, store)).toBe(true);
+    expect(store.list()).toEqual(many);
+    expect(JSON.parse(readFileSync(join(dir, LEGACY_PREFERENCES_COPY), "utf8")).settings.savedPrompts).toEqual(many);
+    expect(held(dir).settings).toEqual({});
   });
 
   it("keeps preferences.json's copy when the store cannot be written, through the preferences' own saves, and moves it at the next start", () => {
