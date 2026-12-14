@@ -21,6 +21,8 @@ import { OWED_STRIPS_FILE, owesStrip, readDeviceRegistry, readOwedStrips, VOUCHE
 import { preparePrivateState, publishPrivateState, writePrivateState } from "./private-state.ts";
 import { normalizeEndpoint, PUSH_EXTRA_KEYS } from "./push.ts";
 import { readStateId, STATE_ID_FILE, writeStateId } from "./preferences.ts";
+import { migrateSavedPrompts, readSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore, writeSavedPrompts, type SavedPromptsDocument } from "./saved-prompts.ts";
+import { MAX_SAVED_PROMPT_TOMBSTONES, type SavedPromptRecord, type SavedPromptTombstone } from "../shared/saved-prompts.ts";
 import { readStateDocument, writeStateDocument } from "./state-document.ts";
 import { stateDirNames } from "./update-state.ts";
 
@@ -558,6 +560,69 @@ function mergePreferences(active: string, sibling: string, base: MergeRecord | n
   return { snapshots, target: merged };
 }
 
+/**
+ * The saved prompts of both dirs (server/saved-prompts.ts), merged prompt by prompt: a prompt only one side holds is
+ * kept unless the other deleted it after it was last written; one both hold keeps the later write. The order is this
+ * dir's, then the prompts only the other holds in theirs. Each dir first moves the list a release before #119 kept in
+ * its preferences.json into its store, so the preferences merge, which keeps only the shared settings, does not drop
+ * it; false when a dir's list could not be moved, and the preferences are then not merged.
+ */
+function mergeSavedPrompts(active: string, sibling: string, stamp: string): boolean {
+  let moved = true;
+  for (const dir of [active, sibling]) {
+    if (!migrateSavedPrompts(dir, new SavedPromptStore(dir))) moved = false;
+  }
+  const read = (dir: string): SavedPromptsDocument | null => {
+    try {
+      const held = readSavedPrompts(dir);
+      if (held.kind === "ok") return held.doc;
+      if (held.kind === "missing") return { version: 1, revision: 0, order_revision: 0, prompts: [], tombstones: [] };
+      console.error(`${join(dir, SAVED_PROMPTS_FILE)} is ${held.kind === "too_new" ? "newer than this release reads" : "not a saved prompts document"}; the saved prompts of ${active} and ${sibling} are not merged`);
+    } catch (error) {
+      console.error(`Cannot read ${join(dir, SAVED_PROMPTS_FILE)}: ${error instanceof Error ? error.message : String(error)}; the saved prompts are not merged`);
+    }
+    return null;
+  };
+  const own = read(active);
+  const other = read(sibling);
+  if (own === null || other === null) return moved;
+  const later = (a: string, b: string): boolean => Date.parse(a) > Date.parse(b);
+  const gone = new Map<string, SavedPromptTombstone>();
+  for (const entry of [...own.tombstones, ...other.tombstones]) {
+    const held = gone.get(entry.id);
+    if (!held || later(entry.deleted_at, held.deleted_at)) gone.set(entry.id, entry);
+  }
+  const theirs = new Map(other.prompts.map((record) => [record.id, record]));
+  const mine = new Map(own.prompts.map((record) => [record.id, record]));
+  const kept: SavedPromptRecord[] = [];
+  for (const record of [...own.prompts, ...other.prompts.filter((entry) => !mine.has(entry.id))]) {
+    const pair = mine.get(record.id) && theirs.get(record.id);
+    const chosen = pair && later(pair.updated_at, mine.get(record.id)!.updated_at) ? pair : record;
+    const deleted = gone.get(chosen.id);
+    if (deleted && later(deleted.deleted_at, chosen.updated_at)) continue;
+    kept.push(chosen);
+  }
+  const revision = Math.max(own.revision, other.revision) + 1;
+  const keptIds = new Set(kept.map((record) => record.id));
+  const merged: SavedPromptsDocument = {
+    version: 1, revision, order_revision: revision,
+    // stamped anew, so a device that holds a prompt at a revision either side had reads the merged one again
+    prompts: kept.map((record) => ({ ...record, revision })),
+    tombstones: [...gone.values()].filter((entry) => !keptIds.has(entry.id)).sort((a, b) => a.revision - b.revision).slice(-MAX_SAVED_PROMPT_TOMBSTONES),
+  };
+  const content = (doc: SavedPromptsDocument): string => text({ prompts: doc.prompts.map(({ id, title, prompt }) => ({ id, title, prompt })), tombstones: doc.tombstones.map((entry) => entry.id) });
+  for (const [dir, held] of [[active, own], [sibling, other]] as const) {
+    if (content(held) === content(merged)) continue;
+    try {
+      backUp(dir, SAVED_PROMPTS_FILE, stamp);
+      writeSavedPrompts(dir, merged);
+    } catch (error) {
+      console.error(`Cannot write the merged saved prompts into ${dir}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return moved;
+}
+
 function mergeStateId(active: string, sibling: string, stamp: string): void {
   try {
     const own = readStateId(active);
@@ -713,7 +778,9 @@ function merge(active: string, sibling: string, now: Date, stamp: string, rules:
   };
   const devices = mergeDevices(active, sibling, base, stamp, intend, now, rules, identity, legacy);
   const written = intent as MergeRecord | null;
-  const preferences = mergePreferences(active, sibling, base, stamp);
+  const promptsMoved = mergeSavedPrompts(active, sibling, stamp);
+  if (!promptsMoved) console.error(`The saved prompts of ${active} or ${sibling} are still in preferences.json; the shared preferences are not merged until they are moved`);
+  const preferences = promptsMoved ? mergePreferences(active, sibling, base, stamp) : null;
   const push = mergePush(active, sibling, base, stamp);
   if (devices.changed > 0 || push !== null && push.taken > 0) {
     console.log(`Ovis took over ${devices.changed} paired device(s) and ${push?.taken ?? 0} push subscription(s) from ${sibling} into ${active}; replaced files are kept in ${join(active, BACKUPS)}`);

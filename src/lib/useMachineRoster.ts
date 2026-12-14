@@ -26,6 +26,7 @@ import { displayPaneTitle } from "../components/Sidebar.tsx";
 import { useHeaderConnection, type HeaderConnection } from "./headerConnection.ts";
 import { CarrierDownError } from "./transport.ts";
 import type { usePreferencesSync } from "./preferencesSync.ts";
+import { savedPrompts } from "./savedPrompts.ts";
 import type { useAlertSignals } from "./useAlertSignals.ts";
 
 const POLL_MS = 5000;
@@ -340,6 +341,12 @@ export function useRosterEvents({ onPaneMoved, machineSessions, locked, onRoster
   getTakeNotificationTargetRef: () => RefObject<(target: NotificationTarget) => void>;
 }) {
   useCloseSessionsWhenLocked(machineSessions, locked);
+  // the saved prompts sync on their own, prompt by prompt (#119): read once the app is in, then on each notice below
+  useEffect(() => {
+    if (locked !== false) return;
+    savedPrompts.start();
+    return () => savedPrompts.stop();
+  }, [locked]);
   // The local socket watches every PC, even when no terminal is selected; older servers use SSE.
   useEffect(() => {
     if (locked !== false) return;
@@ -347,6 +354,7 @@ export function useRosterEvents({ onPaneMoved, machineSessions, locked, onRoster
       stateWatch.heard();
       const takeNotificationTargetRef = getTakeNotificationTargetRef();
       if (payload.type === "preferences") { receivePreferencesRef.current(payload.preferences); return; }
+      if (payload.type === "saved-prompts") { savedPrompts.notice(payload.revision); return; }
       if (payload.type === "herdr-sidebar") { setAgentRowTokens(payload.agents); return; }
       if (payload.type === "seen") { receiveSeen(payload.finishes); return; }
       if (payload.type === "device-paired") { setPairedNotices((list) => withPairedNotice(list, payload)); return; }

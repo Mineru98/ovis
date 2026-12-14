@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { rebaseSavedPrompts, sanitizeSavedPrompts } from "./saved-prompts.ts";
+import {
+  MAX_SAVED_PROMPT_BYTES, parseSavedPromptConflict, parseSavedPromptRecord, parseSavedPromptsManifest, sanitizeSavedPrompts, savedPromptConflict,
+  savedPromptOrderBody, savedPromptProblem, savedPromptPutBody,
+} from "./saved-prompts.ts";
 
 describe("saved prompts", () => {
   it("keeps whole entries, with no length limit of their own, and drops what is no entry or has a blank field", () => {
@@ -18,24 +21,29 @@ describe("saved prompts", () => {
     ])).toEqual([{ id: "a", title: "A", prompt: long }]);
   });
 
-  it("lays another device's list under the edits made here, by id, so neither device's new prompt is dropped", () => {
-    const entry = (id: string, title = id.toUpperCase()) => ({ id, title, prompt: `${id} prompt` });
-    const reference = [entry("a"), entry("b")];
-    // added here stays, deleted here stays deleted, edited here keeps this device's text, the rest is the other device's
-    expect(rebaseSavedPrompts(reference, [entry("a", "A2"), entry("c")], [entry("a"), entry("b"), entry("d")]))
-      .toEqual([entry("a", "A2"), entry("d"), entry("c")]);
-    // an untouched prompt takes the other device's edit
-    expect(rebaseSavedPrompts(reference, reference, [entry("a", "A3"), entry("b")])).toEqual([entry("a", "A3"), entry("b")]);
+  it("reads the manifest, a record, a write and a reorder, and refuses what is none", () => {
+    expect(parseSavedPromptsManifest({ revision: 3, order_revision: 1, prompts: [{ id: "a", revision: 2, size: 10 }], tombstones: [{ id: "b", revision: 3, deleted_at: "t" }] }))
+      .toEqual({ revision: 3, order_revision: 1, prompts: [{ id: "a", revision: 2, size: 10 }], tombstones: [{ id: "b", revision: 3, deleted_at: "t" }] });
+    expect(parseSavedPromptsManifest({ revision: 3, order_revision: 1, prompts: [{ id: "A!", revision: 2, size: 10 }], tombstones: [] })).toBeNull();
+    expect(parseSavedPromptRecord({ id: "a", title: "A", prompt: "p", revision: 1, updated_at: "t" })).toEqual({ id: "a", title: "A", prompt: "p", revision: 1, updated_at: "t" });
+    expect(parseSavedPromptRecord({ id: "a", title: "A", prompt: "p", revision: -1, updated_at: "t" })).toBeNull();
+    expect(savedPromptPutBody({ id: "a", title: "A", prompt: "p", expected_revision: 0, extra: 1 })).toEqual({ id: "a", title: "A", prompt: "p", expected_revision: 0 });
+    expect(savedPromptPutBody({ id: "a", title: "A", prompt: "p" })).toBeNull();
+    expect(savedPromptOrderBody({ order: ["a", "b", "a"], expected_revision: 2 })).toEqual({ order: ["a", "b"], expected_revision: 2 });
+    expect(savedPromptOrderBody({ order: ["a", 1], expected_revision: 2 })).toBeNull();
   });
 
-  it("keeps a reorder made here over another device's changes, and takes that device's order when none was", () => {
-    const entry = (id: string, title = id.toUpperCase()) => ({ id, title, prompt: `${id} prompt` });
-    const reference = [entry("a"), entry("b"), entry("c")];
-    // the other device edited a, added d and deleted b while c was moved to the top here
-    expect(rebaseSavedPrompts(reference, [entry("c"), entry("a"), entry("b")], [entry("a", "A2"), entry("c"), entry("d")]))
-      .toEqual([entry("c"), entry("a", "A2"), entry("d")]);
-    // only a text edit here: the other device's order stands
-    expect(rebaseSavedPrompts(reference, [entry("a"), entry("b", "B2"), entry("c")], [entry("c"), entry("a"), entry("b")]))
-      .toEqual([entry("c"), entry("a"), entry("b", "B2")]);
+  it("holds a prompt to its own limit, not the shared preferences' 64 KB", () => {
+    expect(savedPromptProblem({ title: "A", prompt: "x".repeat(200_000) })).toBeNull();
+    expect(savedPromptProblem({ title: "A", prompt: "x".repeat(MAX_SAVED_PROMPT_BYTES + 1) })).toBe("too_large");
+    expect(savedPromptProblem({ title: " ", prompt: "p" })).toBe("blank");
+    expect(savedPromptProblem({ title: "t".repeat(201), prompt: "p" })).toBe("title_too_long");
+  });
+
+  it("reads a conflict with the prompt held now, or none once it was deleted", () => {
+    const record = { id: "a", title: "A", prompt: "p", revision: 4, updated_at: "t" };
+    expect(parseSavedPromptConflict(savedPromptConflict(record))?.current).toEqual(record);
+    expect(parseSavedPromptConflict(savedPromptConflict(null))?.current).toBeNull();
+    expect(parseSavedPromptConflict({ error: { code: "too_large" }, current: null })).toBeNull();
   });
 });

@@ -2,8 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 import { act, createElement } from "react";
 
 import { openPage, type Page } from "../lib/page.fixture.ts";
+import { SAVED_PROMPTS_STORAGE_KEY, savedPrompts } from "../lib/savedPrompts.ts";
 import { SettingsProvider } from "../lib/settings.ts";
+import { nativeTransport, setTransport } from "../lib/transport.ts";
 import { SAVED_PROMPT_HOLD_MS, SavedPromptsDialog } from "./SavedPromptsDialog.tsx";
+
+const seedSavedPrompts = (storage: Storage, list: readonly { id: string; title: string; prompt: string }[]) => {
+  storage.setItem(SAVED_PROMPTS_STORAGE_KEY, JSON.stringify({ version: 1, revision: 1, order_revision: 0, order: list.map((entry) => entry.id), known: Object.fromEntries(list.map((entry) => [entry.id, { title: entry.title, prompt: entry.prompt, revision: 1 }])), outbox: {}, order_op: null }));
+  savedPrompts.reload();
+};
 
 describe("saved prompts dialog (#12)", () => {
   let page: Page;
@@ -31,6 +38,8 @@ describe("saved prompts dialog (#12)", () => {
   });
 
   afterEach(async () => {
+    savedPrompts.stop();
+    setTransport(nativeTransport);
     jest.useRealTimers();
     await page.close();
     for (const [key, descriptor] of savedGlobals) {
@@ -41,13 +50,14 @@ describe("saved prompts dialog (#12)", () => {
 
   const prompts = [{ id: "a", title: "Review", prompt: "Review the diff." }];
   const draw = async (list = prompts) => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", savedPrompts: list }));
+    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+    seedSavedPrompts(page.window.localStorage as unknown as Storage, list);
     await page.render(createElement(SettingsProvider, { children: createElement(SavedPromptsDialog, { onInsert: (text: string) => { inserted.push(text); }, onClose: () => { closed += 1; } }) }));
   };
   const doc = () => page.window.document as unknown as Document;
   const button = (label: string) => [...doc().querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === label || item.getAttribute("aria-label") === label);
   const row = () => doc().querySelector<HTMLButtonElement>(".saved-prompt-use")!;
-  const saved = () => JSON.parse(page.window.localStorage.getItem("ovis:settings") ?? "{}").savedPrompts as { id: string; title: string; prompt: string }[] | undefined;
+  const saved = () => savedPrompts.view().prompts;
   const pointer = (type: string) => act(async () => {
     row().dispatchEvent(new window.PointerEvent(type, { pointerType: "touch", isPrimary: true, button: 0, bubbles: true, cancelable: true }));
   });
@@ -184,5 +194,58 @@ describe("saved prompts dialog (#12)", () => {
     await act(async () => button("Delete “Renamed”")!.click());
     await act(async () => [...doc().querySelectorAll<HTMLButtonElement>(".confirm-dialog button")].find((item) => item.textContent === "Delete")!.click());
     expect(saved()).toEqual([]);
+  });
+
+  /** A server holding `held`, which answers each prompt write with `answer` */
+  const serve = (held: { id: string; title: string; prompt: string; revision: number }[], answer: (body: { id: string; prompt: string }) => [number, unknown]) => {
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    setTransport({ ...nativeTransport, fetch: async (input, init) => {
+      const url = new URL(String(input), "https://ovis.example/");
+      if (url.pathname === "/api/saved-prompts") return json({ revision: 1, order_revision: 0, tombstones: [], prompts: held.map((entry) => ({ id: entry.id, revision: entry.revision, size: entry.prompt.length })) });
+      if (url.pathname === "/api/saved-prompts/prompt" && (init?.method ?? "GET") === "GET") return json({ ...held.find((entry) => entry.id === url.searchParams.get("id")), updated_at: "t" });
+      const [status, body] = answer(JSON.parse(String(init?.body)));
+      const taken = (body as { prompt?: { id: string; title: string; prompt: string; revision: number } }).prompt;
+      if (status === 200 && taken) held = held.map((entry) => entry.id === taken.id ? taken : entry);
+      return json(body, status);
+    } });
+  };
+  const settle = () => act(async () => { jest.advanceTimersByTime(400); await savedPrompts.run(); });
+  const editTo = async (text: string) => {
+    await act(async () => button("Edit “Review”")!.click());
+    await page.type(doc().querySelector<HTMLTextAreaElement>('textarea[aria-label="Prompt"]')!, text);
+    await act(async () => button("Save prompt")!.click());
+  };
+
+  it("says beside the prompt that the server refused it as too large, keeps it for a reload, and offers Retry (#119)", async () => {
+    serve([{ ...prompts[0]!, revision: 1 }], () => [413, { error: { code: "too_large", message: "A saved prompt is at most 256 KB" } }]);
+    await draw();
+    await act(async () => { savedPrompts.start(); await savedPrompts.run(); });
+    await editTo("Review the diff, all of it.");
+    await settle();
+    const alert = doc().querySelector(".saved-prompt .saved-prompt-problem");
+    expect(alert?.getAttribute("role")).toBe("alert");
+    expect(alert?.textContent).toContain("“Review” is larger than 256 KB and was not saved.");
+    expect(button("Retry")).toBeDefined();
+    expect(JSON.parse(page.window.localStorage.getItem(SAVED_PROMPTS_STORAGE_KEY)!).outbox.a).toMatchObject({ kind: "put", prompt: "Review the diff, all of it." });
+    // Discard: the server's copy stands
+    await act(async () => button("Discard")!.click());
+    expect(saved()).toEqual(prompts);
+    expect(doc().querySelector(".saved-prompt-problem")).toBeNull();
+  });
+
+  it("lets the user keep this device's edit or take the other one when another device changed the prompt first (#119)", async () => {
+    const theirs = { id: "a", title: "Review", prompt: "Their text.", revision: 2, updated_at: "t" };
+    let sent = 0;
+    serve([{ ...prompts[0]!, revision: 1 }], (body) => (++sent === 1 ? [409, { error: { code: "revision_conflict", message: "changed" }, current: theirs }] : [200, { prompt: { ...theirs, prompt: body.prompt, revision: 3 }, revision: 3 }]));
+    await draw();
+    await act(async () => { savedPrompts.start(); await savedPrompts.run(); });
+    await editTo("My text.");
+    await settle();
+    expect(doc().querySelector(".saved-prompt-problem")?.textContent).toContain("“Review” was changed on another device.");
+    await act(async () => button("Keep mine")!.click());
+    await settle();
+    expect(sent).toBe(2);
+    expect(saved()).toEqual([{ id: "a", title: "Review", prompt: "My text." }]);
+    expect(doc().querySelector(".saved-prompt-problem")).toBeNull();
   });
 });
