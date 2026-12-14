@@ -8,10 +8,12 @@ class Server {
   revision = 0;
   orderRevision = 0;
   prompts: SavedPromptRecord[] = [];
+  /** ids deleted lately, as the manifest's tombstones tell them */
+  gone: string[] = [];
   down = false;
   refuse: ((entry: SavedPrompt) => ApiError | null) | null = null;
   manifest(): SavedPromptsManifest {
-    return { revision: this.revision, order_revision: this.orderRevision, tombstones: [], prompts: this.prompts.map((record) => ({ id: record.id, revision: record.revision, size: record.prompt.length })) };
+    return { revision: this.revision, order_revision: this.orderRevision, tombstones: this.gone.map((id) => ({ id, revision: 1, deleted_at: "t" })), prompts: this.prompts.map((record) => ({ id: record.id, revision: record.revision, size: record.prompt.length })) };
   }
   write(entry: SavedPrompt, expected: number): SavedPromptRecord {
     const held = this.prompts.find((record) => record.id === entry.id) ?? null;
@@ -207,5 +209,28 @@ describe("saved prompts sync", () => {
     page.notice(server.revision);
     await page.run();
     expect(texts(page)).toEqual(["a:a"]);
+  });
+
+  it("sends what a page of a release before #119 left unsent, through a reload, and only what differs from the server's (#121)", async () => {
+    const server = new Server();
+    server.write({ id: "a", title: "A", prompt: "a" }, 0);
+    server.write({ id: "b", title: "B", prompt: "b" }, 0);
+    server.gone = ["x"];
+    const storage = browser();
+    const page = open(server, storage);
+    page.adoptUnsent([
+      { id: "a", title: "A", prompt: "a edited on the old page" },
+      { id: "b", title: "B", prompt: "b" },
+      { id: "x", title: "X", prompt: "deleted elsewhere since" },
+      { id: "n", title: "N", prompt: "new on the old page" },
+    ]);
+    // reloaded again before it was read: the list waits in localStorage
+    const log: string[] = [];
+    const reloaded = open(server, storage, log);
+    await reloaded.run();
+    expect(log.filter((line) => line.startsWith("put"))).toEqual(["put a", "put n"]);
+    expect(server.prompts.map((record) => `${record.id}:${record.prompt}`)).toEqual(["a:a edited on the old page", "b:b", "n:new on the old page"]);
+    expect(reloaded.view().unsent.size).toBe(0);
+    expect(JSON.parse(storage.getItem(SAVED_PROMPTS_STORAGE_KEY)!)).not.toHaveProperty("carried");
   });
 });

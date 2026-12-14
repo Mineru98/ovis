@@ -454,10 +454,16 @@ export function createServer(
   for (const strict of [safetyLog?.strict, pcAccount?.strict, removals?.strict, journal?.strict]) if (strict) console.error(strict);
   // the machine profile has no open install: from its first answer only the caller on its owner's socket and a device through the relay with its proof get in
   if (options.profile === "machine" && restamp.problem === undefined) devices.closeGate();
-  // the saved prompts leave preferences.json before it is read: a move that fails leaves them there, kept (#119)
+  // the saved prompts take in what a release before #119 changed in preferences.json before it is read (#119, #121)
   const savedPrompts = new SavedPromptStore(stateDir);
   migrateSavedPrompts(stateDir, savedPrompts);
   const preferences = new PreferenceStore(stateDir);
+  // a release before #119 rolled back to reads the saved prompts from preferences.json: the copy there follows each change (#121)
+  savedPrompts.subscribe(() => {
+    const list = savedPrompts.list();
+    try { if (preferences.writeLegacyPrompts(list)) savedPrompts.noteLegacy(list); }
+    catch (error) { console.error(`Cannot write the saved prompts into preferences.json for a release before #119: ${error instanceof Error ? error.message : String(error)}; the copy there is brought up to date at the next start`); }
+  });
   readOmpHeldFilesSetting(() => preferences.get().settings.ompHeldFiles === true);
   readBrowserToolSetting(() => preferences.get().settings.agentBrowserTools, join(stateDir, "browser tools"));
   readCustomCommandSetting(() => preferences.get().settings.customCommands);

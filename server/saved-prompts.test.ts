@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { MAX_PREFERENCES_BYTES } from "../shared/preferences.ts";
 import { MAX_SAVED_PROMPT_BYTES } from "../shared/saved-prompts.ts";
 import { subscribeMachineEvents } from "./machine-events.ts";
-import { PreferenceStore } from "./preferences.ts";
-import { handleSavedPromptsRequest, LEGACY_PREFERENCES_COPY, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
+import { handlePreferencesRequest, PreferenceStore } from "./preferences.ts";
+import { handleSavedPromptsRequest, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
 
 const roots: string[] = [];
 const root = (): string => { const dir = mkdtempSync(join(tmpdir(), "herdr-saved-prompts-")); roots.push(dir); return dir; };
@@ -122,7 +122,7 @@ describe("saved prompts store", () => {
   });
 });
 
-describe("moving the saved prompts out of preferences.json", () => {
+describe("the saved prompts a release before #119 keeps in preferences.json", () => {
   const legacy = [
     { id: "a", title: "Review", prompt: big(24_000) },
     { id: "b", title: "Notes", prompt: big(19_000) },
@@ -130,34 +130,86 @@ describe("moving the saved prompts out of preferences.json", () => {
   ];
   const seed = (dir: string) => writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ revision: 7, settings: { theme: "dark", savedPrompts: legacy } }, null, 2)}\n`);
   const held = (dir: string) => JSON.parse(readFileSync(join(dir, "preferences.json"), "utf8"));
-
-  it("moves ids, titles, prompts and order unchanged, then drops them from preferences.json", () => {
-    const dir = root();
-    seed(dir);
+  /** a start of this release, with the copy in preferences.json following each change as server/index.ts has it */
+  const start = (dir: string) => {
     const store = new SavedPromptStore(dir);
-    spyOn(console, "log").mockImplementation(() => undefined);
-    expect(migrateSavedPrompts(dir, store)).toBe(true);
-    expect(store.list()).toEqual(legacy);
-    expect(held(dir)).toEqual({ revision: 7, settings: { theme: "dark" } });
-    expect(new SavedPromptStore(dir).list()).toEqual(legacy);
-    // a second start moves nothing twice
-    expect(migrateSavedPrompts(dir, new SavedPromptStore(dir))).toBe(true);
-    expect(new SavedPromptStore(dir).manifest().revision).toBe(1);
+    const ok = migrateSavedPrompts(dir, store);
+    const preferences = new PreferenceStore(dir);
+    store.subscribe(() => { const list = store.list(); if (preferences.writeLegacyPrompts(list)) store.noteLegacy(list); });
+    return { store, preferences, ok };
+  };
+  /** what a release before #119 reads, and its save of the list: preferences.json rewritten whole */
+  const previousRelease = (dir: string) => ({
+    read: (): { id: string; title: string; prompt: string }[] => held(dir).settings.savedPrompts ?? [],
+    save: (list: unknown) => { const doc = held(dir); writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ ...doc, revision: doc.revision + 1, settings: { ...doc.settings, savedPrompts: list } }, null, 2)}\n`); },
   });
 
-  it("moves every prompt, a title or a count past the store's limits too, and keeps preferences.json as it was beside it", () => {
+  it("takes ids, titles, prompts and order unchanged, and leaves the list in preferences.json", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const { store, ok } = start(dir);
+    expect(ok).toBe(true);
+    expect(store.list()).toEqual(legacy);
+    expect(held(dir)).toEqual({ revision: 7, settings: { theme: "dark", savedPrompts: legacy } });
+    // a second start takes nothing twice
+    expect(start(dir).store.manifest().revision).toBe(1);
+  });
+
+  it("takes every prompt, a title or a count past the store's limits too", () => {
     const dir = root();
     const many = Array.from({ length: 230 }, (_, index) => ({ id: `p${index}`, title: index === 0 ? "t".repeat(400) : `P${index}`, prompt: `prompt ${index}` }));
     writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ revision: 2, settings: { savedPrompts: many } })}\n`);
     spyOn(console, "log").mockImplementation(() => undefined);
-    const store = new SavedPromptStore(dir);
-    expect(migrateSavedPrompts(dir, store)).toBe(true);
-    expect(store.list()).toEqual(many);
-    expect(JSON.parse(readFileSync(join(dir, LEGACY_PREFERENCES_COPY), "utf8")).settings.savedPrompts).toEqual(many);
-    expect(held(dir).settings).toEqual({});
+    expect(start(dir).store.list()).toEqual(many);
+    expect(held(dir).settings.savedPrompts).toEqual(many);
   });
 
-  it("keeps preferences.json's copy when the store cannot be written, through the preferences' own saves, and moves it at the next start", () => {
+  it("after a failed activation, the release rolled back to reads the list, and its edits, additions and deletes are taken at the next start", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const first = start(dir).store;
+    first.put({ id: "b", title: "Notes", prompt: "edited before the rollback" }, first.prompt("b")!.revision);
+    first.put({ id: "n", title: "New", prompt: "made before the rollback" }, 0);
+    // rolled back: the previous release reads what this one left
+    const previous = previousRelease(dir);
+    const seen = previous.read();
+    expect(seen.map((entry) => entry.id)).toEqual(["a", "b", "c", "n"]);
+    expect(seen[1]!.prompt).toBe("edited before the rollback");
+    previous.save([{ ...seen[0]!, title: "Review (rolled back)" }, seen[1]!, seen[3]!, { id: "d", title: "Added", prompt: "while rolled back" }]);
+    // upgraded again
+    const { store } = start(dir);
+    expect(store.list()).toEqual([
+      { id: "a", title: "Review (rolled back)", prompt: legacy[0]!.prompt },
+      { id: "b", title: "Notes", prompt: "edited before the rollback" },
+      { id: "n", title: "New", prompt: "made before the rollback" },
+      { id: "d", title: "Added", prompt: "while rolled back" },
+    ]);
+    expect(store.manifest().tombstones.map((entry) => entry.id)).toEqual(["c"]);
+    expect(previous.read()).toEqual(store.list());
+    // a start after that changes nothing
+    const revision = store.manifest().revision;
+    expect(start(dir).store.manifest().revision).toBe(revision);
+  });
+
+  it("leaves the copy as it is while the list would push preferences.json past 64 KB, and takes nothing wrongly from it", () => {
+    const dir = root();
+    writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ revision: 1, settings: { theme: "dark", savedPrompts: [legacy[2]] } }, null, 2)}\n`);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const first = start(dir).store;
+    first.put({ id: "x", title: "X", prompt: big(40_000) }, 0);
+    first.put({ id: "y", title: "Y", prompt: big(40_000) }, 0);
+    expect(previousRelease(dir).read().map((entry) => entry.id)).toEqual(["c", "x"]);
+    expect(readFileSync(join(dir, "preferences.json")).length).toBeLessThanOrEqual(MAX_PREFERENCES_BYTES);
+    const { store } = start(dir);
+    expect(store.list().map((entry) => entry.id)).toEqual(["c", "x", "y"]);
+    // one gone: the copy fits again and follows
+    store.remove("x", store.prompt("x")!.revision);
+    expect(previousRelease(dir).read().map((entry) => entry.id)).toEqual(["c", "y"]);
+  });
+
+  it("keeps preferences.json's list when the store cannot be written, through the preferences' own saves, and takes it at the next start", () => {
     const dir = root();
     seed(dir);
     quietly();
@@ -170,31 +222,38 @@ describe("moving the saved prompts out of preferences.json", () => {
     preferences.set({ settings: { theme: "light" } });
     expect(held(dir).settings).toEqual({ theme: "light", savedPrompts: legacy });
     mock.restore();
-    const store = new SavedPromptStore(dir);
     spyOn(console, "log").mockImplementation(() => undefined);
-    expect(migrateSavedPrompts(dir, store)).toBe(true);
-    expect(store.list()).toEqual(legacy);
-    expect(held(dir).settings).toEqual({ theme: "light" });
+    expect(start(dir).store.list()).toEqual(legacy);
+    expect(held(dir).settings).toEqual({ theme: "light", savedPrompts: legacy });
   });
 
-  it("keeps both copies when preferences.json cannot be rewritten, and takes nothing twice at the next start", () => {
+  it("brings back neither an edit nor a delete made here when the copy in preferences.json fell behind", () => {
     const dir = root();
     seed(dir);
-    quietly();
     spyOn(console, "log").mockImplementation(() => undefined);
     const store = new SavedPromptStore(dir);
-    block(dir, "preferences.json");
-    expect(migrateSavedPrompts(dir, store)).toBe(false);
-    expect(store.list()).toEqual(legacy);
-    expect(held(dir).settings.savedPrompts).toEqual(legacy);
-    mock.restore();
-    // an edit and a delete since: the copy left in preferences.json brings neither back
+    expect(migrateSavedPrompts(dir, store)).toBe(true);
+    // changes the copy did not follow (the server stopped before it was written)
     store.put({ id: "a", title: "Review", prompt: "edited" }, 1);
     store.remove("b", 1);
-    const next = new SavedPromptStore(dir);
-    spyOn(console, "log").mockImplementation(() => undefined);
-    expect(migrateSavedPrompts(dir, next)).toBe(true);
+    expect(held(dir).settings.savedPrompts).toEqual(legacy);
+    const next = start(dir).store;
     expect(next.list()).toEqual([{ id: "a", title: "Review", prompt: "edited" }, legacy[2]!]);
-    expect(held(dir).settings).toEqual({ theme: "dark" });
+    expect(held(dir).settings.savedPrompts).toEqual(next.list());
+  });
+
+  it("refuses a page of a release before #119 that sends the list to /api/preferences, and saves nothing of that send", async () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const { store, preferences } = start(dir);
+    const send = (settings: Record<string, unknown>) => handlePreferencesRequest(new Request("http://x/api/preferences", { method: "PUT", body: JSON.stringify({ settings, expected_revision: preferences.get().revision }) }), preferences);
+    const refused = await send({ theme: "light", savedPrompts: [{ id: "a", title: "Old tab", prompt: "x" }] });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error.code).toBe("saved_prompts_moved");
+    expect(store.prompt("a")!.title).toBe("Review");
+    expect(held(dir).settings).toEqual({ theme: "dark", savedPrompts: legacy });
+    expect((await send({ theme: "light" })).status).toBe(200);
+    expect(held(dir).settings).toEqual({ theme: "light", savedPrompts: legacy });
   });
 });

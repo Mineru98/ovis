@@ -7,20 +7,22 @@
  *
  * A document this release does not know (a `version` above STORE_VERSION) is read and never written over; a document
  * that is not one is set aside as `.bad` by the next write, as preferences.json is.
+ *
+ * The list is also kept where a release before this one reads it, preferences.json's `settings.savedPrompts`, so a
+ * rollback to it still shows the prompts, and what that release changes there is taken in at the next start (#121).
  */
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import {
   MAX_SAVED_PROMPT_BYTES, MAX_SAVED_PROMPT_TOMBSTONES, MAX_SAVED_PROMPTS, parseSavedPromptRecord, sanitizeSavedPrompts, savedPromptBytes,
   savedPromptConflict, savedPromptId, savedPromptOrderBody, savedPromptOrderConflict, savedPromptProblem, savedPromptPutBody,
   type SavedPrompt, type SavedPromptRecord, type SavedPromptsManifest, type SavedPromptTombstone,
 } from "../shared/saved-prompts.ts";
+import { MAX_PREFERENCES_BYTES } from "../shared/preferences.ts";
 import { badRequest, isJsonObject, jsonResponse } from "./http.ts";
 import { damagedCopy, readStateDocument, writeStateDocument } from "./state-document.ts";
 
 export const SAVED_PROMPTS_FILE = "saved-prompts.json";
-/** preferences.json as it was before its saved prompts were moved out (migrateSavedPrompts) */
-export const LEGACY_PREFERENCES_COPY = "preferences-before-saved-prompts.json";
 const STORE_VERSION = 1;
 /** a prompt at its limit, its title and the JSON around them */
 const MAX_BODY_BYTES = MAX_SAVED_PROMPT_BYTES + 16 * 1024;
@@ -31,7 +33,15 @@ export interface SavedPromptsDocument {
   order_revision: number;
   prompts: SavedPromptRecord[];
   tombstones: SavedPromptTombstone[];
+  /**
+   * The list as it stood in preferences.json (`settings.savedPrompts`) when this store last wrote it there or read it,
+   * each prompt by its legacyPrint: one that differs there now was changed by a release before this one. Absent until
+   * the list was first taken in (takeLegacy).
+   */
+  legacy?: Record<string, string>;
 }
+
+const legacyPrint = (entry: SavedPrompt): string => createHash("sha256").update(`${entry.title}\0${entry.prompt}`).digest("hex").slice(0, 16);
 
 const EMPTY: SavedPromptsDocument = { version: STORE_VERSION, revision: 0, order_revision: 0, prompts: [], tombstones: [] };
 
@@ -59,7 +69,10 @@ export function readSavedPrompts(dir: string): SavedPromptsRead {
     if (!isJsonObject(row) || !savedPromptId(row["id"]) || !Number.isSafeInteger(row["revision"]) || typeof row["deleted_at"] !== "string") return { kind: "damaged" };
     tombstones.push({ id: row["id"], revision: row["revision"] as number, deleted_at: row["deleted_at"] });
   }
-  return { kind: "ok", doc: { version, revision: revision as number, order_revision: orderRevision as number, prompts, tombstones } };
+  // one that is not a list of prints is passed over: the next start then takes in only prompts this store lacks
+  const legacy = raw["legacy"];
+  const prints = isJsonObject(legacy) && Object.values(legacy).every((print) => typeof print === "string") ? legacy as Record<string, string> : undefined;
+  return { kind: "ok", doc: { version, revision: revision as number, order_revision: orderRevision as number, prompts, tombstones, ...(prints === undefined ? {} : { legacy: prints }) } };
 }
 
 export function writeSavedPrompts(dir: string, doc: SavedPromptsDocument, keepDamaged = false): void {
@@ -123,6 +136,8 @@ export class SavedPromptStore {
   manifest(): SavedPromptsManifest { return savedPromptsManifest(this.doc); }
   /** why the store can be neither read nor written (a document too new, one that could not be read); null when it can */
   get unavailable(): string | null { return this.refusal; }
+  /** the list here is the one on disk: not one too new, unreadable or set aside as damaged */
+  get held(): boolean { return this.refusal === null && !this.damaged; }
   get revision(): number { return this.doc.revision; }
   prompt(id: string): SavedPromptRecord | null { return this.doc.prompts.find((record) => record.id === id) ?? null; }
   /** the list as a release before this one kept it (state-merge.ts, tests) */
@@ -187,59 +202,93 @@ export class SavedPromptStore {
   }
 
   /**
-   * The list a release before this one kept in preferences.json, taken in once: a prompt this store already holds,
-   * or deleted lately, is not taken again (a second run after a move that failed halfway, or a rollback that wrote
-   * the list back), so the move may run again without undoing a change. Every prompt is taken as it was, a title or a
-   * count past this store's limits too: the list leaves preferences.json after this, and none may be lost. Returns how
-   * many were taken.
+   * Takes in the list a release before this one keeps in preferences.json (#121). The first time (no `legacy` yet), only
+   * a prompt this store neither holds nor deleted lately is taken, so a move run again after one that failed halfway
+   * undoes nothing. After that the list is compared with `legacy`, the list as this store last left it there: a prompt
+   * changed or added there since was changed by that release (rolled back to) and is taken over the copy here, and one
+   * that left the list was deleted there and is deleted here. Every prompt is taken as it is, a title or a count past
+   * this store's limits too, so none is lost. Returns how many prompts changed.
    */
-  importLegacy(list: readonly SavedPrompt[]): number {
-    const taken = list.filter((entry) => this.prompt(entry.id) === null && !this.doc.tombstones.some((gone) => gone.id === entry.id));
-    if (taken.length === 0) return 0;
+  takeLegacy(list: readonly SavedPrompt[]): number {
+    const seen = this.doc.legacy;
     const revision = this.doc.revision + 1;
     const at = this.now().toISOString();
-    this.commit({ ...this.doc, revision, prompts: [...this.doc.prompts, ...taken.map((entry) => ({ ...entry, revision, updated_at: at }))] });
-    return taken.length;
+    let { prompts, tombstones } = this.doc;
+    let changed = 0;
+    for (const entry of list) {
+      const held = prompts.find((record) => record.id === entry.id);
+      const skip = seen === undefined
+        ? held !== undefined || tombstones.some((gone) => gone.id === entry.id)
+        : seen[entry.id] === legacyPrint(entry) || (held !== undefined && held.title === entry.title && held.prompt === entry.prompt);
+      if (skip) continue;
+      const record: SavedPromptRecord = { id: entry.id, title: entry.title, prompt: entry.prompt, revision, updated_at: at };
+      prompts = held === undefined ? [...prompts, record] : prompts.map((other) => other.id === entry.id ? record : other);
+      tombstones = withoutTombstone(tombstones, entry.id);
+      changed += 1;
+    }
+    const listed = new Set(list.map((entry) => entry.id));
+    for (const id of Object.keys(seen ?? {})) {
+      if (listed.has(id) || !prompts.some((record) => record.id === id)) continue;
+      prompts = prompts.filter((record) => record.id !== id);
+      tombstones = capTombstones([...withoutTombstone(tombstones, id), { id, revision, deleted_at: at }]);
+      changed += 1;
+    }
+    if (changed > 0) this.commit({ ...this.doc, revision, prompts, tombstones });
+    return changed;
+  }
+
+  /** Notes `list` as the one now in preferences.json (takeLegacy): no revision, nothing to tell */
+  noteLegacy(list: readonly SavedPrompt[]): void {
+    if (!this.held || (this.doc.legacy === undefined && this.doc.revision === 0 && list.length === 0)) return;
+    const legacy = Object.fromEntries(list.map((entry) => [entry.id, legacyPrint(entry)]));
+    if (JSON.stringify(legacy) === JSON.stringify(this.doc.legacy)) return;
+    const next = { ...this.doc, legacy };
+    writeSavedPrompts(this.dir, next);
+    this.doc = next;
   }
 }
 
 /**
- * Moves the saved prompts a release before this one kept in preferences.json (`settings.savedPrompts`) into the store,
- * then takes them out of preferences.json. The store is written first: a move that fails there leaves
- * preferences.json as it was, and the next start tries again (PreferenceStore keeps the list through its own writes
- * meanwhile); one that fails taking them out leaves both copies, and the next start takes nothing twice. Run before
- * the PreferenceStore is made. Returns false when the list is still in preferences.json.
+ * Keeps the store in step with the list a release before #119 keeps in preferences.json (`settings.savedPrompts`), so
+ * a rollback to it still reads the prompts (#121): what that release changed there since this store last left the
+ * list is taken in (takeLegacy), then the store's list is written there, while preferences.json still fits the 64 KB
+ * that release holds it to; past that the list there is left as it is. Run before the PreferenceStore is made, which
+ * keeps the copy in step after (PreferenceStore.writeLegacyPrompts). Returns false when what is there could not be
+ * taken in: it is taken at the next start.
  */
 export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): boolean {
   const path = join(stateDir, "preferences.json");
   let read: ReturnType<typeof readStateDocument>;
   try { read = readStateDocument(path); }
   catch (error) {
-    console.error(`Cannot read ${path} (${(error as NodeJS.ErrnoException).code ?? "error"}); its saved prompts are not moved`);
+    console.error(`Cannot read ${path} (${(error as NodeJS.ErrnoException).code ?? "error"}); its saved prompts are not taken in`);
     return false;
   }
-  if (read.kind !== "json" || !isJsonObject(read.value) || !isJsonObject(read.value["settings"]) || !Object.hasOwn(read.value["settings"], "savedPrompts")) return true;
+  if (read.kind !== "json" || !isJsonObject(read.value) || !isJsonObject(read.value["settings"])) return true;
   const document = read.value;
   const settings = document["settings"] as Record<string, unknown>;
+  const listed = Object.hasOwn(settings, "savedPrompts") ? sanitizeSavedPrompts(settings["savedPrompts"]) : null;
+  if (listed !== null) {
+    try {
+      const taken = store.takeLegacy(listed);
+      if (taken > 0) console.log(`Took ${taken} saved prompt change(s) from ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}`);
+    } catch (error) {
+      console.error(`Cannot take the saved prompts in ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}: ${error instanceof Error ? error.message : String(error)}; they are taken at the next start`);
+      return false;
+    }
+  }
+  // a store that is not the one on disk has nothing to write over the list there
+  if (!store.held) return true;
+  const list = store.list();
+  if (listed === null && list.length === 0) return true;
+  const next = { ...document, settings: { ...settings, savedPrompts: list } };
+  const text = `${JSON.stringify(next, null, 2)}\n`;
+  const fits = new TextEncoder().encode(JSON.stringify(next)).length <= MAX_PREFERENCES_BYTES;
   try {
-    const taken = store.importLegacy(sanitizeSavedPrompts(settings["savedPrompts"]));
-    if (taken > 0) console.log(`Moved ${taken} saved prompt(s) from ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}`);
+    if (fits && JSON.stringify(listed) !== JSON.stringify(list)) writeStateDocument(path, text, false);
+    store.noteLegacy(fits ? list : listed ?? []);
   } catch (error) {
-    console.error(`Cannot move the saved prompts out of ${path}: ${error instanceof Error ? error.message : String(error)}; they stay there and are moved at the next start`);
-    return false;
-  }
-  const { savedPrompts: _moved, ...rest } = settings;
-  // the document as it was, once: a release before this one rolled back to finds no list in preferences.json
-  const kept = join(stateDir, LEGACY_PREFERENCES_COPY);
-  try { if (!existsSync(kept)) writeStateDocument(kept, `${JSON.stringify(document, null, 2)}\n`, false); }
-  catch (error) {
-    console.error(`Cannot keep a copy of ${path} as ${kept} before moving its saved prompts: ${error instanceof Error ? error.message : String(error)}; they stay there and are moved at the next start`);
-    return false;
-  }
-  try { writeStateDocument(path, `${JSON.stringify({ ...document, settings: rest }, null, 2)}\n`, false); }
-  catch (error) {
-    console.error(`Cannot take the moved saved prompts out of ${path}: ${error instanceof Error ? error.message : String(error)}; they are taken out at the next start`);
-    return false;
+    console.error(`Cannot write the saved prompts into ${path} for a release before #119: ${error instanceof Error ? error.message : String(error)}; the copy there is brought up to date at the next start`);
   }
   return true;
 }

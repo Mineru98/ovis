@@ -5,6 +5,7 @@ import { badRequest, isJsonObject, jsonResponse } from "./http.ts";
 import { damagedCopy, readStateDocument, writeStateDocument } from "./state-document.ts";
 import { harnessToolSetting, parseHarnessSetting } from "../shared/harness-tool.ts";
 import { AgentToolPolicyFile } from "./agent-tools/policy-file.ts";
+import type { SavedPrompt } from "../shared/saved-prompts.ts";
 
 export const STATE_ID_FILE = "preferences-id.json";
 const STATE_ID = /^[0-9a-f]{32}$/;
@@ -53,9 +54,9 @@ export class PreferenceStore {
   private mutesUnsettled = true;
   private labelsUnsettled = true;
   /**
-   * The saved prompts a release before #119 kept in preferences.json, while they are still there: the move into
-   * saved-prompts.json (migrateSavedPrompts) failed, and runs again at the next start. Written back as they were, so
-   * no save here loses that copy.
+   * The saved prompts as a release before #119 reads them, in preferences.json beside the shared settings: the copy
+   * of saved-prompts.json kept for a rollback (writeLegacyPrompts, migrateSavedPrompts, #121). Written back as it is,
+   * so no save here loses it.
    */
   private legacyPrompts: unknown = undefined;
 
@@ -134,6 +135,27 @@ export class PreferenceStore {
 
   get(): SharedPreferences { return this.current; }
   get paneRunEpoch(): string | null { return this.agentPolicy.paneRunEpoch; }
+
+  /**
+   * Writes the saved prompts into preferences.json as a release before #119 kept them, for that release to read after
+   * a rollback (#121): no revision, nothing to tell. False, with nothing written, when the document would then pass the
+   * 64 KB that release holds it to (it would refuse every save of the shared settings), or is not one to write over.
+   */
+  writeLegacyPrompts(list: readonly SavedPrompt[]): boolean {
+    if (JSON.stringify(this.legacyPrompts) === JSON.stringify(list)) return true;
+    let base = this.current;
+    if (this.unsettled) {
+      const held = this.readDisk();
+      if (held === null) return false;
+      if (held) base = held;
+    }
+    if (byteLength(JSON.stringify({ ...base, settings: { ...base.settings, savedPrompts: list } })) > MAX_PREFERENCES_BYTES) return false;
+    const { muted_panes: _stored, tab_labels: _labels, state_id: _id, ...shared } = base;
+    const { agentHarnessTool: _policy, ...general } = shared.settings;
+    writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: { ...general, savedPrompts: list } }, null, 2)}\n`, false);
+    this.legacyPrompts = list;
+    return true;
+  }
 
   set(change: PreferencesChange, expectedRevision?: number): SharedPreferences {
     const changingPolicy = Object.hasOwn(change.settings, "agentHarnessTool");
@@ -277,6 +299,8 @@ export async function handlePreferencesRequest(request: Request, store: Preferen
   if (byteLength(text) > MAX_PREFERENCES_BYTES) return tooLarge();
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return badRequest("invalid_json", "The body is not JSON"); }
+  // a page of a release before #119 still sends the saved prompts here, where they would be dropped unsaved (#121)
+  if (isJsonObject(raw) && isJsonObject(raw["settings"]) && Object.hasOwn(raw["settings"], "savedPrompts")) return badRequest("saved_prompts_moved", "Saved prompts are saved apart now: reload this page to keep editing them");
   const body = preferencesPutBody(raw);
   if (body === null) return badRequest("invalid_body", "Send { settings: object, pins?: string[], muted_panes?: string[], tab_labels?: { [pane|terminal]: string }, tab_labels_removed?: string[], expected_revision?: non-negative safe integer }");
   if (Object.hasOwn(body.settings, "agentHarnessTool") && !parseHarnessSetting(body.settings.agentHarnessTool)) return badRequest("invalid_policy", "Invalid agent harness policy.");
