@@ -57,6 +57,8 @@ export class PreferenceStore {
   private unsettled = true;
   private mutesUnsettled = true;
   private labelsUnsettled = true;
+  /** preferences.json was read or written: until then the saved prompts it holds are not known (legacyPrompts) */
+  private read = false;
   constructor(stateDir: string) {
     this.path = join(stateDir, "preferences.json");
     this.mutesPath = join(stateDir, "muted-panes.json");
@@ -73,6 +75,7 @@ export class PreferenceStore {
     try {
       const held = this.readDisk();
       if (held) this.current = held;
+      this.read = held !== null;
     } catch (error) {
       console.error(`Cannot read ${this.path} (${(error as NodeJS.ErrnoException).code ?? "error"}); shared preferences start empty and are not saved until it can be read`);
     }
@@ -151,8 +154,11 @@ export class PreferenceStore {
     return JSON.stringify(this.legacyPrompts()) === JSON.stringify(list);
   }
 
-  /** The saved prompts the document holds for a release before #119 now: none once a save dropped them to fit */
-  legacyPrompts(): SavedPrompt[] { return sanitizeSavedPrompts((this.current.settings as Record<string, unknown>)[LEGACY_PROMPTS]); }
+  /**
+   * The saved prompts the document holds for a release before #119 now (none once a save dropped them to fit); null
+   * while preferences.json could not be read and nothing was written over it yet, when what it holds is not known
+   */
+  legacyPrompts(): SavedPrompt[] | null { return this.read ? sanitizeSavedPrompts((this.current.settings as Record<string, unknown>)[LEGACY_PROMPTS]) : null; }
 
   set(change: PreferencesChange, expectedRevision?: number): SharedPreferences {
     const changingPolicy = Object.hasOwn(change.settings, "agentHarnessTool");
@@ -265,6 +271,7 @@ export class PreferenceStore {
       this.mutesUnsettled = false;
     }
     this.unsettled = false;
+    this.read = true;
     if (policy) this.agentPolicy.save(policy, harnessToolSetting(this.current.settings.agentHarnessTool).level);
     this.current = next;
     // every listener hears of the saved change; the first one that fails then fails the save's caller, so a

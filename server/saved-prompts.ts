@@ -279,7 +279,7 @@ export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): 
   return true;
 }
 
-interface LegacyPrompts { writeLegacyPrompts(list: readonly SavedPrompt[]): boolean; legacyPrompts(): SavedPrompt[] }
+interface LegacyPrompts { writeLegacyPrompts(list: readonly SavedPrompt[]): boolean; legacyPrompts(): SavedPrompt[] | null }
 
 /**
  * Writes the store's list into preferences.json for a release before #119 (#121), then notes the list that is there
@@ -295,7 +295,9 @@ export function keepLegacyPrompts(store: SavedPromptStore, preferences: LegacyPr
 
 /** Notes the list preferences.json holds now for a release before #119 (after any save of it, server/index.ts) */
 export function noteLegacyPrompts(store: SavedPromptStore, preferences: LegacyPrompts): void {
-  try { store.noteLegacy(preferences.legacyPrompts()); }
+  const list = preferences.legacyPrompts();
+  if (list === null) return;
+  try { store.noteLegacy(list); }
   catch (error) { console.error(`Cannot note the saved prompts in preferences.json: ${error instanceof Error ? error.message : String(error)}; they are noted at the next start`); }
 }
 

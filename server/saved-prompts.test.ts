@@ -249,6 +249,26 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     expect(start(dir).store.list()).toEqual([...legacy, { id: "d", title: "D", prompt: "added while rolled back" }]);
   });
 
+  it.skipIf(process.getuid?.() === 0)("notes nothing over the copy while preferences.json cannot be read (#121 review)", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    quietly();
+    start(dir);
+    const noted = () => JSON.parse(readFileSync(join(dir, SAVED_PROMPTS_FILE), "utf8")).legacy;
+    const before = noted();
+    fs.chmodSync(join(dir, "preferences.json"), 0o000);
+    try {
+      const { store } = start(dir);
+      store.put({ id: "a", title: "Review", prompt: "edited while unreadable" }, store.prompt("a")!.revision);
+      expect(noted()).toEqual(before);
+    } finally {
+      fs.chmodSync(join(dir, "preferences.json"), 0o600);
+    }
+    const { store } = start(dir);
+    expect(store.prompt("a")!.prompt).toBe("edited while unreadable");
+  });
+
   it("keeps preferences.json's list when the store cannot be written, through the preferences' own saves, and takes it at the next start", () => {
     const dir = root();
     seed(dir);
