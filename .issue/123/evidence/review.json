@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "issue": 123,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "bc898060b2afbe750a4d95d305272ab1e5b84b94",
+  "reviewedSha": "5d3f7506e91d71616aa535914f7a69611204fed8",
+  "coverage": {
+    "total_files": 1,
+    "reviewed_files": 1,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 226,
+      "end_line": 226,
+      "category": "bug",
+      "severity": "low",
+      "content": "The conflict test `legacyPrint(held) !== seen[entry.id]` is also true when `seen` has no entry for the id. One way to get there: keepLegacyPrompts writes a new prompt into preferences.json, then noteLegacy throws (the write of saved-prompts.json fails, which noteLegacyPrompts only logs). The prompt is then in the copy but not in `legacy`. If 0.5.20 edits that prompt, which is unchanged here, it is added as a second prompt instead of replacing the copy here, which goes against acceptance criterion 2 in this edge case. Nothing is lost, so the severity is low. To fix it, treat a missing print as a conflict only when the copy here differs from the copy in preferences.json, or note the list before writing the copy."
+    },
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 233,
+      "end_line": 233,
+      "category": "security",
+      "severity": "low",
+      "content": "The conflict log line puts the user's prompt title (`held.title`) in the server log. Titles are user content and can be private, while the other saved-prompt log lines give only counts and paths. Log the prompt id, or the id of the added prompt, instead of the title."
+    },
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 246,
+      "end_line": 246,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "When 0.5.20 deleted a prompt that was changed here after the copy was noted, the delete is skipped without a log line. The conflicting edit does get one (line 233). The user sees the deleted prompt come back after the upgrade with nothing in the log to say why. Add a matching log line, using an id rather than the title, for consistency and support."
+    },
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 308,
+      "end_line": 308,
+      "category": "maintainability",
+      "severity": "low",
+      "content": "keepLegacyPrompts runs at every start and after every saved-prompt change (server/index.ts:462-463). While the list stays over the 64 KB limit, this console.error repeats on every put, remove and reorder, which floods the log with the same line. Consider logging only when the state changes from fitting to not fitting, for example by remembering the last result."
+    },
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 230,
+      "end_line": 230,
+      "category": "test",
+      "severity": "low",
+      "content": "No test runs the deduplication guard (the deterministic id already held or tombstoned). In the new test, the second start succeeds because keepLegacyPrompts rewrites the full copy and noteLegacy updates `legacy`, so `seen[entry.id] === legacyPrint(entry)` skips the entry before line 230. Add a case where the copy is still held back (too large) or the note fails, run a start twice, and check that only one conflict copy exists. Also check that a deleted conflict copy does not come back."
+    }
+  ]
+}

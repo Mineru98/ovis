@@ -1,0 +1,36 @@
+bun test v1.4.3 (c6da4a4d3)
+
+../../../../..<scratchpad>/repro/repro-123.test.ts:
+19 |     const dir = root(); seed(dir); spyOn(console, "log").mockImplementation(() => undefined);
+20 |     const store = new SavedPromptStore(dir); migrateSavedPrompts(dir, store);
+21 |     store.put({ id: "a", title: "Review", prompt: "newer edit here" }, 1); // the copy did not follow
+22 |     save(dir, [{ ...legacy[0], prompt: "edited under 0.5.20" }, legacy[1]]);
+23 |     const prompts = start(dir).list().map((e) => e.prompt);
+24 |     expect(prompts).toContain("newer edit here");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "newer edit here"
+Received: [ "edited under 0.5.20", "notes" ]
+
+      at <anonymous> (<scratchpad>/repro/repro-123.test.ts:24:21)
+(fail) #123 repro (copy in preferences.json held back) > a 0.5.20 edit of a prompt edited here after the copy was written keeps both versions [38.35ms]
+27 |   it("a 0.5.20 delete of a prompt edited here after the copy was written keeps the edit", () => {
+28 |     const dir = root(); seed(dir); spyOn(console, "log").mockImplementation(() => undefined);
+29 |     const store = new SavedPromptStore(dir); migrateSavedPrompts(dir, store);
+30 |     store.put({ id: "a", title: "Review", prompt: "newer edit here" }, 1);
+31 |     save(dir, [legacy[1]]);
+32 |     expect(start(dir).prompt("a")?.prompt).toBe("newer edit here");
+                                                ^
+error: expect(received).toBe(expected)
+
+Expected: "newer edit here"
+Received: undefined
+
+      at <anonymous> (<scratchpad>/repro/repro-123.test.ts:32:44)
+(fail) #123 repro (copy in preferences.json held back) > a 0.5.20 delete of a prompt edited here after the copy was written keeps the edit [35.66ms]
+
+ 0 pass
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [247.00ms]

@@ -1,0 +1,6 @@
+ 77 pass
+ 0 fail
+Ran 77 tests across 2 files. [2.09s]
+(pass) testcase name="keeps both versions of a prompt changed here and edited by the release rolled back to while the copy in preferences.json fell behind (#123)" classname="the saved prompts a release before #119 keeps in preferences.json" time="0.051928" file="server/saved-prompts.test.ts" line="308" assertions="7" /
+(pass) testcase name="keeps a prompt changed here that the release rolled back to deleted while the copy in preferences.json fell behind (#123)" classname="the saved prompts a release before #119 keeps in preferences.json" time="0.065121" file="server/saved-prompts.test.ts" line="330" assertions="2" /
+(pass) testcase name="takes what the release rolled back to changed after a start that found preferences.json damaged (#123)" classname="the saved prompts a release before #119 keeps in preferences.json" time="0.058615" file="server/saved-prompts.test.ts" line="341" assertions="4" /
