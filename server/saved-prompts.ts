@@ -205,8 +205,11 @@ export class SavedPromptStore {
    * a prompt this store neither holds nor deleted lately is taken, so a move run again after one that failed halfway
    * undoes nothing. After that the list is compared with `legacy`, the list as this store last left it there: a prompt
    * changed or added there since was changed by that release (rolled back to) and is taken over the copy here, and one
-   * that left the list was deleted there and is deleted here. Every prompt is taken as it is, a title or a count past
-   * this store's limits too, so none is lost. Returns how many prompts changed.
+   * that left the list was deleted there and is deleted here, but only while the copy here is still the one `legacy`
+   * notes. One changed here too since (the list there fell behind: dropped to fit, or a write that failed) keeps its
+   * copy here: an edit there is added beside it as a prompt of its own, and a delete there deletes nothing (#123).
+   * Every prompt is taken as it is, a title or a count past this store's limits too, so none is lost. Returns how many
+   * prompts changed.
    */
   takeLegacy(list: readonly SavedPrompt[]): number {
     const seen = this.doc.legacy;
@@ -220,14 +223,27 @@ export class SavedPromptStore {
         ? held !== undefined || tombstones.some((gone) => gone.id === entry.id)
         : seen[entry.id] === legacyPrint(entry) || (held !== undefined && held.title === entry.title && held.prompt === entry.prompt);
       if (skip) continue;
+      if (seen !== undefined && held !== undefined && legacyPrint(held) !== seen[entry.id]) {
+        // changed here and there: both are kept, the one from there under an id of its own, made from what it holds so a
+        // start that takes it again (the list there not yet brought up to date) adds it once
+        const id = createHash("sha256").update(`${entry.id}\0${legacyPrint(entry)}`).digest("hex").slice(0, 32);
+        if (prompts.some((record) => record.id === id) || tombstones.some((gone) => gone.id === id)) continue;
+        const index = prompts.indexOf(held);
+        prompts = [...prompts.slice(0, index + 1), { id, title: entry.title, prompt: entry.prompt, revision, updated_at: at }, ...prompts.slice(index + 1)];
+        console.log(`Saved prompt "${held.title}" was changed both here and by a release before #119 since its copy in preferences.json was written; both versions are kept`);
+        changed += 1;
+        continue;
+      }
       const record: SavedPromptRecord = { id: entry.id, title: entry.title, prompt: entry.prompt, revision, updated_at: at };
       prompts = held === undefined ? [...prompts, record] : prompts.map((other) => other.id === entry.id ? record : other);
       tombstones = withoutTombstone(tombstones, entry.id);
       changed += 1;
     }
     const listed = new Set(list.map((entry) => entry.id));
-    for (const id of Object.keys(seen ?? {})) {
-      if (listed.has(id) || !prompts.some((record) => record.id === id)) continue;
+    for (const [id, print] of Object.entries(seen ?? {})) {
+      const held = prompts.find((record) => record.id === id);
+      // a prompt changed here since the list there was noted is kept: its delete there was of an older copy
+      if (listed.has(id) || held === undefined || legacyPrint(held) !== print) continue;
       prompts = prompts.filter((record) => record.id !== id);
       tombstones = capTombstones([...withoutTombstone(tombstones, id), { id, revision, deleted_at: at }]);
       changed += 1;
@@ -288,7 +304,9 @@ interface LegacyPrompts { writeLegacyPrompts(list: readonly SavedPrompt[]): bool
  */
 export function keepLegacyPrompts(store: SavedPromptStore, preferences: LegacyPrompts): void {
   if (!store.held) return;
-  try { preferences.writeLegacyPrompts(store.list()); }
+  try {
+    if (!preferences.writeLegacyPrompts(store.list())) console.error("The saved prompts do not fit in preferences.json beside the shared settings; a release before #119 rolled back to shows them as they were last written there");
+  }
   catch (error) { console.error(`Cannot write the saved prompts into preferences.json for a release before #119: ${error instanceof Error ? error.message : String(error)}; the copy there is brought up to date at the next start`); }
   noteLegacyPrompts(store, preferences);
 }

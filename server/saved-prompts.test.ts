@@ -209,10 +209,13 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     const dir = root();
     writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ revision: 1, settings: { theme: "dark", savedPrompts: [legacy[2]] } }, null, 2)}\n`);
     spyOn(console, "log").mockImplementation(() => undefined);
+    const errors = quietly();
     const first = start(dir).store;
     first.put({ id: "x", title: "X", prompt: big(40_000) }, 0);
     first.put({ id: "y", title: "Y", prompt: big(40_000) }, 0);
     expect(previousRelease(dir).read().map((entry) => entry.id)).toEqual(["c", "x"]);
+    // the copy held back is told where the maintainer reads before a rollback (#123)
+    expect(errors).toHaveBeenCalledWith(expect.stringContaining("do not fit in preferences.json"));
     expect(readFileSync(join(dir, "preferences.json")).length).toBeLessThanOrEqual(MAX_PREFERENCES_BYTES);
     const { store } = start(dir);
     expect(store.list().map((entry) => entry.id)).toEqual(["c", "x", "y"]);
@@ -300,6 +303,57 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     const next = start(dir).store;
     expect(next.list()).toEqual([{ id: "a", title: "Review", prompt: "edited" }, legacy[2]!]);
     expect(held(dir).settings.savedPrompts).toEqual(next.list());
+  });
+
+  it("keeps both versions of a prompt changed here and edited by the release rolled back to while the copy in preferences.json fell behind (#123)", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const store = new SavedPromptStore(dir);
+    expect(migrateSavedPrompts(dir, store)).toBe(true);
+    // an edit the copy did not follow, then the rolled-back release edits the same prompt and the unchanged one
+    store.put({ id: "a", title: "Review", prompt: "edited here" }, 1);
+    const previous = previousRelease(dir);
+    previous.save([{ ...legacy[0]!, prompt: "edited there" }, { ...legacy[1]!, title: "Notes (rolled back)" }, legacy[2]!]);
+    const next = start(dir).store;
+    const [kept, added, ...rest] = next.list();
+    expect(kept).toEqual({ id: "a", title: "Review", prompt: "edited here" });
+    expect(added).toMatchObject({ title: "Review", prompt: "edited there" });
+    expect(added!.id).not.toBe("a");
+    expect(rest).toEqual([{ ...legacy[1]!, title: "Notes (rolled back)" }, legacy[2]!]);
+    expect(previous.read()).toEqual(next.list());
+    // a start after that adds nothing twice
+    const revision = next.manifest().revision;
+    expect(start(dir).store.manifest().revision).toBe(revision);
+  });
+
+  it("keeps a prompt changed here that the release rolled back to deleted while the copy in preferences.json fell behind (#123)", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    const store = new SavedPromptStore(dir);
+    expect(migrateSavedPrompts(dir, store)).toBe(true);
+    store.put({ id: "a", title: "Review", prompt: "edited here" }, 1);
+    previousRelease(dir).save([legacy[2]!]);
+    expect(start(dir).store.list()).toEqual([{ id: "a", title: "Review", prompt: "edited here" }, legacy[2]!]);
+  });
+
+  it("takes what the release rolled back to changed after a start that found preferences.json damaged (#123)", () => {
+    const dir = root();
+    seed(dir);
+    spyOn(console, "log").mockImplementation(() => undefined);
+    quietly();
+    start(dir);
+    writeFileSync(join(dir, "preferences.json"), "{ not json");
+    const { store } = start(dir);
+    expect(existsSync(join(dir, "preferences.json.bad"))).toBe(true);
+    expect(store.list()).toEqual(legacy);
+    store.put({ id: "a", title: "Review", prompt: "edited after the damage" }, store.prompt("a")!.revision);
+    // rolled back: that release reads the list written over the damaged document, and edits and deletes in it
+    const previous = previousRelease(dir);
+    expect(previous.read()).toEqual(store.list());
+    previous.save([previous.read()[0]!, { ...legacy[1]!, prompt: "edited there" }]);
+    expect(start(dir).store.list()).toEqual([{ id: "a", title: "Review", prompt: "edited after the damage" }, { ...legacy[1]!, prompt: "edited there" }]);
   });
 
   it("refuses a page of a release before #119 that sends the list to /api/preferences, and saves nothing of that send", async () => {
