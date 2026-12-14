@@ -5,7 +5,7 @@ import { badRequest, isJsonObject, jsonResponse } from "./http.ts";
 import { damagedCopy, readStateDocument, writeStateDocument } from "./state-document.ts";
 import { harnessToolSetting, parseHarnessSetting } from "../shared/harness-tool.ts";
 import { AgentToolPolicyFile } from "./agent-tools/policy-file.ts";
-import type { SavedPrompt } from "../shared/saved-prompts.ts";
+import { sanitizeSavedPrompts, type SavedPrompt } from "../shared/saved-prompts.ts";
 
 export const STATE_ID_FILE = "preferences-id.json";
 const STATE_ID = /^[0-9a-f]{32}$/;
@@ -136,10 +136,10 @@ export class PreferenceStore {
   get paneRunEpoch(): string | null { return this.agentPolicy.paneRunEpoch; }
 
   /**
-   * Writes the saved prompts into preferences.json as a release before #119 kept them, for that release to read after
-   * a rollback (#121): no revision, nothing to tell. False, with nothing written, when the document would then pass the
-   * 64 KB that release holds it to (it would refuse every save of the shared settings; its tab labels are dropped there
-   * rather than refused, so they are not counted), or is not one to write over.
+   * Saves the saved prompts into the document as a release before #119 kept them, for that release to read after a
+   * rollback (#121): a save with a revision, sent to every listener, so a page of that release still open takes the
+   * list. False, with nothing saved, when the document would then pass the 64 KB that release holds it to (it would
+   * refuse every save of the shared settings); true when the document now holds `list`.
    */
   writeLegacyPrompts(list: readonly SavedPrompt[]): boolean {
     const held = (this.current.settings as Record<string, unknown>)[LEGACY_PROMPTS];
@@ -148,8 +148,11 @@ export class PreferenceStore {
     // a save of its own, with a revision: a page of that release still open takes the new list instead of keeping one
     // from before, which it would write back over this one after a rollback
     this.set({ settings: { [LEGACY_PROMPTS]: list } as PreferencesChange["settings"] });
-    return true;
+    return JSON.stringify(this.legacyPrompts()) === JSON.stringify(list);
   }
+
+  /** The saved prompts the document holds for a release before #119 now: none once a save dropped them to fit */
+  legacyPrompts(): SavedPrompt[] { return sanitizeSavedPrompts((this.current.settings as Record<string, unknown>)[LEGACY_PROMPTS]); }
 
   set(change: PreferencesChange, expectedRevision?: number): SharedPreferences {
     const changingPolicy = Object.hasOwn(change.settings, "agentHarnessTool");

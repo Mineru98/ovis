@@ -24,7 +24,7 @@ import { isLoopbackBind, lanExposed } from "./access.ts";
 import { DeviceStore, folderTombstones, markBeforeMove, mergeAccountTombstones, readDeviceRegistry, type StoredDevice } from "./devices.ts";
 import { syncDirectory } from "./private-state.ts";
 import { PreferenceStore } from "./preferences.ts";
-import { keepLegacyPrompts, migrateSavedPrompts, SavedPromptStore } from "./saved-prompts.ts";
+import { keepLegacyPrompts, migrateSavedPrompts, noteLegacyPrompts, SavedPromptStore } from "./saved-prompts.ts";
 import { readOmpHeldFilesSetting } from "./omp.ts";
 import { readAgentAliases, readBrowserToolSetting, useApprovalHub } from "./agent-launch.ts";
 import { readCustomCommandSetting } from "./custom-command.ts";
@@ -461,6 +461,7 @@ export function createServer(
   // a release before #119 rolled back to reads the saved prompts from preferences.json: the copy there follows each change (#121)
   keepLegacyPrompts(savedPrompts, preferences);
   savedPrompts.subscribe(() => keepLegacyPrompts(savedPrompts, preferences));
+  preferences.subscribe(() => noteLegacyPrompts(savedPrompts, preferences));
   readOmpHeldFilesSetting(() => preferences.get().settings.ompHeldFiles === true);
   readBrowserToolSetting(() => preferences.get().settings.agentBrowserTools, join(stateDir, "browser tools"));
   readCustomCommandSetting(() => preferences.get().settings.customCommands);

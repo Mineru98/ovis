@@ -279,12 +279,24 @@ export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): 
   return true;
 }
 
-/** Writes the store's list into preferences.json for a release before #119 (#121), and notes it there when it fits */
-export function keepLegacyPrompts(store: SavedPromptStore, preferences: { writeLegacyPrompts(list: readonly SavedPrompt[]): boolean }): void {
+interface LegacyPrompts { writeLegacyPrompts(list: readonly SavedPrompt[]): boolean; legacyPrompts(): SavedPrompt[] }
+
+/**
+ * Writes the store's list into preferences.json for a release before #119 (#121), then notes the list that is there
+ * now, whether it fit or not: what is noted is always what that release would read, so the next start takes in only
+ * what it changed (a copy dropped to fit is noted as none, and an empty list written there deletes nothing).
+ */
+export function keepLegacyPrompts(store: SavedPromptStore, preferences: LegacyPrompts): void {
   if (!store.held) return;
-  const list = store.list();
-  try { if (preferences.writeLegacyPrompts(list)) store.noteLegacy(list); }
+  try { preferences.writeLegacyPrompts(store.list()); }
   catch (error) { console.error(`Cannot write the saved prompts into preferences.json for a release before #119: ${error instanceof Error ? error.message : String(error)}; the copy there is brought up to date at the next start`); }
+  noteLegacyPrompts(store, preferences);
+}
+
+/** Notes the list preferences.json holds now for a release before #119 (after any save of it, server/index.ts) */
+export function noteLegacyPrompts(store: SavedPromptStore, preferences: LegacyPrompts): void {
+  try { store.noteLegacy(preferences.legacyPrompts()); }
+  catch (error) { console.error(`Cannot note the saved prompts in preferences.json: ${error instanceof Error ? error.message : String(error)}; they are noted at the next start`); }
 }
 
 function idOf(url: URL): string | null {

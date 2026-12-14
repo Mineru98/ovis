@@ -7,7 +7,7 @@ import { MAX_PREFERENCES_BYTES } from "../shared/preferences.ts";
 import { MAX_SAVED_PROMPT_BYTES } from "../shared/saved-prompts.ts";
 import { subscribeMachineEvents } from "./machine-events.ts";
 import { handlePreferencesRequest, PreferenceStore } from "./preferences.ts";
-import { handleSavedPromptsRequest, keepLegacyPrompts, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
+import { handleSavedPromptsRequest, keepLegacyPrompts, migrateSavedPrompts, noteLegacyPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
 
 const roots: string[] = [];
 const root = (): string => { const dir = mkdtempSync(join(tmpdir(), "herdr-saved-prompts-")); roots.push(dir); return dir; };
@@ -137,6 +137,7 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     const preferences = new PreferenceStore(dir);
     keepLegacyPrompts(store, preferences);
     store.subscribe(() => keepLegacyPrompts(store, preferences));
+    preferences.subscribe(() => noteLegacyPrompts(store, preferences));
     return { store, preferences, ok };
   };
   /** what a release before #119 reads, and its save of the list: preferences.json rewritten whole */
@@ -242,8 +243,10 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     expect(readFileSync(join(dir, "preferences.json")).length).toBeLessThanOrEqual(MAX_PREFERENCES_BYTES);
     expect(held(dir).settings).not.toHaveProperty("savedPrompts");
     expect(held(dir).pins).toHaveLength(120);
-    expect(start(dir).store.list()).toEqual(legacy);
     expect(store.list()).toEqual(legacy);
+    // rolled back: that release shows none, and a prompt added there deletes nothing at the next upgrade
+    writeFileSync(join(dir, "preferences.json"), `${JSON.stringify({ ...held(dir), settings: { ...held(dir).settings, savedPrompts: [{ id: "d", title: "D", prompt: "added while rolled back" }] } })}\n`);
+    expect(start(dir).store.list()).toEqual([...legacy, { id: "d", title: "D", prompt: "added while rolled back" }]);
   });
 
   it("keeps preferences.json's list when the store cannot be written, through the preferences' own saves, and takes it at the next start", () => {
