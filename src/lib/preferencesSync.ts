@@ -13,6 +13,7 @@ import { sanitizeSettings, sharedSettings, useSettings, type Settings } from "./
 import { currentPaneMutes, setPaneMutes, subscribePaneMutes } from "./paneMutes.ts";
 import { currentSidebarPins, loadSharedPins, saveSharedPins, setSidebarPins, subscribeSidebarPins } from "./sidebarPins.ts";
 import { attachmentTabLabel, currentTabLabels, setTabLabels, subscribeTabLabels } from "./tabLabels.ts";
+import { savedPrompts } from "./savedPrompts.ts";
 import { userErrorMessage, type UserError } from "./userError.ts";
 
 const isStringList = (list: unknown): list is readonly string[] => Array.isArray(list) && list.every((item) => typeof item === "string");
@@ -34,7 +35,12 @@ function takeCarried(): Carried | null {
   try {
     const raw = window.sessionStorage.getItem(CARRIED_KEY);
     window.sessionStorage.removeItem(CARRIED_KEY);
-    return raw === null ? null : JSON.parse(raw) as Carried;
+    if (raw === null) return null;
+    const carried = JSON.parse(raw) as Carried;
+    // the saved prompts a page of a release before #119 had not sent: they are synced apart now (#121)
+    const { savedPrompts: unsent, ...settings } = carried.settings as Shared & { savedPrompts?: unknown };
+    if (unsent !== undefined) queueMicrotask(() => savedPrompts.adoptUnsent(unsent));
+    return { ...carried, settings };
   } catch {
     return null;
   }

@@ -480,6 +480,20 @@ describe("preferences sync real send path", () => {
     expect(reloaded.settings.showUsage).toBe(savedElsewhere ? on : !on);
   });
 
+  it("hands the saved prompts a page of a release before #119 left unsent to their own sync, and sends the rest as before (#121)", async () => {
+    const on = !DEFAULT_SETTINGS.showUsage;
+    const unsent = [{ id: "a", title: "A", prompt: "unsent on the old page" }];
+    window.sessionStorage.setItem("ovis:preferences-unsent", JSON.stringify({ revision: store.get().revision, settings: { showUsage: on, savedPrompts: unsent } }));
+    try {
+      await open();
+      await windows(3);
+      expect(JSON.parse(window.localStorage.getItem("ovis:saved-prompts")!).carried).toEqual(unsent);
+      expect(bodies.some((body) => Object.hasOwn(body.settings, "savedPrompts"))).toBe(false);
+    } finally {
+      window.localStorage.removeItem("ovis:saved-prompts");
+    }
+  });
+
   it("sends nothing on its way out when nothing changed", async () => {
     await open();
     Object.defineProperty(page.window.document, "visibilityState", { configurable: true, value: "hidden" });

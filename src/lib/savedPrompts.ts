@@ -12,7 +12,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { rebasePreferenceList } from "../../shared/preferences-list.ts";
-import { type SavedPrompt, type SavedPromptRecord, type SavedPromptsManifest } from "../../shared/saved-prompts.ts";
+import { sanitizeSavedPrompts, type SavedPrompt, type SavedPromptRecord, type SavedPromptsManifest } from "../../shared/saved-prompts.ts";
 import {
   ApiError, deleteSavedPrompt, fetchSavedPrompt, fetchSavedPromptsManifest, saveSavedPrompt, saveSavedPromptOrder,
   SavedPromptConflictError, SavedPromptOrderConflictError,
@@ -38,6 +38,11 @@ export interface SavedPromptsRecord {
   known: Record<string, Known>;
   outbox: Record<string, Op>;
   order_op: OrderOp | null;
+  /**
+   * The list a page of a release before #119 had not sent when it went (preferencesSync.ts), waiting for the next read:
+   * each prompt in it that differs from the server's then goes to the outbox (#121)
+   */
+  carried?: SavedPrompt[];
 }
 
 const EMPTY: SavedPromptsRecord = { version: 1, revision: -1, order_revision: 0, order: [], known: {}, outbox: {}, order_op: null };
@@ -201,6 +206,16 @@ export class SavedPromptsSync {
     this.soon();
   }
 
+  /** The saved prompts a page of a release before #119 had not sent (`settings.savedPrompts`), taken in at the next read */
+  adoptUnsent(list: unknown): void {
+    const carried = sanitizeSavedPrompts(list);
+    if (carried.length === 0) return;
+    this.record = { ...this.record, carried };
+    this.changed(true);
+    this.pullWanted = true;
+    this.soon();
+  }
+
   reorder(order: string[]): void {
     const op = this.record.order_op;
     this.record = { ...this.record, order_op: { order, base: op?.base ?? this.record.order_revision, reference: op?.reference ?? this.record.order } };
@@ -346,6 +361,19 @@ export class SavedPromptsSync {
     const orderOp = op === null || op.base === manifest.order_revision ? op
       : { order: rebasePreferenceList(op.reference, op.order, ids), base: manifest.order_revision, reference: ids };
     this.record = { ...this.record, revision: manifest.revision, order_revision: manifest.order_revision, order: ids, known, order_op: orderOp };
+    if (this.record.carried !== undefined) {
+      // only what differs from the server's copy: a prompt deleted there since is not brought back, and nothing is deleted.
+      // That page carried its whole list, edited or not, and on no revision this page knows: a prompt the server holds is
+      // sent over revision 0, so its 409 lets the user keep it or take the server's instead of writing over a newer edit
+      const { carried, ...rest } = this.record;
+      const outbox = { ...rest.outbox };
+      for (const entry of Array.isArray(carried) ? carried : []) {
+        const held = known[entry.id];
+        if (outbox[entry.id] !== undefined || manifest.tombstones.some((gone) => gone.id === entry.id) || (held !== undefined && held.title === entry.title && held.prompt === entry.prompt)) continue;
+        outbox[entry.id] = { kind: "put", title: entry.title, prompt: entry.prompt, base: 0 };
+      }
+      this.record = { ...rest, outbox };
+    }
     this.changed(true);
     return "ok";
   }

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import webpush from "web-push";
 import { DeviceStore, type StoredDevice } from "./devices.ts";
 import { PreferenceStore } from "./preferences.ts";
-import { SavedPromptStore } from "./saved-prompts.ts";
+import { keepLegacyPrompts, migrateSavedPrompts, SavedPromptStore } from "./saved-prompts.ts";
 import { privateStateFs, writePrivateState } from "./private-state.ts";
 import { startFakePushService, type FakePushService } from "./push.fake.ts";
 import { createPushService, PUSH_EXTRA_KEYS } from "./push.ts";
@@ -507,7 +507,7 @@ describe("paired devices of the install's other state dir", () => {
 });
 
 describe("saved prompts of the install's other state dir (#119)", () => {
-  it("move each dir's list out of preferences.json first, then join prompt by prompt, the later write winning and a later delete staying", () => {
+  it("take each dir's list in preferences.json in first, then join prompt by prompt, the later write winning and a later delete staying", () => {
     const { active, sibling } = install();
     spyOn(console, "log").mockImplementation(() => undefined);
     writeJson(join(sibling, "preferences.json"), { revision: 1, settings: { language: "en", savedPrompts: [{ id: "old", title: "Old", prompt: "kept in preferences" }] } });
@@ -524,8 +524,16 @@ describe("saved prompts of the install's other state dir (#119)", () => {
     const expected = [{ id: "a", title: "A", prompt: "a there, later" }, { id: "b", title: "B", prompt: "b there" }, { id: "old", title: "Old", prompt: "kept in preferences" }];
     expect(new SavedPromptStore(active).list()).toEqual(expected);
     expect(new SavedPromptStore(sibling).list()).toEqual(expected);
-    expect(JSON.parse(readFileSync(join(sibling, "preferences.json"), "utf8")).settings).toEqual({ language: "en" });
+    // the list stays in preferences.json for a release before #119 (#121); the next start takes nothing from it and writes the joined one there
+    expect(JSON.parse(readFileSync(join(sibling, "preferences.json"), "utf8")).settings).toEqual({ language: "en", savedPrompts: [{ id: "old", title: "Old", prompt: "kept in preferences" }] });
     expect(new PreferenceStore(active).get().settings).toEqual({ language: "en" });
+    for (const dir of [active, sibling]) {
+      const store = new SavedPromptStore(dir);
+      expect(migrateSavedPrompts(dir, store)).toBe(true);
+      keepLegacyPrompts(store, new PreferenceStore(dir));
+      expect(store.list()).toEqual(expected);
+      expect(JSON.parse(readFileSync(join(dir, "preferences.json"), "utf8")).settings.savedPrompts).toEqual(expected);
+    }
   });
 });
 
