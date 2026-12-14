@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "issue": 121,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "5f34eacdcbdf69912a1cea0f5830b0566f4fcbbf",
+  "reviewedSha": "39a065094abb808150ae16a1a9c9c04332442743",
+  "coverage": {
+    "total_files": 5,
+    "reviewed_files": 5,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/preferences.ts",
+      "start_line": 274,
+      "end_line": 274,
+      "category": "logic",
+      "severity": "low",
+      "content": "`read` turns true on the first set() that writes, but migrateSavedPrompts (server/index.ts:459) runs only once, at start. If preferences.json could not be read at start (EACCES/EIO) and becomes readable later in the run, that start never took in what a rolled-back release changed there. Then the first set() that succeeds reads that list from disk (readDisk at line 170) and either writes it back unchanged (a PUT /api/preferences) or writes the store's list over it (writeLegacyPrompts). After that, noteLegacyPrompts (saved-prompts.ts:298-300) notes it as `legacy`. The next start's takeLegacy treats those changes as already seen: edits from the rollback are skipped, and prompts deleted there come back from the deletion loop at saved-prompts.ts:229-233. Within the run, the next prompt commit overwrites the copy anyway. takeLegacy does not delete or revert anything this release saved, but the rollback's changes are lost without any message. Possible fix: when the first unsettled set() reads the document after a failed start read, take in its savedPrompts first (store.takeLegacy), or keep legacyPrompts() null until the list has been taken in. The path needs a file that is unreadable at start and readable later, so it is rare."
+    },
+    {
+      "path": "server/saved-prompts.test.ts",
+      "start_line": 252,
+      "end_line": 270,
+      "category": "test",
+      "severity": "low",
+      "content": "The new test fails against the sources at 7544c6147 (checked: 1 fail) and passes at 39a065094 (18/18), so it does guard the regression. It covers only the read-error branch, the constructor's catch at preferences.ts:79. Two other changed branches have no test. First, a damaged preferences.json gives `read = held !== null` = false at preferences.ts:78, so nothing is noted until a write sets the damaged file aside. Second, nothing checks that a write that succeeds (preferences.ts:274) turns legacyPrompts() from null back to the list, for example by restoring the file's permissions and then saving, in the same run. A regression in either branch would go unnoticed."
+    }
+  ]
+}

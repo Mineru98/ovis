@@ -1,0 +1,16 @@
+# rollback-121 after — HEAD 39a065094abb808150ae16a1a9c9c04332442743 tree 1139fe5c6921abb806f5ef25cccea696c2c34d68
+# old release: 0.5.20 (004eea48b)
+
+0.5.20 preferences.json before the upgrade: prompts        3
+upgraded start: prompts in saved-prompts.json              3
+upgraded release edits p2                                  ok
+rollback to 0.5.20: prompts it reads from preferences.json 3
+rollback to 0.5.20: p2 title it reads                      "Summarize (new)"
+0.5.20 edits p1 and adds p4                                ok
+re-upgrade: p1 title                                       "Review (rollback edit)"
+re-upgrade: p4 present                                     true
+re-upgrade: p2 title (edit made before the rollback)       "Summarize (new)"
+re-upgrade: preferences.json still holds savedPrompts      true
+old tab PUT /api/preferences { savedPrompts }: status      400
+  ... p1 title afterwards                                  "Review (rollback edit)"
+PUT /api/preferences { theme }: status                     200
