@@ -229,7 +229,12 @@ describe("saved prompts sync", () => {
     const reloaded = open(server, storage, log);
     await reloaded.run();
     expect(log.filter((line) => line.startsWith("put"))).toEqual(["put a", "put n"]);
-    expect(server.prompts.map((record) => `${record.id}:${record.prompt}`)).toEqual(["a:a edited on the old page", "b:b", "n:new on the old page"]);
+    // the new one is taken; the one the server holds is not written over unasked: that page may have carried it stale
+    expect(server.prompts.map((record) => `${record.id}:${record.prompt}`)).toEqual(["a:a", "b:b", "n:new on the old page"]);
+    expect(reloaded.view().clashes).toMatchObject([{ id: "a", kind: "put", current: { prompt: "a" } }]);
+    reloaded.settle("a", "mine");
+    await reloaded.run();
+    expect(server.prompts[0]).toMatchObject({ id: "a", prompt: "a edited on the old page" });
     expect(reloaded.view().unsent.size).toBe(0);
     expect(JSON.parse(storage.getItem(SAVED_PROMPTS_STORAGE_KEY)!)).not.toHaveProperty("carried");
   });

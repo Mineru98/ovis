@@ -139,17 +139,19 @@ export class PreferenceStore {
   /**
    * Writes the saved prompts into preferences.json as a release before #119 kept them, for that release to read after
    * a rollback (#121): no revision, nothing to tell. False, with nothing written, when the document would then pass the
-   * 64 KB that release holds it to (it would refuse every save of the shared settings), or is not one to write over.
+   * 64 KB that release holds it to (it would refuse every save of the shared settings; its tab labels are dropped there
+   * rather than refused, so they are not counted), or is not one to write over.
    */
   writeLegacyPrompts(list: readonly SavedPrompt[]): boolean {
-    if (JSON.stringify(this.legacyPrompts) === JSON.stringify(list)) return true;
+    if (JSON.stringify(this.legacyPrompts ?? []) === JSON.stringify(list)) return true;
     let base = this.current;
     if (this.unsettled) {
       const held = this.readDisk();
       if (held === null) return false;
       if (held) base = held;
     }
-    if (byteLength(JSON.stringify({ ...base, settings: { ...base.settings, savedPrompts: list } })) > MAX_PREFERENCES_BYTES) return false;
+    const { tab_labels: _dropped, ...counted } = base;
+    if (byteLength(JSON.stringify({ ...counted, revision: base.revision + 1, settings: { ...base.settings, savedPrompts: list } })) > MAX_PREFERENCES_BYTES) return false;
     const { muted_panes: _stored, tab_labels: _labels, state_id: _id, ...shared } = base;
     const { agentHarnessTool: _policy, ...general } = shared.settings;
     writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: { ...general, savedPrompts: list } }, null, 2)}\n`, false);

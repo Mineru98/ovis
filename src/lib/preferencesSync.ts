@@ -39,7 +39,7 @@ function takeCarried(): Carried | null {
     const carried = JSON.parse(raw) as Carried;
     // the saved prompts a page of a release before #119 had not sent: they are synced apart now (#121)
     const { savedPrompts: unsent, ...settings } = carried.settings as Shared & { savedPrompts?: unknown };
-    if (unsent !== undefined) savedPrompts.adoptUnsent(unsent);
+    if (unsent !== undefined) queueMicrotask(() => savedPrompts.adoptUnsent(unsent));
     return { ...carried, settings };
   } catch {
     return null;

@@ -18,7 +18,6 @@ import {
   savedPromptConflict, savedPromptId, savedPromptOrderBody, savedPromptOrderConflict, savedPromptProblem, savedPromptPutBody,
   type SavedPrompt, type SavedPromptRecord, type SavedPromptsManifest, type SavedPromptTombstone,
 } from "../shared/saved-prompts.ts";
-import { MAX_PREFERENCES_BYTES } from "../shared/preferences.ts";
 import { badRequest, isJsonObject, jsonResponse } from "./http.ts";
 import { damagedCopy, readStateDocument, writeStateDocument } from "./state-document.ts";
 
@@ -249,12 +248,11 @@ export class SavedPromptStore {
 }
 
 /**
- * Keeps the store in step with the list a release before #119 keeps in preferences.json (`settings.savedPrompts`), so
- * a rollback to it still reads the prompts (#121): what that release changed there since this store last left the
- * list is taken in (takeLegacy), then the store's list is written there, while preferences.json still fits the 64 KB
- * that release holds it to; past that the list there is left as it is. Run before the PreferenceStore is made, which
- * keeps the copy in step after (PreferenceStore.writeLegacyPrompts). Returns false when what is there could not be
- * taken in: it is taken at the next start.
+ * Takes into the store what a release before #119 changed in the list it keeps in preferences.json
+ * (`settings.savedPrompts`) since this store last left it there (takeLegacy, #121), and notes that list as the one
+ * there now. Run before the PreferenceStore is made; the store's list is then written there by
+ * PreferenceStore.writeLegacyPrompts (server/index.ts), which measures it as that release does. Returns false when
+ * what is there could not be taken in: it is taken at the next start.
  */
 export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): boolean {
   const path = join(stateDir, "preferences.json");
@@ -264,33 +262,29 @@ export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): 
     console.error(`Cannot read ${path} (${(error as NodeJS.ErrnoException).code ?? "error"}); its saved prompts are not taken in`);
     return false;
   }
-  if (read.kind !== "json" || !isJsonObject(read.value) || !isJsonObject(read.value["settings"])) return true;
-  const document = read.value;
-  const settings = document["settings"] as Record<string, unknown>;
-  const listed = Object.hasOwn(settings, "savedPrompts") ? sanitizeSavedPrompts(settings["savedPrompts"]) : null;
-  if (listed !== null) {
-    try {
+  const settings = read.kind === "json" && isJsonObject(read.value) && isJsonObject(read.value["settings"]) ? read.value["settings"] : null;
+  // a preferences.json that is not one is set aside by the PreferenceStore's next save; nothing is taken from it
+  if (read.kind !== "missing" && settings === null) return true;
+  const listed = settings !== null && Object.hasOwn(settings, "savedPrompts") ? sanitizeSavedPrompts(settings["savedPrompts"]) : null;
+  try {
+    if (listed !== null) {
       const taken = store.takeLegacy(listed);
       if (taken > 0) console.log(`Took ${taken} saved prompt change(s) from ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}`);
-    } catch (error) {
-      console.error(`Cannot take the saved prompts in ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}: ${error instanceof Error ? error.message : String(error)}; they are taken at the next start`);
-      return false;
     }
-  }
-  // a store that is not the one on disk has nothing to write over the list there
-  if (!store.held) return true;
-  const list = store.list();
-  if (listed === null && list.length === 0) return true;
-  const next = { ...document, settings: { ...settings, savedPrompts: list } };
-  const text = `${JSON.stringify(next, null, 2)}\n`;
-  const fits = new TextEncoder().encode(JSON.stringify(next)).length <= MAX_PREFERENCES_BYTES;
-  try {
-    if (fits && JSON.stringify(listed) !== JSON.stringify(list)) writeStateDocument(path, text, false);
-    store.noteLegacy(fits ? list : listed ?? []);
+    store.noteLegacy(listed ?? []);
   } catch (error) {
-    console.error(`Cannot write the saved prompts into ${path} for a release before #119: ${error instanceof Error ? error.message : String(error)}; the copy there is brought up to date at the next start`);
+    console.error(`Cannot take the saved prompts in ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}: ${error instanceof Error ? error.message : String(error)}; they are taken at the next start`);
+    return false;
   }
   return true;
+}
+
+/** Writes the store's list into preferences.json for a release before #119 (#121), and notes it there when it fits */
+export function keepLegacyPrompts(store: SavedPromptStore, preferences: { writeLegacyPrompts(list: readonly SavedPrompt[]): boolean }): void {
+  if (!store.held) return;
+  const list = store.list();
+  try { if (preferences.writeLegacyPrompts(list)) store.noteLegacy(list); }
+  catch (error) { console.error(`Cannot write the saved prompts into preferences.json for a release before #119: ${error instanceof Error ? error.message : String(error)}; the copy there is brought up to date at the next start`); }
 }
 
 function idOf(url: URL): string | null {

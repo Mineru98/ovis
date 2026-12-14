@@ -7,7 +7,7 @@ import { MAX_PREFERENCES_BYTES } from "../shared/preferences.ts";
 import { MAX_SAVED_PROMPT_BYTES } from "../shared/saved-prompts.ts";
 import { subscribeMachineEvents } from "./machine-events.ts";
 import { handlePreferencesRequest, PreferenceStore } from "./preferences.ts";
-import { handleSavedPromptsRequest, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
+import { handleSavedPromptsRequest, keepLegacyPrompts, migrateSavedPrompts, SAVED_PROMPTS_FILE, SavedPromptStore } from "./saved-prompts.ts";
 
 const roots: string[] = [];
 const root = (): string => { const dir = mkdtempSync(join(tmpdir(), "herdr-saved-prompts-")); roots.push(dir); return dir; };
@@ -135,7 +135,8 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     const store = new SavedPromptStore(dir);
     const ok = migrateSavedPrompts(dir, store);
     const preferences = new PreferenceStore(dir);
-    store.subscribe(() => { const list = store.list(); if (preferences.writeLegacyPrompts(list)) store.noteLegacy(list); });
+    keepLegacyPrompts(store, preferences);
+    store.subscribe(() => keepLegacyPrompts(store, preferences));
     return { store, preferences, ok };
   };
   /** what a release before #119 reads, and its save of the list: preferences.json rewritten whole */
@@ -154,6 +155,16 @@ describe("the saved prompts a release before #119 keeps in preferences.json", ()
     expect(held(dir)).toEqual({ revision: 7, settings: { theme: "dark", savedPrompts: legacy } });
     // a second start takes nothing twice
     expect(start(dir).store.manifest().revision).toBe(1);
+  });
+
+  it("writes the copy where no preferences.json was yet, and none for a store with no prompts (#121 review)", () => {
+    const dir = root();
+    const { store } = start(dir);
+    expect(existsSync(join(dir, "preferences.json"))).toBe(false);
+    expect(existsSync(join(dir, SAVED_PROMPTS_FILE))).toBe(false);
+    store.put({ id: "a", title: "A", prompt: "first" }, 0);
+    expect(held(dir).settings.savedPrompts).toEqual([{ id: "a", title: "A", prompt: "first" }]);
+    expect(start(dir).store.list()).toEqual([{ id: "a", title: "A", prompt: "first" }]);
   });
 
   it("takes every prompt, a title or a count past the store's limits too", () => {

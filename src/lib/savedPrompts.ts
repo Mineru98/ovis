@@ -362,13 +362,15 @@ export class SavedPromptsSync {
       : { order: rebasePreferenceList(op.reference, op.order, ids), base: manifest.order_revision, reference: ids };
     this.record = { ...this.record, revision: manifest.revision, order_revision: manifest.order_revision, order: ids, known, order_op: orderOp };
     if (this.record.carried !== undefined) {
-      // only what differs from the server's copy: a prompt deleted there since is not brought back, and nothing is deleted
+      // only what differs from the server's copy: a prompt deleted there since is not brought back, and nothing is deleted.
+      // That page carried its whole list, edited or not, and on no revision this page knows: a prompt the server holds is
+      // sent over revision 0, so its 409 lets the user keep it or take the server's instead of writing over a newer edit
       const { carried, ...rest } = this.record;
       const outbox = { ...rest.outbox };
       for (const entry of Array.isArray(carried) ? carried : []) {
         const held = known[entry.id];
         if (outbox[entry.id] !== undefined || manifest.tombstones.some((gone) => gone.id === entry.id) || (held !== undefined && held.title === entry.title && held.prompt === entry.prompt)) continue;
-        outbox[entry.id] = { kind: "put", title: entry.title, prompt: entry.prompt, base: held?.revision ?? 0 };
+        outbox[entry.id] = { kind: "put", title: entry.title, prompt: entry.prompt, base: 0 };
       }
       this.record = { ...rest, outbox };
     }
