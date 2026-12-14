@@ -1,0 +1,12 @@
+GET /api/preferences 200
+GET /api/saved-prompts 200
+GET /api/preferences 200
+GET /api/saved-prompts/prompt?id=review 200
+GET /api/saved-prompts/prompt?id=release 200
+GET /api/saved-prompts/prompt?id=triage 200
+GET /api/saved-prompts/prompt?id=plan 200
+PUT /api/saved-prompts/prompt 200
+GET /api/saved-prompts 200
+GET /api/preferences 200
+GET /api/saved-prompts 200
+GET /api/preferences 200
