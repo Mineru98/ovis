@@ -1,0 +1,292 @@
+/**
+ * The saved prompts (shared/saved-prompts.ts), kept in saved-prompts.json beside preferences.json: one record per
+ * prompt in the list's order, each with the store's revision when it was last written, and the prompts deleted
+ * lately. Apart from preferences.json, as muted-panes.json and tab-labels.json are: a prompt is held to its own limit
+ * (MAX_SAVED_PROMPT_BYTES), not to the preferences' 64 KB, and a release before this one, which rewrites
+ * preferences.json whole, never erases it.
+ *
+ * A document this release does not know (a `version` above STORE_VERSION) is read and never written over; a document
+ * that is not one is set aside as `.bad` by the next write, as preferences.json is.
+ */
+import { join } from "node:path";
+import {
+  MAX_SAVED_PROMPT_BYTES, MAX_SAVED_PROMPT_TOMBSTONES, MAX_SAVED_PROMPTS, parseSavedPromptRecord, sanitizeSavedPrompts, savedPromptBytes,
+  savedPromptConflict, savedPromptId, savedPromptOrderBody, savedPromptOrderConflict, savedPromptProblem, savedPromptPutBody,
+  type SavedPrompt, type SavedPromptRecord, type SavedPromptsManifest, type SavedPromptTombstone,
+} from "../shared/saved-prompts.ts";
+import { badRequest, isJsonObject, jsonResponse } from "./http.ts";
+import { damagedCopy, readStateDocument, writeStateDocument } from "./state-document.ts";
+
+export const SAVED_PROMPTS_FILE = "saved-prompts.json";
+const STORE_VERSION = 1;
+/** a prompt at its limit, its title and the JSON around them */
+const MAX_BODY_BYTES = MAX_SAVED_PROMPT_BYTES + 16 * 1024;
+
+export interface SavedPromptsDocument {
+  version: number;
+  revision: number;
+  order_revision: number;
+  prompts: SavedPromptRecord[];
+  tombstones: SavedPromptTombstone[];
+}
+
+const EMPTY: SavedPromptsDocument = { version: STORE_VERSION, revision: 0, order_revision: 0, prompts: [], tombstones: [] };
+
+export type SavedPromptsRead = { kind: "missing" } | { kind: "ok"; doc: SavedPromptsDocument } | { kind: "damaged" } | { kind: "too_new"; version: number };
+
+/** saved-prompts.json in `dir` as it is on disk; a read that fails otherwise (permissions) throws */
+export function readSavedPrompts(dir: string): SavedPromptsRead {
+  const read = readStateDocument(join(dir, SAVED_PROMPTS_FILE));
+  if (read.kind === "missing") return { kind: "missing" };
+  if (read.kind === "malformed" || !isJsonObject(read.value)) return { kind: "damaged" };
+  const raw = read.value;
+  const version = raw["version"];
+  if (typeof version === "number" && Number.isSafeInteger(version) && version > STORE_VERSION) return { kind: "too_new", version };
+  const revision = raw["revision"];
+  const orderRevision = raw["order_revision"];
+  if (version !== STORE_VERSION || !Number.isSafeInteger(revision) || !Number.isSafeInteger(orderRevision) || !Array.isArray(raw["prompts"]) || !Array.isArray(raw["tombstones"])) return { kind: "damaged" };
+  const prompts: SavedPromptRecord[] = [];
+  for (const row of raw["prompts"]) {
+    const record = parseSavedPromptRecord(row);
+    if (record === null || prompts.some((other) => other.id === record.id)) return { kind: "damaged" };
+    prompts.push(record);
+  }
+  const tombstones: SavedPromptTombstone[] = [];
+  for (const row of raw["tombstones"]) {
+    if (!isJsonObject(row) || !savedPromptId(row["id"]) || !Number.isSafeInteger(row["revision"]) || typeof row["deleted_at"] !== "string") return { kind: "damaged" };
+    tombstones.push({ id: row["id"], revision: row["revision"] as number, deleted_at: row["deleted_at"] });
+  }
+  return { kind: "ok", doc: { version, revision: revision as number, order_revision: orderRevision as number, prompts, tombstones } };
+}
+
+export function writeSavedPrompts(dir: string, doc: SavedPromptsDocument, keepDamaged = false): void {
+  writeStateDocument(join(dir, SAVED_PROMPTS_FILE), `${JSON.stringify(doc, null, 2)}\n`, keepDamaged);
+}
+
+export function savedPromptsManifest(doc: SavedPromptsDocument): SavedPromptsManifest {
+  return {
+    revision: doc.revision,
+    order_revision: doc.order_revision,
+    prompts: doc.prompts.map((record) => ({ id: record.id, revision: record.revision, size: savedPromptBytes(record) })),
+    tombstones: doc.tombstones,
+  };
+}
+
+export class SavedPromptConflictError extends Error {
+  constructor(readonly current: SavedPromptRecord | null) { super("The saved prompt changed since it was read"); }
+}
+export class SavedPromptOrderConflictError extends Error {
+  constructor(readonly current: SavedPromptsManifest) { super("The saved prompts' order changed since it was read"); }
+}
+export class SavedPromptRefused extends Error {
+  constructor(readonly code: "blank" | "title_too_long" | "too_large" | "too_many", message: string) { super(message); }
+}
+/** the document on disk is one this release cannot read or keep: nothing is written over it */
+export class SavedPromptsUnwritable extends Error {}
+
+const withoutTombstone = (tombstones: SavedPromptTombstone[], id: string): SavedPromptTombstone[] => tombstones.filter((entry) => entry.id !== id);
+const capTombstones = (tombstones: SavedPromptTombstone[]): SavedPromptTombstone[] => tombstones.slice(-MAX_SAVED_PROMPT_TOMBSTONES);
+
+export class SavedPromptStore {
+  private doc: SavedPromptsDocument = EMPTY;
+  private readonly dir: string;
+  private readonly now: () => Date;
+  /** set aside as `.bad` by the next write */
+  private damaged = false;
+  /** why nothing may be written (a document too new, or one that could not be read) */
+  private refusal: string | null = null;
+  private readonly listeners = new Set<(revision: number) => void>();
+
+  constructor(stateDir: string, now: () => Date = () => new Date()) {
+    this.dir = stateDir;
+    this.now = now;
+    const path = join(stateDir, SAVED_PROMPTS_FILE);
+    try {
+      const read = readSavedPrompts(stateDir);
+      if (read.kind === "ok") this.doc = read.doc;
+      else if (read.kind === "damaged") {
+        this.damaged = true;
+        console.error(`${path} is not a saved prompts document; the saved prompts start empty, and the next change keeps it as ${damagedCopy(path)}`);
+      } else if (read.kind === "too_new") {
+        this.refusal = `${path} is version ${read.version}, newer than this release reads; it is not written over`;
+        console.error(this.refusal);
+      }
+    } catch (error) {
+      this.refusal = `Cannot read ${path} (${(error as NodeJS.ErrnoException).code ?? "error"}); the saved prompts are not saved until it can be read`;
+      console.error(this.refusal);
+    }
+  }
+
+  manifest(): SavedPromptsManifest { return savedPromptsManifest(this.doc); }
+  get revision(): number { return this.doc.revision; }
+  prompt(id: string): SavedPromptRecord | null { return this.doc.prompts.find((record) => record.id === id) ?? null; }
+  /** the list as a release before this one kept it (state-merge.ts, tests) */
+  list(): SavedPrompt[] { return this.doc.prompts.map(({ id, title, prompt }) => ({ id, title, prompt })); }
+
+  subscribe(listener: (revision: number) => void): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
+
+  private commit(next: SavedPromptsDocument): void {
+    if (this.refusal !== null) throw new SavedPromptsUnwritable(this.refusal);
+    writeSavedPrompts(this.dir, next, this.damaged);
+    this.damaged = false;
+    this.doc = next;
+    for (const listener of [...this.listeners]) {
+      try { listener(next.revision); } catch (error) { console.error(`A saved prompts listener failed: ${error instanceof Error ? error.message : String(error)}`); }
+    }
+  }
+
+  put(entry: SavedPrompt, expectedRevision: number): SavedPromptRecord {
+    const problem = savedPromptProblem(entry);
+    if (problem === "blank") throw new SavedPromptRefused("blank", "A saved prompt needs a title and a prompt");
+    if (problem === "title_too_long") throw new SavedPromptRefused("title_too_long", "The title is too long");
+    if (problem === "too_large") throw new SavedPromptRefused("too_large", `A saved prompt is at most ${MAX_SAVED_PROMPT_BYTES / 1024} KB`);
+    const held = this.prompt(entry.id);
+    if ((held?.revision ?? 0) !== expectedRevision) throw new SavedPromptConflictError(held);
+    if (held === null && this.doc.prompts.length >= MAX_SAVED_PROMPTS) throw new SavedPromptRefused("too_many", `At most ${MAX_SAVED_PROMPTS} prompts can be saved`);
+    const revision = this.doc.revision + 1;
+    const record: SavedPromptRecord = { id: entry.id, title: entry.title, prompt: entry.prompt, revision, updated_at: this.now().toISOString() };
+    const prompts = held === null ? [...this.doc.prompts, record] : this.doc.prompts.map((other) => other.id === entry.id ? record : other);
+    this.commit({ ...this.doc, revision, prompts, tombstones: withoutTombstone(this.doc.tombstones, entry.id) });
+    return record;
+  }
+
+  remove(id: string, expectedRevision: number): number {
+    const held = this.prompt(id);
+    if (held === null) {
+      // already gone: a delete sent again after its answer was lost is done
+      if (this.doc.tombstones.some((entry) => entry.id === id)) return this.doc.revision;
+      throw new SavedPromptConflictError(null);
+    }
+    if (held.revision !== expectedRevision) throw new SavedPromptConflictError(held);
+    const revision = this.doc.revision + 1;
+    this.commit({
+      ...this.doc, revision, prompts: this.doc.prompts.filter((record) => record.id !== id),
+      tombstones: capTombstones([...withoutTombstone(this.doc.tombstones, id), { id, revision, deleted_at: this.now().toISOString() }]),
+    });
+    return revision;
+  }
+
+  /** The prompts named, in that order, then any not named in theirs; an id not held is passed over */
+  reorder(order: readonly string[], expectedRevision: number): SavedPromptsManifest {
+    if (expectedRevision !== this.doc.order_revision) throw new SavedPromptOrderConflictError(this.manifest());
+    const held = new Map(this.doc.prompts.map((record) => [record.id, record]));
+    const named = order.flatMap((id) => held.get(id) ?? []);
+    const prompts = [...named, ...this.doc.prompts.filter((record) => !order.includes(record.id))];
+    if (prompts.every((record, index) => record === this.doc.prompts[index])) return this.manifest();
+    const revision = this.doc.revision + 1;
+    this.commit({ ...this.doc, revision, order_revision: revision, prompts });
+    return this.manifest();
+  }
+
+  /**
+   * The list a release before this one kept in preferences.json, taken in once: a prompt this store already holds,
+   * or deleted lately, is not taken again (a second run after a move that failed halfway, or a rollback that wrote
+   * the list back), so the move may run again without undoing a change. Returns how many were taken.
+   */
+  importLegacy(list: readonly SavedPrompt[]): number {
+    const taken = list.filter((entry) => this.prompt(entry.id) === null && !this.doc.tombstones.some((gone) => gone.id === entry.id) && savedPromptProblem(entry) === null)
+      .slice(0, Math.max(0, MAX_SAVED_PROMPTS - this.doc.prompts.length));
+    if (taken.length === 0) return 0;
+    const revision = this.doc.revision + 1;
+    const at = this.now().toISOString();
+    this.commit({ ...this.doc, revision, prompts: [...this.doc.prompts, ...taken.map((entry) => ({ ...entry, revision, updated_at: at }))] });
+    return taken.length;
+  }
+}
+
+/**
+ * Moves the saved prompts a release before this one kept in preferences.json (`settings.savedPrompts`) into the store,
+ * then takes them out of preferences.json. The store is written first: a move that fails there leaves
+ * preferences.json as it was, and the next start tries again (PreferenceStore keeps the list through its own writes
+ * meanwhile); one that fails taking them out leaves both copies, and the next start takes nothing twice. Run before
+ * the PreferenceStore is made. Returns false when the list is still in preferences.json.
+ */
+export function migrateSavedPrompts(stateDir: string, store: SavedPromptStore): boolean {
+  const path = join(stateDir, "preferences.json");
+  let read: ReturnType<typeof readStateDocument>;
+  try { read = readStateDocument(path); }
+  catch (error) {
+    console.error(`Cannot read ${path} (${(error as NodeJS.ErrnoException).code ?? "error"}); its saved prompts are not moved`);
+    return false;
+  }
+  if (read.kind !== "json" || !isJsonObject(read.value) || !isJsonObject(read.value["settings"]) || !Object.hasOwn(read.value["settings"], "savedPrompts")) return true;
+  const document = read.value;
+  const settings = document["settings"] as Record<string, unknown>;
+  try {
+    const taken = store.importLegacy(sanitizeSavedPrompts(settings["savedPrompts"]));
+    if (taken > 0) console.log(`Moved ${taken} saved prompt(s) from ${path} into ${join(stateDir, SAVED_PROMPTS_FILE)}`);
+  } catch (error) {
+    console.error(`Cannot move the saved prompts out of ${path}: ${error instanceof Error ? error.message : String(error)}; they stay there and are moved at the next start`);
+    return false;
+  }
+  const { savedPrompts: _moved, ...rest } = settings;
+  try { writeStateDocument(path, `${JSON.stringify({ ...document, settings: rest }, null, 2)}\n`, false); }
+  catch (error) {
+    console.error(`Cannot take the moved saved prompts out of ${path}: ${error instanceof Error ? error.message : String(error)}; they are taken out at the next start`);
+    return false;
+  }
+  return true;
+}
+
+function idOf(url: URL): string | null {
+  const id = url.searchParams.get("id");
+  return savedPromptId(id) ? id : null;
+}
+
+/** /api/saved-prompts and below. A watching device's writes are refused before this (dispatch.ts). */
+export async function handleSavedPromptsRequest(request: Request, url: URL, store: SavedPromptStore): Promise<Response> {
+  const reply = (body: unknown, status = 200) => jsonResponse(body, status, { "cache-control": "no-store" });
+  const failed = (error: unknown): Response => {
+    if (error instanceof SavedPromptConflictError) return reply(savedPromptConflict(error.current), 409);
+    if (error instanceof SavedPromptOrderConflictError) return reply(savedPromptOrderConflict(error.current), 409);
+    if (error instanceof SavedPromptRefused) return reply({ error: { code: error.code, message: error.message } }, error.code === "too_large" ? 413 : error.code === "too_many" ? 409 : 400);
+    return reply({ error: { code: "saved_prompts_unwritable", message: error instanceof Error ? error.message : String(error) } }, 500);
+  };
+  const body = async (): Promise<unknown | Response> => {
+    const tooLarge = () => reply({ error: { code: "too_large", message: `A saved prompt is at most ${MAX_SAVED_PROMPT_BYTES / 1024} KB` } }, 413);
+    const announced = Number(request.headers.get("content-length"));
+    if (Number.isFinite(announced) && announced > MAX_BODY_BYTES) return tooLarge();
+    const text = await request.text();
+    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return tooLarge();
+    try { return JSON.parse(text); } catch { return badRequest("invalid_json", "The body is not JSON"); }
+  };
+  if (url.pathname === "/api/saved-prompts") {
+    if (request.method !== "GET") return reply({ error: { code: "method_not_allowed", message: "Use GET /api/saved-prompts" } }, 405);
+    return reply(store.manifest());
+  }
+  if (url.pathname === "/api/saved-prompts/order") {
+    if (request.method !== "PUT") return reply({ error: { code: "method_not_allowed", message: "Use PUT /api/saved-prompts/order" } }, 405);
+    const raw = await body();
+    if (raw instanceof Response) return raw;
+    const order = savedPromptOrderBody(raw);
+    if (order === null) return badRequest("invalid_body", "Send { order: string[], expected_revision: non-negative safe integer }");
+    try { return reply(store.reorder(order.order, order.expected_revision)); } catch (error) { return failed(error); }
+  }
+  if (url.pathname !== "/api/saved-prompts/prompt") return reply({ error: { code: "not_found", message: "not found" } }, 404);
+  if (request.method === "GET") {
+    const id = idOf(url);
+    if (id === null) return badRequest("invalid_id", "Send ?id=<saved prompt id>");
+    const record = store.prompt(id);
+    return record === null ? reply({ error: { code: "not_found", message: "No saved prompt has this id" } }, 404) : reply(record);
+  }
+  if (request.method === "PUT") {
+    const raw = await body();
+    if (raw instanceof Response) return raw;
+    const put = savedPromptPutBody(raw);
+    if (put === null) return badRequest("invalid_body", "Send { id, title, prompt, expected_revision: non-negative safe integer (0 for a new prompt) }");
+    try {
+      const record = store.put({ id: put.id, title: put.title, prompt: put.prompt }, put.expected_revision);
+      return reply({ prompt: record, revision: store.revision });
+    } catch (error) { return failed(error); }
+  }
+  if (request.method === "DELETE") {
+    const id = idOf(url);
+    const expected = Number(url.searchParams.get("expected_revision") ?? Number.NaN);
+    if (id === null || !Number.isSafeInteger(expected) || expected < 0) return badRequest("invalid_query", "Send ?id=<saved prompt id>&expected_revision=<revision>");
+    try { return reply({ revision: store.remove(id, expected) }); } catch (error) { return failed(error); }
+  }
+  return reply({ error: { code: "method_not_allowed", message: "Use GET, PUT or DELETE /api/saved-prompts/prompt" } }, 405);
+}

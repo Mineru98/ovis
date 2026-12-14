@@ -12,12 +12,14 @@ export interface MachineEventDocument {
   preferences?: { get(): SharedPreferences; subscribe(listener: (preferences: SharedPreferences) => void): () => void };
   herdrSidebar?: { get(): AgentRowTokens | null; subscribe(listener: (agents: AgentRowTokens | null) => void): () => void };
   seen?: { list(): SeenFinish[]; subscribe(listener: (finish: SeenFinish) => void): () => void };
+  /** the saved prompts' revision (server/saved-prompts.ts): only the number goes, each device reads what changed */
+  savedPrompts?: { readonly revision: number; subscribe(listener: (revision: number) => void): () => void };
   /** Filtered for the authenticated device and browser at the transport's admission boundary. */
   pairings?: { subscribe(listener: (event: DevicePairedEvent | DevicePairedSeenEvent | DeviceRemovedEvent | RelayPairingsEvent | RemotePairingsEvent | PendingRedemptionsEvent) => void): () => void };
 }
 
 /** Initial documents and subsequent invalidations use exactly the same redaction on either transport. */
-export function subscribeMachineEvents({ manager, preferences, herdrSidebar, seen, pairings }: MachineEventDocument, send: (event: MachineEvent) => void): () => void {
+export function subscribeMachineEvents({ manager, preferences, herdrSidebar, seen, savedPrompts, pairings }: MachineEventDocument, send: (event: MachineEvent) => void): () => void {
   const stops: Array<() => void> = [];
   let active = true;
   let lastRoster: string | null = null;
@@ -63,6 +65,10 @@ export function subscribeMachineEvents({ manager, preferences, herdrSidebar, see
     if (seen) {
       tell({ type: "seen", finishes: seen.list() });
       stops.push(seen.subscribe((finish) => tell({ type: "seen", finishes: [finish] })));
+    }
+    if (savedPrompts) {
+      tell({ type: "saved-prompts", revision: savedPrompts.revision });
+      stops.push(savedPrompts.subscribe((revision) => tell({ type: "saved-prompts", revision })));
     }
     if (pairings) stops.push(pairings.subscribe(tell));
     return stop;

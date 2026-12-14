@@ -1,3 +1,7 @@
+import {
+  parseSavedPromptConflict, parseSavedPromptOrderConflict, parseSavedPromptRecord, parseSavedPromptsManifest,
+  type SavedPromptConflict, type SavedPromptOrderConflict, type SavedPromptOrderPut, type SavedPromptPut, type SavedPromptRecord, type SavedPromptsManifest,
+} from "../../shared/saved-prompts.ts";
 import { noteLocalCatalogPlatform } from "./localPlatform.ts";
 import { apiFetch } from "./api-request-id.ts";
 import { CompactAgentsError, expandMachine, type WireMachine } from "../../shared/compact-agents.ts";
@@ -499,6 +503,82 @@ export class PreferencesConflictError extends ApiError {
     super(url, 409, conflict.error.message, conflict.error.code);
     this.current = conflict.current;
   }
+}
+
+/** The saved prompts' manifest (shared/saved-prompts.ts); null from a server that keeps them in the shared preferences (404) */
+export async function fetchSavedPromptsManifest(): Promise<SavedPromptsManifest | null> {
+  const url = "/api/saved-prompts";
+  const response = await apiFetch(url, { cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw await errorFrom(url, response);
+  const manifest = parseSavedPromptsManifest(await response.json());
+  if (manifest === null) throw new ApiError(url, 502, "Not a saved prompts manifest", "invalid_response");
+  return manifest;
+}
+
+/** One saved prompt; null once it is gone */
+export async function fetchSavedPrompt(id: string): Promise<SavedPromptRecord | null> {
+  const url = `/api/saved-prompts/prompt?id=${encodeURIComponent(id)}`;
+  const response = await apiFetch(url, { cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw await errorFrom(url, response);
+  const record = parseSavedPromptRecord(await response.json());
+  if (record === null) throw new ApiError(url, 502, "Not a saved prompt", "invalid_response");
+  return record;
+}
+
+/** 409 to a saved prompt's write or delete: the prompt as the server holds it now, null once deleted */
+export class SavedPromptConflictError extends ApiError {
+  readonly current: SavedPromptRecord | null;
+
+  constructor(url: string, conflict: SavedPromptConflict) {
+    super(url, 409, conflict.error.message, conflict.error.code);
+    this.current = conflict.current;
+  }
+}
+
+/** 409 to a reorder: the manifest as the server holds it now */
+export class SavedPromptOrderConflictError extends ApiError {
+  readonly current: SavedPromptsManifest;
+
+  constructor(url: string, conflict: SavedPromptOrderConflict) {
+    super(url, 409, conflict.error.message, conflict.error.code);
+    this.current = conflict.current;
+  }
+}
+
+async function savedPromptWrite(url: string, init: RequestInit): Promise<Response> {
+  const response = await apiFetch(url, init);
+  if (response.status === 409) {
+    const conflict = parseSavedPromptConflict(await response.clone().json().catch(() => null));
+    if (conflict !== null) throw new SavedPromptConflictError(url, conflict);
+  }
+  if (!response.ok) throw await errorFrom(url, response);
+  return response;
+}
+
+export async function saveSavedPrompt(body: SavedPromptPut): Promise<SavedPromptRecord> {
+  const response = await savedPromptWrite("/api/saved-prompts/prompt", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const record = parseSavedPromptRecord(((await response.json()) as { prompt?: unknown }).prompt);
+  if (record === null) throw new ApiError("/api/saved-prompts/prompt", 502, "Not a saved prompt", "invalid_response");
+  return record;
+}
+
+export async function deleteSavedPrompt(id: string, expectedRevision: number): Promise<void> {
+  await savedPromptWrite(`/api/saved-prompts/prompt?id=${encodeURIComponent(id)}&expected_revision=${expectedRevision}`, { method: "DELETE" });
+}
+
+export async function saveSavedPromptOrder(body: SavedPromptOrderPut): Promise<SavedPromptsManifest> {
+  const url = "/api/saved-prompts/order";
+  const response = await apiFetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (response.status === 409) {
+    const conflict = parseSavedPromptOrderConflict(await response.clone().json().catch(() => null));
+    if (conflict !== null) throw new SavedPromptOrderConflictError(url, conflict);
+  }
+  if (!response.ok) throw await errorFrom(url, response);
+  const manifest = parseSavedPromptsManifest(await response.json());
+  if (manifest === null) throw new ApiError(url, 502, "Not a saved prompts manifest", "invalid_response");
+  return manifest;
 }
 
 const LOCALIZED_ERRORS: Readonly<Record<string, () => string>> = {

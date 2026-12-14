@@ -4379,12 +4379,17 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   **Saved prompts** (lucide `Archive`, the round icon button left of Send/Stop, hidden on a
   view-only PC; at `640px` and below it is a "Saved prompts" chip in a quick-reply style row over
   the card instead, so the control row keeps its room for the model; the chip steps away while an
-  agent's question is docked over the card) opens a dialog of prompts shared by every device of this server (the shared setting
-  `savedPrompts`, merged prompt by prompt as the custom commands are). Each row is a title over a
+  agent's question is docked over the card) opens a dialog of prompts shared by every device of this server (kept apart
+  from the shared preferences, one record per prompt with its own revision, and synced prompt by
+  prompt: `src/lib/savedPrompts.ts`, `server/saved-prompts.ts`, #119). Each row is a title over a
   one-line preview, with Edit and Delete icon buttons; Delete asks first. New prompt and Edit show a
-  Title field and a Prompt box, both required and with no length limit of their own (only the shared
-  document's 64 KB, past which the usual save error shows); the Prompt box grows with its text up
-  to `40vh`, then scrolls inside. A tap on a row puts the prompt into the message box where its
+  Title field and a Prompt box, both required; a prompt holds up to 256 KB, not the shared
+  preferences' 64 KB. The Prompt box grows with its text up to `40vh`, then scrolls inside. A change
+  the server has not taken stays on this device (it survives a reload) and says why under its row in
+  a red-bordered note with Retry and Discard: too large, too many, or the server out of reach (then
+  it is also sent on its own once the server answers). A prompt another device changed or deleted
+  first shows "changed (deleted) on another device" there with Keep mine and Take the other
+  device's, as a file sync conflict asks which copy stays. A tap on a row puts the prompt into the message box where its
   caret or selection was and closes the dialog: nothing is sent and no Enter is typed. Holding a row
   for 0.6 s copies the prompt instead (for a terminal pane) and says "Prompt copied" in a short
   note at the bottom of the dialog. It follows Warp's saved prompts in Warp Drive (a synced list

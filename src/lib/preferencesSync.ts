@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { mirrorPalette, SHARED_SETTING_KEYS, type PreferencesChange, type PreferencesPut, type SharedPreferences, type SharedSettingKey } from "../../shared/preferences.ts";
 import { ApiError, fetchPreferences, PreferencesConflictError, savePreferences } from "./api.ts";
 import { rebaseCustomCommands, sanitizeCustomCommands } from "../../shared/custom-commands.ts";
-import { rebaseSavedPrompts, sanitizeSavedPrompts } from "../../shared/saved-prompts.ts";
 import { rebasePreferenceList } from "../../shared/preferences-list.ts";
 import { DEFAULT_THEME } from "./themes.ts";
 import { sanitizeSettings, sharedSettings, useSettings, type Settings } from "./settings.ts";
@@ -149,11 +148,6 @@ export function takePreferences(base: Baseline, local: Local, remote: SharedPref
     } else if (key === "customCommands") {
       // objects with ids, not strings: merged command by command, so two devices' edits of different rows both stay
       const merged = rebaseCustomCommands(sanitizeCustomCommands(reference), sanitizeCustomCommands(mine), sanitizeCustomCommands(value));
-      if (!same(merged, mine)) patch[key] = merged;
-    } else if (key === "savedPrompts" && reference !== undefined) {
-      // by id as the custom commands: a prompt saved on two devices at once keeps both. With no reference (the change
-      // a reload carried over) the server holds nothing newer, and this device's list and its order stand
-      const merged = rebaseSavedPrompts(sanitizeSavedPrompts(reference), sanitizeSavedPrompts(mine), sanitizeSavedPrompts(value));
       if (!same(merged, mine)) patch[key] = merged;
     } else if (PER_AGENT_KEYS.has(key) && isRecord(reference) && isRecord(mine) && isRecord(value)) {
       const merged = rebasePreferenceMap(reference, mine, value);

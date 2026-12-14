@@ -52,6 +52,12 @@ export class PreferenceStore {
   private unsettled = true;
   private mutesUnsettled = true;
   private labelsUnsettled = true;
+  /**
+   * The saved prompts a release before #119 kept in preferences.json, while they are still there: the move into
+   * saved-prompts.json (migrateSavedPrompts) failed, and runs again at the next start. Written back as they were, so
+   * no save here loses that copy.
+   */
+  private legacyPrompts: unknown = undefined;
 
   constructor(stateDir: string) {
     this.path = join(stateDir, "preferences.json");
@@ -120,6 +126,8 @@ export class PreferenceStore {
       return null;
     }
     const revision = isJsonObject(parsed) && Number.isSafeInteger(parsed["revision"]) ? parsed["revision"] as number : 0;
+    const settings = isJsonObject(parsed) && isJsonObject(parsed["settings"]) ? parsed["settings"] : {};
+    this.legacyPrompts = Object.hasOwn(settings, "savedPrompts") ? settings["savedPrompts"] : undefined;
     const labels = this.current.tab_labels;
     return { revision: Math.max(0, revision), ...(typeof this.stateId === "string" ? { state_id: this.stateId } : {}), settings: body.settings, ...(body.pins === undefined ? {} : { pins: body.pins }), muted_panes: this.current.muted_panes, ...(labels === undefined ? {} : { tab_labels: labels }) };
   }
@@ -195,7 +203,8 @@ export class PreferenceStore {
     const keepDamagedMutes = change.muted_panes !== undefined && this.mutesUnsettled && this.readMutes() === null;
     const { muted_panes: _stored, tab_labels: _labels, state_id: _id, ...shared } = document();
     const { agentHarnessTool: _policy, ...general } = shared.settings;
-    writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: general }, null, 2)}\n`, keepDamaged);
+    const legacy = this.legacyPrompts === undefined ? {} : { savedPrompts: this.legacyPrompts };
+    writeStateDocument(this.path, `${JSON.stringify({ ...shared, settings: { ...general, ...legacy } }, null, 2)}\n`, keepDamaged);
     // the labels before the mutes, and never in their way: mutes saved before a failed save of the labels
     // would otherwise silence panes though the browser was told they were not.
     let labelsWritten = false;
@@ -226,7 +235,7 @@ export class PreferenceStore {
           this.current = { ...rest, ...(kept === undefined ? {} : { tab_labels: kept }) };
         }
         const { muted_panes: _held, tab_labels: _heldLabels, state_id: _heldId, ...before } = base;
-        try { writeStateDocument(this.path, `${JSON.stringify(before, null, 2)}\n`, false); }
+        try { writeStateDocument(this.path, `${JSON.stringify({ ...before, settings: { ...before.settings, ...legacy } }, null, 2)}\n`, false); }
         catch (restore) { console.error(`Cannot put ${this.path} back after a failed save of ${this.mutesPath}: ${restore instanceof Error ? restore.message : String(restore)}`); }
         throw error;
       }

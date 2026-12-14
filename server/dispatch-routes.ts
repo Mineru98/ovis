@@ -45,9 +45,9 @@ export const DISPATCH_MUTATIONS = {
     ...Object.values(TAILSCALE_CONTROLS),
     ...MEMORY_POSTS,
   ],
-  PUT: ["/api/alerts/webhook", "/api/fs/text", "/api/preferences", "/api/cliproxy", "/api/voice/config"],
+  PUT: ["/api/alerts/webhook", "/api/fs/text", "/api/preferences", "/api/saved-prompts/prompt", "/api/saved-prompts/order", "/api/cliproxy", "/api/voice/config"],
   PATCH: ["/api/devices/:id"],
-  DELETE: ["/api/devices/:id", "/api/alerts/webhook", "/api/agent-tools/always", "/api/push/subscribe", "/api/runtime/move",
+  DELETE: ["/api/devices/:id", "/api/alerts/webhook", "/api/saved-prompts/prompt", "/api/agent-tools/always", "/api/push/subscribe", "/api/runtime/move",
     "/api/auth", "/api/usage/accounts", "/api/cliproxy", "/api/cliproxy/login"],
 } as const;
 
@@ -57,7 +57,7 @@ export function dispatchMutationRegistered(method: string, pathname: string): bo
 }
 
 export const DISPATCH_READS: ReadonlySet<string> = new Set([
-  "machines", "preferences", "seen", "session", "sessions/history", "health", "agent-tools/always", "system", "herdr-ui", "devices", "access",
+  "machines", "preferences", "saved-prompts", "saved-prompts/prompt", "seen", "session", "sessions/history", "health", "agent-tools/always", "system", "herdr-ui", "devices", "access",
   "account/introduction", "account/status", "push", "relay", "updates", "updates/notes", "updates/installed", "runtime/move",
   "usage", "usage/statusline", "usage/login", "usage/login/prompt", "voice", "fonts", "cliproxy", "cliproxy/login",
   "agents", "agents/models", "agent-catalog", "integrations", "memory", "plugins/actions", "plugin/action", "agent/commands",

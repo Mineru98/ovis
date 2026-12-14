@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 
 import { openPage, type Page } from "../lib/page.fixture.ts";
 import { SettingsProvider, TERMINAL_PROMPT_BUTTON_STORAGE_KEY } from "../lib/settings.ts";
+import { SAVED_PROMPTS_STORAGE_KEY, savedPrompts } from "../lib/savedPrompts.ts";
 import { PROMPT_BUTTON_HOLD_MS, SavedPromptsButton } from "./SavedPromptsButton.tsx";
 
 describe("terminal saved prompts button (#20)", () => {
@@ -38,7 +39,9 @@ describe("terminal saved prompts button (#20)", () => {
   const SIZE = 40;
   const ROOM = { left: 0, top: 0, width: 400, height: 300 };
   const draw = async (spot?: unknown) => {
-    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "en", savedPrompts: [{ id: "a", title: "Review", prompt: "Review the diff." }] }));
+    page.window.localStorage.setItem("ovis:settings", JSON.stringify({ language: "en" }));
+    page.window.localStorage.setItem(SAVED_PROMPTS_STORAGE_KEY, JSON.stringify({ version: 1, revision: 1, order_revision: 0, order: ["a"], known: { a: { title: "Review", prompt: "Review the diff.", revision: 1 } }, outbox: {}, order_op: null }));
+    savedPrompts.reload();
     if (spot !== undefined) page.window.localStorage.setItem(TERMINAL_PROMPT_BUTTON_STORAGE_KEY, JSON.stringify(spot));
     await page.render(createElement(SettingsProvider, { children: createElement(SavedPromptsButton, { grid: ROOM, onPick: (prompt: string) => { picked.push(prompt); } }) }));
     const element = fab();

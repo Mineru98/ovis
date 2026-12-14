@@ -36,26 +36,13 @@ describe("preferences sync", () => {
     expect(preferencesChange(merged.base, local({ ...mine, ...merged.patch }, []))?.settings).toEqual({ customCommands: [entry("a", "A2"), entry("b", "B")] });
   });
 
-  it("merges the saved prompts prompt by prompt: two devices saving at once keep both", () => {
-    const entry = (id: string, title: string) => ({ id, title, prompt: `${id} prompt` });
-    const before: Settings = { ...DEFAULT_SETTINGS, savedPrompts: [entry("a", "A")] };
-    const remote = { revision: 2, settings: { savedPrompts: [entry("a", "A"), entry("b", "B")] } };
-    const mine: Settings = { ...before, savedPrompts: [entry("a", "A"), entry("c", "C")] };
-    const merged = takePreferences(base(before, null), local(mine, []), remote, null);
-    expect(merged.patch.savedPrompts).toEqual([entry("a", "A"), entry("b", "B"), entry("c", "C")]);
-    expect(preferencesChange(merged.base, local({ ...mine, ...merged.patch }, []))?.settings).toEqual({ savedPrompts: [entry("a", "A"), entry("b", "B"), entry("c", "C")] });
-  });
-
-  it("keeps a saved-prompt order a reload carried over unsent, and sends it (#87)", () => {
-    const entry = (id: string) => ({ id, title: id.toUpperCase(), prompt: `${id} prompt` });
-    const mine: Settings = { ...DEFAULT_SETTINGS, savedPrompts: [entry("b"), entry("a")] };
-    // the reload's carried change leaves no agreed list for the key
-    const carried = base(mine, null);
-    delete carried.settings.savedPrompts;
-    const merged = takePreferences(carried, local(mine, []), { revision: 2, settings: { savedPrompts: [entry("a"), entry("b")] } }, null);
-    const kept: Settings = { ...mine, ...merged.patch };
-    expect(kept.savedPrompts).toEqual([entry("b"), entry("a")]);
-    expect(preferencesChange(merged.base, local(kept, []))?.settings).toEqual({ savedPrompts: [entry("b"), entry("a")] });
+  it("neither takes nor sends saved prompts: they sync on their own (#119)", () => {
+    // an older server's document still carries them in its settings
+    const remote = { revision: 2, settings: { savedPrompts: [{ id: "a", title: "A", prompt: "a prompt" }], theme: "light" } } as unknown as Parameters<typeof takePreferences>[2];
+    const merged = takePreferences(base(DEFAULT_SETTINGS, null), local(DEFAULT_SETTINGS, []), remote, null);
+    expect(Object.keys(merged.patch)).not.toContain("savedPrompts");
+    expect(Object.keys(merged.base.settings)).not.toContain("savedPrompts");
+    expect(Object.keys(preferencesChange(merged.base, local({ ...DEFAULT_SETTINGS, theme: "dark" }, []))?.settings ?? {})).toEqual(["theme"]);
   });
 
   it("sends the tab labels learned and dropped here, key by key", () => {

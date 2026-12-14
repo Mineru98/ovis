@@ -4,7 +4,6 @@
  */
 
 import { sanitizeCustomCommands, type CustomCommand } from "../../shared/custom-commands.ts";
-import { sanitizeSavedPrompts, type SavedPrompt } from "../../shared/saved-prompts.ts";
 import { DEFAULT_PROMPT_BUTTON_SPOT, sanitizePromptButtonSpot, type PromptButtonSpot } from "./promptButtonSpot.ts";
 import { MAX_PINS, mirrorPalette, SHARED_SETTING_KEYS, type SharedSettingKey } from "../../shared/preferences.ts";
 import { browserBlockedSites } from "../../shared/browser-policy.ts";
@@ -250,8 +249,6 @@ export interface Settings {
   agentModels: AgentModels;
   /** Settings -> Custom commands: the command lines the new workspace and tab dialogs offer beside the agents (shared/custom-commands.ts) */
   customCommands: CustomCommand[];
-  /** the composer's saved prompts (the library button left of Send, shared/saved-prompts.ts) */
-  savedPrompts: SavedPrompt[];
 }
 
 export const DIFF_STYLES = ["unified", "split"] as const;
@@ -307,7 +304,6 @@ export const SETTING_SCOPE = {
   agentPermissions: "shared",
   agentModels: "shared",
   customCommands: "shared",
-  savedPrompts: "shared",
   customThemes: "shared",
 } as const satisfies Record<keyof Settings, "shared" | "device">;
 
@@ -434,7 +430,6 @@ export const DEFAULT_SETTINGS: Settings = {
   agentPermissions: {},
   agentModels: {},
   customCommands: [],
-  savedPrompts: [],
 };
 
 export const QUICK_REPLIES_MAX = 12;
@@ -674,7 +669,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     agentPermissions: sanitizeAgentPermissions(record["agentPermissions"]),
     agentModels: sanitizeAgentModels(record["agentModels"]),
     customCommands: sanitizeCustomCommands(record["customCommands"]),
-    savedPrompts: sanitizeSavedPrompts(record["savedPrompts"]),
   };
 }
 

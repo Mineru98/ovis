@@ -1,6 +1,7 @@
 /**
  * The composer's saved prompts (the library button left of Send): a list shared by every device of this server
- * (shared/saved-prompts.ts). A tap on a prompt puts its text into the composer and closes the dialog, never sending
+ * (shared/saved-prompts.ts, synced prompt by prompt in lib/savedPrompts.ts). A change the server has not taken says
+ * why beside the prompt, with Retry; one another device made to the same prompt first lets the user keep either. A tap on a prompt puts its text into the composer and closes the dialog, never sending
  * it; holding its title for SAVED_PROMPT_HOLD_MS copies the text instead, for a terminal pane, and says so. A row's
  * handle reorders the list, by a drag or the arrow keys.
  */
@@ -13,7 +14,10 @@ import "./SavedPromptsDialog.css";
 import type { SavedPrompt } from "../../shared/saved-prompts.ts";
 import { copyText } from "../lib/clipboard.ts";
 import { useT } from "../lib/i18n.ts";
-import { useSettings } from "../lib/settings.ts";
+import { savedPrompts, useSavedPrompts, type SavedPromptClash, type SavedPromptFailure } from "../lib/savedPrompts.ts";
+import { ApiError } from "../lib/api.ts";
+import { userErrorMessage } from "../lib/userError.ts";
+import { MAX_SAVED_PROMPT_BYTES, MAX_SAVED_PROMPTS } from "../../shared/saved-prompts.ts";
 import { edgeScrollStep } from "../lib/touchReorder.ts";
 import { nativeModalOver, useFocusTrap } from "../lib/useFocusTrap.ts";
 import { usePhoneSheetBack } from "../lib/sheetHistory.ts";
@@ -36,8 +40,7 @@ interface Draft { id: string | null; title: string; prompt: string }
 export function SavedPromptsDialog({ onInsert, onClose }: Props) {
   const t = useT();
   const id = useId();
-  const { settings, update } = useSettings();
-  const prompts = settings.savedPrompts;
+  const { prompts, failures, clashes, unsent, unsupported } = useSavedPrompts();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [removing, setRemoving] = useState<SavedPrompt | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -98,7 +101,7 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
     const next = prompts.filter((entry) => entry.id !== entryId);
     next.splice(to, 0, prompts[from]!);
     followed.current = entryId;
-    update({ savedPrompts: next });
+    savedPrompts.reorder(next.map((entry) => entry.id));
     return true;
   };
 
@@ -199,12 +202,43 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
 
   const save = (): void => {
     if (!draft || draft.title.trim() === "" || draft.prompt.trim() === "") return;
-    const { title, prompt } = draft;
-    update({ savedPrompts: draft.id === null
-      ? [...prompts, { id: crypto.randomUUID(), title, prompt }]
-      : prompts.map((entry) => entry.id === draft.id ? { ...entry, title, prompt } : entry) });
+    savedPrompts.save({ id: draft.id, title: draft.title, prompt: draft.prompt });
     setDraft(null);
   };
+
+  const failureText = (failure: SavedPromptFailure, title: string): string => {
+    const code = failure.error instanceof ApiError ? failure.error.code : null;
+    if (code === "too_large") return t("“{title}” is larger than {size} KB and was not saved.", { title, size: MAX_SAVED_PROMPT_BYTES / 1024 });
+    if (code === "too_many") return t("At most {count} prompts can be saved; “{title}” was not saved.", { count: MAX_SAVED_PROMPTS, title });
+    if (failure.kind === "order") return t("The new order was not saved: {reason}", { reason: userErrorMessage(failure.error).message });
+    return failure.kind === "delete"
+      ? t("“{title}” was not deleted on the server: {reason}", { title, reason: userErrorMessage(failure.error).message })
+      : t("“{title}” was not saved on the server: {reason}", { title, reason: userErrorMessage(failure.error).message });
+  };
+  const failureView = (failure: SavedPromptFailure, title: string) => (
+    <div className="saved-prompt-problem" role="alert">
+      <p>{failureText(failure, title)}</p>
+      <p className="saved-prompt-problem-note">{failure.transient ? t("Kept on this device and sent once the server can be reached.") : t("Kept on this device until it is sent or discarded.")}</p>
+      <div className="saved-prompt-problem-actions">
+        <button type="button" className="btn" onClick={() => savedPrompts.retry()}>{t("Retry")}</button>
+        <button type="button" className="btn" onClick={() => savedPrompts.discard(failure.id)}>{t("Discard")}</button>
+      </div>
+    </div>
+  );
+  const clashView = (clash: SavedPromptClash, title: string) => (
+    <div className="saved-prompt-problem" role="alert">
+      <p>{clash.current === null ? t("“{title}” was deleted on another device.", { title }) : t("“{title}” was changed on another device.", { title })}</p>
+      <div className="saved-prompt-problem-actions">
+        <button type="button" className="btn" onClick={() => savedPrompts.settle(clash.id, "mine")}>{clash.kind === "delete" ? t("Delete it anyway") : t("Keep mine")}</button>
+        <button type="button" className="btn" onClick={() => savedPrompts.settle(clash.id, "theirs")}>{clash.current === null ? t("Delete it here too") : t("Take the other device's")}</button>
+      </div>
+    </div>
+  );
+  const titleOf = (id: string): string => prompts.find((entry) => entry.id === id)?.title ?? clashes.find((clash) => clash.id === id)?.current?.title ?? "";
+  // a change to a prompt no longer in the list (its delete) still says why it is not on the server
+  const loose = [...failures.filter((failure) => failure.id !== "order" && !prompts.some((entry) => entry.id === failure.id)).map((failure) => failureView(failure, titleOf(failure.id))),
+    ...clashes.filter((clash) => !prompts.some((entry) => entry.id === clash.id)).map((clash) => clashView(clash, titleOf(clash.id)))];
+  const orderFailure = failures.find((failure) => failure.id === "order");
 
   const complete = draft !== null && draft.title.trim() !== "" && draft.prompt.trim() !== "";
   const dragFrom = prompts.findIndex((entry) => entry.id === drag?.id);
@@ -225,12 +259,15 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
         {draft === null ? (
           <>
             <div className="modal-body">
+              {unsupported && <p className="saved-prompts-note">{t("This PC's Ovis is too old to keep saved prompts; they stay on this device.")}</p>}
+              {orderFailure && failureView(orderFailure, "")}
+              {loose.map((view, index) => <div key={index}>{view}</div>)}
               {prompts.length === 0
                 ? <p className="saved-prompts-empty">{t("No saved prompts yet.")}</p>
                 : (
                   <ul ref={list} className="saved-prompts-list" aria-label={t("Saved prompts")}>
                     {prompts.map((entry, index) => (
-                      <li key={entry.id} className={`saved-prompt${dragClass(index)}`}>
+                      <li key={entry.id} className={`saved-prompt${dragClass(index)}`} data-unsent={unsent.has(entry.id) ? "" : undefined}>
                         {prompts.length > 1 && (
                           <button type="button" className="icon-button saved-prompt-grip" data-grip={entry.id}
                             aria-label={t("Reorder “{title}”", { title: entry.title })} title={t("Drag to reorder · ↑/↓")} aria-keyshortcuts="ArrowUp ArrowDown"
@@ -273,6 +310,8 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
                           onClick={() => setRemoving(entry)}>
                           <Trash2 aria-hidden="true" />
                         </button>
+                        {failures.filter((failure) => failure.id === entry.id).map((failure) => <div key="failure" className="saved-prompt-problem-row">{failureView(failure, entry.title)}</div>)}
+                        {clashes.filter((clash) => clash.id === entry.id).map((clash) => <div key="clash" className="saved-prompt-problem-row">{clashView(clash, entry.title)}</div>)}
                       </li>
                     ))}
                   </ul>
@@ -309,7 +348,7 @@ export function SavedPromptsDialog({ onInsert, onClose }: Props) {
         title={t("Delete this prompt?")}
         body={removing.title}
         confirmLabel={t("Delete")}
-        onConfirm={async () => { update({ savedPrompts: prompts.filter((entry) => entry.id !== removing.id) }); setRemoving(null); }}
+        onConfirm={async () => { savedPrompts.remove(removing.id); setRemoving(null); }}
         onClose={() => setRemoving(null)}
       />}
     </div>,

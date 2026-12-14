@@ -3,6 +3,7 @@ import { resolveHerdrKeys } from "../../shared/herdr-keys.ts";
 import type { AgentIntegration, AgentStatus, CommandForm, CommandOutcome, ConversationTurn, DevicePairedEvent, DevicePairedSeenEvent, DevicesRevokedAll, HealthAuth, IntegrationsResponse, Machine, MachineEvent, OmoActivity, OmoTask, PairedDevice, PairingCode, PaneBackgroundAgentDetail, PaneDirection, PaneFindMatch, PaneFindRequest, PaneMoved, PanePlan, PaneResized, PaneSplit, PaneSwapped, PaneZoomed, PendingMessage, PlanStep, PluginActionResult, PluginActions, PluginActionsResponse, PortalStatus, RelayStatus, SecuritySummary, ServerMessage, SessionSnapshot, SlashCommand, TabMoved, TabMovedToWorkspace, UsageReport, WorkspaceCreated, WorkspaceInfo, WorktreeEntry, WorktreeInventory, WorktreeListing, WorktreeOpened, WorktreeRemoved } from "../../shared/protocol.ts";
 import type { PushSubscriptionStatus, RepoBranchComparison, RepoDiffFile, RepoDiffFileList, RepoDiffFilePatch, RepoDiffRefs, RepoDiffRepository, RepoDiffScope, SessionHistoryAgent, SessionHistoryResponse, SessionResumeResponse } from "../../shared/protocol.ts";
 import { nextTabLabels, normalizeThemeChange, preferencesConflict, preferencesPutBody, type SharedPreferences } from "../../shared/preferences.ts";
+import { savedPromptBytes, savedPromptConflict, savedPromptOrderBody, savedPromptOrderConflict, savedPromptProblem, savedPromptPutBody, type SavedPromptRecord, type SavedPromptsManifest } from "../../shared/saved-prompts.ts";
 import type { PullRequestCheckLog, PullRequestView } from "../../shared/pull-request.ts";
 import type { SystemReport } from "../../shared/system.ts";
 import { VOICE_DEFAULTS, type VoiceStatus } from "../../shared/voice.ts";
@@ -339,6 +340,45 @@ function changePreferences(raw: unknown): Response {
   preferences = { revision: preferences.revision + 1, settings: merged, ...(pins === undefined ? {} : { pins }), muted_panes: change.muted_panes ?? preferences.muted_panes ?? [], ...(kept === undefined ? {} : { tab_labels: kept }) };
   emitSse({ type: "preferences", preferences });
   return json(preferences, 200, { "cache-control": "no-store" });
+}
+
+/** The saved prompts as server/saved-prompts.ts keeps them, in memory: the demo's own, gone with the page */
+const savedPromptStore: { revision: number; order_revision: number; prompts: SavedPromptRecord[] } = { revision: 0, order_revision: 0, prompts: [] };
+const savedPromptManifest = (): SavedPromptsManifest => ({
+  revision: savedPromptStore.revision, order_revision: savedPromptStore.order_revision, tombstones: [],
+  prompts: savedPromptStore.prompts.map((record) => ({ id: record.id, revision: record.revision, size: savedPromptBytes(record) })),
+});
+
+function changeSavedPrompts(path: string, method: string, url: URL, raw: unknown): Response {
+  const reply = (body: unknown, status = 200) => json(body, status, { "cache-control": "no-store" });
+  const held = (id: string) => savedPromptStore.prompts.find((record) => record.id === id) ?? null;
+  const told = () => { savedPromptStore.revision += 1; emitSse({ type: "saved-prompts", revision: savedPromptStore.revision }); };
+  if (path === "/api/saved-prompts/order") {
+    const body = savedPromptOrderBody(raw);
+    if (body === null) return error("invalid_body", "Send { order, expected_revision }", 400);
+    if (body.expected_revision !== savedPromptStore.order_revision) return reply(savedPromptOrderConflict(savedPromptManifest()), 409);
+    savedPromptStore.prompts = [...body.order.flatMap((id) => held(id) ?? []), ...savedPromptStore.prompts.filter((record) => !body.order.includes(record.id))];
+    told();
+    savedPromptStore.order_revision = savedPromptStore.revision;
+    return reply(savedPromptManifest());
+  }
+  const id = url.searchParams.get("id") ?? "";
+  if (method === "GET") return held(id) === null ? error("not_found", "No saved prompt has this id", 404) : reply(held(id));
+  if (method === "DELETE") {
+    const record = held(id);
+    if (record === null || record.revision !== Number(url.searchParams.get("expected_revision"))) return reply(savedPromptConflict(record), 409);
+    savedPromptStore.prompts = savedPromptStore.prompts.filter((other) => other.id !== id);
+    told();
+    return reply({ revision: savedPromptStore.revision });
+  }
+  const body = savedPromptPutBody(raw);
+  if (body === null || savedPromptProblem(body) !== null) return error("invalid_body", "Send { id, title, prompt, expected_revision }", 400);
+  const record = held(body.id);
+  if ((record?.revision ?? 0) !== body.expected_revision) return reply(savedPromptConflict(record), 409);
+  told();
+  const next: SavedPromptRecord = { id: body.id, title: body.title, prompt: body.prompt, revision: savedPromptStore.revision, updated_at: new Date().toISOString() };
+  savedPromptStore.prompts = record === null ? [...savedPromptStore.prompts, next] : savedPromptStore.prompts.map((other) => other.id === body.id ? next : other);
+  return reply({ prompt: next, revision: savedPromptStore.revision });
 }
 
 function paneOf(paneId: string): Pane | undefined {
@@ -1255,6 +1295,13 @@ async function route(url: URL, method: string, init: RequestInit | undefined, in
     try { raw = init?.body ? JSON.parse(String(init.body)) : input instanceof Request ? await input.clone().json() : undefined; }
     catch { return error("invalid_json", "The body is not JSON", 400); }
     return changePreferences(raw);
+  }
+  if (path === "/api/saved-prompts") return json(savedPromptManifest(), 200, { "cache-control": "no-store" });
+  if (path === "/api/saved-prompts/prompt" || path === "/api/saved-prompts/order") {
+    let raw: unknown;
+    try { raw = method === "PUT" ? init?.body ? JSON.parse(String(init.body)) : input instanceof Request ? await input.clone().json() : undefined : undefined; }
+    catch { return error("invalid_json", "The body is not JSON", 400); }
+    return changeSavedPrompts(path, method, url, raw);
   }
   if (path === "/api/herdr/update") return json({ supported: false, phase: "idle", server_version: null, binary_version: null, stale: false, output: null, finished_at: null }, 200, { "cache-control": "no-store" });
   if (path === "/api/portal") return json(demoPortal(), 200, { "cache-control": "no-store" });
