@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "issue": 119,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "004eea48b4a8ea2d1efae63c292240ce01ba5998",
+  "reviewedSha": "87f91022bc552a96f9a10ea32897fd3478c6e3ee",
+  "coverage": {
+    "total_files": 23,
+    "reviewed_files": 23,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 221,
+      "end_line": 243,
+      "category": "bug",
+      "severity": "medium",
+      "content": "A rollback leaves the saved prompts invisible. migrateSavedPrompts runs in createServer (server/index.ts:458-459), before the startup health check, and takes settings.savedPrompts out of preferences.json. If the supervisor then rolls back, or the user downgrades by hand, the previous release reads preferences.json with no list and shows no saved prompts. The data is kept in saved-prompts.json and preferences-before-saved-prompts.json, but no older release reads either file. docs/development.md 'Stored-format changes' says: 'Make old readers safe before the new shape is written ... or keep writing a shape the previous release reads.' A user who re-creates prompts during the rollback gets duplicates under new ids after the next upgrade. Fix: keep a read-only mirror of settings.savedPrompts in preferences.json for one release, or ship the reading side first."
+    },
+    {
+      "path": "shared/preferences.ts",
+      "start_line": 12,
+      "end_line": 16,
+      "category": "bug",
+      "severity": "medium",
+      "content": "Removing savedPrompts from SHARED_SETTING_KEYS changes the existing /api/preferences contract in a way that is not additive. A tab still running the old client after the server updates loses edits without being told: GET no longer returns settings.savedPrompts, so the old rebase empties its list. A PUT carrying savedPrompts is filtered by sharedSettings (shared/preferences.ts:146) and still answered 200, so a prompt the user adds or edits in that tab is dropped while the tab shows it as saved. docs/development.md says routes an existing client uses are 'not removed, renamed or given another meaning'. Fix: have the server either refuse savedPrompts in a preferences PUT (for example 409 or 410 with a code that makes the old tab reload) or route it into the store."
+    },
+    {
+      "path": "src/lib/savedPrompts.ts",
+      "start_line": 146,
+      "end_line": 158,
+      "category": "bug",
+      "severity": "medium",
+      "content": "Two tabs can overwrite each other's outbox. Every changed(true) writes the whole record to localStorage, and reload() replaces this.record with what the other tab wrote, without merging outboxes. Sequence: tab A save() writes outbox X. Before tab B handles the storage event, B persists its own record (for example at the end of a pull at line 348, or in taken()), which has no X. A then gets B's storage event and reload() drops X from memory. When A's 300 ms send timer fires, X is not in the outbox, so the unsent edit is lost with no failure shown. That breaks the guarantee that an unsent edit survives until sent. Fix: in reload(), merge the stored outbox with the in-memory one (keep the newer op per id), or keep the outbox under a key per id."
+    },
+    {
+      "path": "src/lib/savedPrompts.ts",
+      "start_line": 356,
+      "end_line": 402,
+      "category": "bug",
+      "severity": "low",
+      "content": "flush() trusts the record it read before each await, but discard(), settle() or reload() can change the record meanwhile. (a) Line 358: `this.record.outbox[id]!` iterates keys captured before earlier awaits. If the user taps Discard on a second failed prompt while the first is being sent, op is undefined and `op.kind` throws. run() rejects (unhandled from `void this.run()`), and later() is never scheduled for the rest of the outbox. (b) Line 380: if discard('order') runs during api.order, `still` is false and the code writes `{ ...null, base, reference }`, an order_op with no `order`. The loop then sends `order: undefined`; the server answers 400; the client records a non-transient 'order' failure that repeats on every Retry until the user discards again. The same null dereference happens at line 388 (`this.record.order_op!`). Fix: re-check that the op exists after each await, and stop the loop when order_op became null."
+    },
+    {
+      "path": "src/lib/settings.ts",
+      "start_line": 249,
+      "end_line": 252,
+      "category": "bug",
+      "severity": "low",
+      "content": "Nothing on the client is carried into the new outbox. sanitizeSettings drops savedPrompts from ovis:settings, and takePreferences no longer applies a savedPrompts change kept in sessionStorage (ovis:preferences-unsent). Example: the old client was refused a large edit with 413, and the page then reloads onto this release. That edit is dropped instead of entering the outbox, where it could be retried now that the 256 KB limit applies. Before this change it was also lost on reload, so this is not a regression, but the issue's own scenario goes unrecovered."
+    },
+    {
+      "path": "src/lib/useMachineRoster.ts",
+      "start_line": 357,
+      "end_line": 357,
+      "category": "other",
+      "severity": "low",
+      "content": "An old client that receives the new 'saved-prompts' event falls through to the machine-message path (`tell(payload.machine_id)` with undefined, and snapshotRequests.invalidate()). Each notice invalidates the snapshot cache in old tabs and records an `undefined` key in recovery.told. This is harmless but causes extra refetches. Consider sending the notice only to clients that advertise support."
+    },
+    {
+      "path": "src/lib/savedPrompts.ts",
+      "start_line": 320,
+      "end_line": 344,
+      "category": "bug",
+      "severity": "low",
+      "content": "(Accepted, confirmed) A server that answers 404 is marked unsupported, so a newer client against an older PC keeps prompts on this device only. The first pull also fetches changed prompts one at a time (sequential GETs)."
+    },
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 136,
+      "end_line": 145,
+      "category": "performance",
+      "severity": "low",
+      "content": "(Accepted, confirmed) Every put, delete or reorder rewrites the whole saved-prompts.json synchronously. The file can reach 200 x 256 KB (more after a legacy import that is not capped), so each edit can mean tens of MB of synchronous I/O."
+    },
+    {
+      "path": "server/saved-prompts.ts",
+      "start_line": 26,
+      "end_line": 26,
+      "category": "bug",
+      "severity": "low",
+      "content": "(Accepted, confirmed) MAX_BODY_BYTES adds only 16 KB to the prompt limit. A prompt within 256 KB whose JSON escaping (quotes, backslashes, control characters, newlines) adds more than about 16 KB is refused 413 too_large."
+    },
+    {
+      "path": "src/components/SavedPromptsDialog.tsx",
+      "start_line": 202,
+      "end_line": 207,
+      "category": "other",
+      "severity": "low",
+      "content": "(Accepted, confirmed) The dialog does not limit title length (no maxLength or check against MAX_SAVED_PROMPT_TITLE). A long title is saved locally and only then refused by the server with title_too_long."
+    }
+  ]
+}

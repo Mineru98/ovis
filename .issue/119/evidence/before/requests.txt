@@ -1,0 +1,7 @@
+GET /api/preferences 200
+GET /api/preferences 200
+PUT /api/preferences 413
+GET /api/preferences 200
+GET /api/preferences 200
+PUT /api/preferences 413
+PUT /api/preferences 413
