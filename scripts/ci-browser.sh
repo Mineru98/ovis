@@ -204,6 +204,7 @@ run_script scripts/chat-mermaid-remount-demo-regression.ts
 run_script scripts/chat-math-demo-regression.ts
 run_script scripts/terminal-paste-insert-demo-regression.ts
 run_script scripts/composer-fit-demo-regression.ts
+run_script scripts/saved-prompts-row-demo-regression.ts
 run_script scripts/composer-send-demo-regression.ts
 run_script scripts/composer-draft-demo-regression.ts
 run_script scripts/held-rows-demo-regression.ts
