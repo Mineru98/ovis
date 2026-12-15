@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 125,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "85866f50bba30cc3483b671c11851cf996e51022",
+  "reviewedSha": "56244f9ba6d0c908a859c285b3e9fcb748a9b903",
+  "coverage": {
+    "total_files": 3,
+    "reviewed_files": 3,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "scripts/saved-prompts-row-demo-regression.ts",
+      "start_line": 57,
+      "end_line": 77,
+      "category": "test",
+      "severity": "low",
+      "content": "The script only measures rows without a problem note. The row keeps `flex-wrap: wrap` solely so `.saved-prompt-problem-row` (flex-basis: 100%) sits under the controls at full width, and .issue/125/plan.md step 2 lists that as something this script checks. No assertion does: replacing the wrap with `nowrap` would still pass here while squeezing the failure or conflict note into the control line. Add one row with a failed save or a conflict and assert that its controls share one line and the note is below them at the row's width, or drop the claim from the plan."
+    }
+  ]
+}
