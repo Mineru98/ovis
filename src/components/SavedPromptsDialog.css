@@ -104,7 +104,7 @@
 
 .saved-prompt-use {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
