@@ -32,6 +32,8 @@ The card itself is 59.5 px high in every case.
 - `scripts/saved-prompts-row-demo-regression.ts`: new browser regression for the row at both widths
 - `scripts/ci-browser.sh`: runs that script in CI
 
+No changelog entry: the three-row layout came in with #120, which no release has had yet.
+
 ## Verification
 
 - `bun scripts/saved-prompts-row-demo-regression.ts`: fails without the CSS change, passes with it
@@ -43,6 +45,6 @@ The card itself is 59.5 px high in every case.
 
 ## Remaining
 
-- Low review finding: the new script does not check that an error note stays under the row at full width. The UI verifier checked that by hand at 1280, 390 and 320 px.
+- Low review finding: the new script does not check that an error note stays under the row at full width. The UI verifier checked that with its own probe at 1280, 390 and 320 px.
 - Seen by the verifier, outside this change: at 390x844 a synthetic swipe that starts on a card's text does not scroll the list, also on the base. Needs a check on a real phone.
 - Seen by the verifier, outside this change: uncaught errors from `flush` in `src/lib/savedPrompts.ts` when prompts are saved or reordered quickly. `reading 'kind'` also occurs on the base; `reading 'reference'` was seen once, only with this change applied, in a file it does not touch.
