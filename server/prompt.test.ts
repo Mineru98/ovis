@@ -4784,6 +4784,8 @@ describe("an answer and the menu it was made for", () => {
     /** a Hermes pane's Hermes is suspended behind its shell (Ctrl+Z): herdr still names the pane hermes, its foreground is the shell */
     hermesStopped?: boolean;
     hermesArgv?: readonly string[];
+    /** an idle shell holds the pane's input, the agent it named gone or stopped behind it */
+    shellHolds?: boolean;
   }
 
   async function withPane(agent: string, status: string, screen: string, run: (pane: Pane) => Promise<void>): Promise<void> {
@@ -4822,6 +4824,7 @@ describe("an answer and the menu it was made for", () => {
           if (once) return void setTimeout(() => answer({ read: { text: once.text } }), once.delay);
           return void setTimeout(() => answer({ read: { text: request.params.source === "visible" && pane.visibleScreen !== undefined ? pane.visibleScreen : request.params.format === "ansi" ? pane.viewport ?? pane.screen : pane.screen } }), pane.readDelay ?? 0);
         }
+        if (request.method === "pane.process_info" && pane.shellHolds) return answer({ process_info: { shell_pid: 4100, foreground_process_group_id: 4100, foreground_processes: [{ pid: 4100, argv: ["/bin/bash"] }] } });
         if (request.method === "pane.process_info") return answer({ process_info: { foreground_processes: pane.omo?.live ? [{ pid: pane.omo.pid, argv: ["omo"] }]
           : pane.agent === "omp" ? [pane.ompStopped ? { pid: 4100, argv: ["/bin/bash"] } : { pid: 4242, argv: ["omp"] }]
           : pane.agent === "pi" ? [pane.piGone ? { pid: 4100, argv: ["/bin/bash"] } : { pid: 4343, argv: ["node", "/usr/local/bin/pi"] }]
@@ -5427,6 +5430,35 @@ ${omoRule}
       expect(await answer(prompt.id, { custom_text: draft }, { beforeKey })).toEqual(submits
         ? { status: 200, code: undefined } : { status: 409, code: "prompt_changed" });
       expect(pane.sent).toEqual(["down", "down", "enter", text, ...(submits ? ["enter"] : [])]);
+    });
+  });
+
+  // Antigravity 1.6.1 at rest under its [QUESTION] block (dialogs/agy-text-question.ts): answered in its composer
+  test.each([
+    ["a choice by its number", { option_index: 1 }, ["text:2", "enter"]],
+    ["typed words", { custom_text: "둘 다 해 주세요" }, ["text:둘 다 해 주세요", "enter"]],
+  ] as const)("answers Antigravity's [QUESTION] block with %s", async (_name, choice, sent) => {
+    const screen = readFileSync(new URL("./fixtures/agy-1.6.1-text-question.txt", import.meta.url), "utf8");
+    await withPane("agy", "idle", screen, async (pane) => {
+      const prompt = (await card())!;
+      expect(prompt).toMatchObject({ kind: "question", title: "issue-create 성숙도 게이트", custom_option_index: 2 });
+      expect(await answer(prompt.id, choice)).toEqual({ status: 200, code: undefined });
+      expect(pane.sent).toEqual([...sent]);
+    });
+  });
+
+  test("types nothing for Antigravity's [QUESTION] block once it was answered or a shell holds the input", async () => {
+    const screen = readFileSync(new URL("./fixtures/agy-1.6.1-text-question.txt", import.meta.url), "utf8");
+    await withPane("agy", "idle", screen, async (pane) => {
+      const prompt = (await card())!;
+      pane.screen = readFileSync(new URL("./fixtures/agy-1.6.1-text-question-answered.txt", import.meta.url), "utf8");
+      expect(await card()).toBeNull();
+      expect(await answer(prompt.id, { option_index: 0 })).toEqual({ status: 409, code: "prompt_changed" });
+      pane.screen = screen;
+      pane.shellHolds = true;
+      expect(await card()).toBeNull();
+      expect(await answer(prompt.id, { option_index: 0 })).toEqual({ status: 409, code: "prompt_changed" });
+      expect(pane.sent).toEqual([]);
     });
   });
 
