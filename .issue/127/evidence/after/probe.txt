@@ -1,4 +1,4 @@
-commit: 921baa98e
+commit: 63c4aeb4c
 ## agy-1.6.1-text-question.txt
 responder: agy-text-question
 kind: question

@@ -1,16 +1,28 @@
-commit: 921baa98e
+commit: 63c4aeb4c
+$ bun test server/dialogs
  622 pass
  0 fail
-Ran 622 tests across 28 files. [14.94s]
- 26 pass
+Ran 622 tests across 28 files. [14.79s]
+$ bun test server/card-waits.test.ts server/core/status.test.ts
+ 227 pass
  0 fail
-Ran 26 tests across 1 file. [246.00ms]
+Ran 227 tests across 2 files. [7.32s]
+$ bun test server/prompt.test.ts -t Antigravity
  13 pass
  0 fail
-Ran 13 tests across 1 file. [1.93s]
-typecheck exit 0
+Ran 13 tests across 1 file. [1.76s]
+$ bun test server/core/pending-agy-send-now.test.ts server/core/pending-agent-only.test.ts
+ 43 pass
+ 0 fail
+Ran 43 tests across 2 files. [3.58s]
+$ bun test scripts/changelog-fold.test.ts
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [160.00ms]
+$ bun run typecheck
+exit 0
 
-## Full suite: files that fail when run alone (main vs this branch, OVIS_PTY_SIDECAR_BIN set)
+## Full suite (run at 921baa98e, rewritten to 75cf779a2 with the same tree): files that fail when run alone (main vs this branch, OVIS_PTY_SIDECAR_BIN set)
 server/machine-profile-api.contract.test.ts | 63 pass 1 fail | 63 pass 1 fail
 server/claude-session.contract.test.ts | 3 pass 15 fail | 3 pass 15 fail
 server/api.contract.test.ts | 199 pass 1 fail | 199 pass 1 fail
