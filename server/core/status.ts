@@ -11,7 +11,7 @@ import { AgentTaskStatus, isTaskAgent } from "../agent-tasks.ts";
 import { resolvePiRuns } from "../pi-subagents.ts";
 import { resolveAgyStore } from "../agy-store.ts";
 import { BackgroundWait } from "../background-wait.ts";
-import { CardWaits, changedHands, type Roster } from "../card-waits.ts";
+import { CardWaits, changedHands, readsCard, type Roster } from "../card-waits.ts";
 import { busyPanes, DESKTOP_ACTIVITY_FILE, trackDesktopActivity } from "../desktop-activity.ts";
 import { ClaudeSubagentStatus, plain } from "../claude-subagents.ts";
 import { claudeLastTurnEnd, claudeTranscriptStart, type ClaudeTurnEnd } from "../claude-transcript.ts";
@@ -889,15 +889,14 @@ export function createStatusHub<Owner, Lease>({ options, devices, preferences, c
     lifetime: (paneId) => agentLifetime.get(paneId) ?? 0,
   };
   /**
-   * Read: a pane whose agent works or has reported nothing (Codex's question, Claude Code's folder trust), and one that
-   * waits; never an agent at rest or one that reports blocked itself. The panes are the newest snapshot's, with each
-   * agent and status as its own reports made them since, so no snapshot is taken for a read.
+   * Read: a pane `readsCard` picks, and one that waits. The panes are the newest snapshot's, with each agent and status
+   * as its own reports made them since, so no snapshot is taken for a read.
    */
   function cardTick(only?: ReadonlySet<string>): Promise<void> {
     if (cardsStopped || capabilities().agents !== "reported" || lastPanes === null) return Promise.resolve();
     // OmO, GJC and Letta panes have trackers of their own, whose status stands: none is read, and a wait begun before
     // its tracker found the pane ends there
-    cardReading ??= cards.tick(cardRoster, (pane) => pane.agent_status === "working" || pane.agent_status === "unknown", (paneId) => omo.runs(paneId) || gjc.tracks(paneId) || letta.tracks(paneId), only)
+    cardReading ??= cards.tick(cardRoster, readsCard, (paneId) => omo.runs(paneId) || gjc.tracks(paneId) || letta.tracks(paneId), only)
       .catch(() => undefined).finally(() => { cardReading = null; });
     return cardReading;
   }

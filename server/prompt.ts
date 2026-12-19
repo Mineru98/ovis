@@ -3,7 +3,7 @@ import type { HerdrPane, InteractivePrompt, PanePromptResponse, PromptAnswer, Se
 import { labelledAgent } from "../shared/supported-agents.ts";
 import { builtinCommands, cachedPaneCommands } from "./commands.ts";
 import { piRecordText } from "./pi-delivery.ts";
-import { agentProcesses, ompTranscriptPath, paneRunsOmo, readCommandTranscript } from "./conversation.ts";
+import { agentProcesses, agyTranscriptPage, ompTranscriptPath, paneRunsOmo, paneTranscript, readCommandTranscript } from "./conversation.ts";
 import { ConversationNotStarted } from "./conversation-shared.ts";
 import { agentProcessInFront } from "./agent-process.ts";
 import { resolveAgent } from "./pane-context.ts";
@@ -36,6 +36,7 @@ import { executeInteractionPlan } from "./dialogs/interaction-plan.ts";
 import { liveScreen, parsePrompt, promptTailIsActive } from "./dialogs/live.ts";
 import { LETTA_SEARCH_MAX, lettaPick, lettaSearchShown } from "./dialogs/letta.ts";
 import { agyCustomEditorMatches, agySameQuestion, parseAgyQuestion } from "./dialogs/agy.ts";
+import { agyTextQuestionFromReply, agyTextQuestionTail } from "./dialogs/agy-text-question.ts";
 import { codexAsyncAnswerMatches, parseCodexNotes } from "./dialogs/codex.ts";
 import { dshFreeTextRow, dshTypedText } from "./dialogs/dsh.ts";
 import { sameText } from "./dialogs/omo.ts";
@@ -532,7 +533,7 @@ export function answerKeys(prompt: InteractivePrompt, answer: Pick<PromptAnswer,
     }
     // dsh-tui reads a control byte inside the typed run as its key (measured on 0.20.0): ESC [B moves to an option the
     // answer then carries, Ctrl+C or a lone ESC cancels the question
-    if ((parsed.responder === "agy-question" || parsed.responder === "dsh-question") && (/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]|\r(?!\n)/.test(answer.custom_text))) {
+    if ((parsed.responder === "agy-question" || parsed.responder === "agy-text-question" || parsed.responder === "dsh-question") && (/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]|\r(?!\n)/.test(answer.custom_text))) {
       throw new InvalidAnswer("Custom text contains unsupported control characters.");
     }
     // Letta's model search takes each character as a key: a control one is a command there (Enter picks, Esc closes
@@ -1051,6 +1052,19 @@ async function withOmpMarkdown(paneId: string, cwd: string, prompt: InteractiveP
   return { prompt: markdown ? ompMarkdownPrompt(bound, open) : bound, unverified: unverified ?? called.unverified, rebind };
 }
 
+/** The text Antigravity's last reply ends with, as its ledger holds it; null when the last turn is the user's, ends otherwise, or cannot be read. */
+async function agyLastReply(paneId: string): Promise<string | null> {
+  try {
+    const found = await paneTranscript(paneId);
+    if (found.source !== "agy-transcript") return null;
+    const last = (await agyTranscriptPage(found.path)).turns.at(-1);
+    const part = last?.role === "assistant" ? last.parts.at(-1) : undefined;
+    return part?.kind === "text" ? part.text : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readKnownPrompt(
   paneId: string,
   pane: { cwd?: string | null; agent_status?: string; agent_session?: HerdrPane["agent_session"] },
@@ -1319,12 +1333,18 @@ async function readKnownPrompt(
     }
   }
   const held = agent === "claude" ? heldCandidate(paneId) : null;
+  /** Antigravity's last reply as its ledger holds it, once a [QUESTION] block cut off at the screen's top was read there */
+  let agyReply: string | null = null;
   const parseDrawn = (drawn: string): InteractivePrompt | null => {
     if (piNativeAgain) {
       const again = piNativeAgain(drawn);
       return again ? publicPrompt(again) : null;
     }
     const parsed = parseInteractivePrompt(agent, drawn, omoAsks[0] ?? null, omoTrusted, omoAsks, held, pane.agent_status === "working");
+    if (parsed === null && agyReply !== null) {
+      const card = agyTextQuestionFromReply(drawn, agyReply);
+      return card && publicPrompt(card);
+    }
     if (parsed === null && agent === "omp" && settle === "omp-form-draft") {
       const textarea = ompFormTextareaFocus(drawn);
       return textarea ? publicPrompt(textarea) : null;
@@ -1335,6 +1355,11 @@ async function readKnownPrompt(
   };
   let prompt = piNative ? publicPrompt(piNative) : parseDrawn(screen);
   if ((agent === "letta" || agent === "agy" || agent === "devin" || agent === "kiro") && prompt && !parsedByPublicPrompt.get(prompt)?.responder.startsWith(`${agent}-`)) prompt = null;
+  // Antigravity's [QUESTION] block whose first rows a narrow pane or its scrollback cut off: its words are its ledger's
+  if (agent === "agy" && prompt === null && agyTextQuestionTail(screen)?.opened === false) {
+    agyReply = await agyLastReply(paneId);
+    if (agyReply !== null) prompt = parseDrawn(screen);
+  }
   let rebind = (card: InteractivePrompt): InteractivePrompt | null => card;
   if (prompt && agent === "omp") {
     const read = await withOmpMarkdown(paneId, pane.cwd ?? "", prompt, markdown === true, ompBindings);
@@ -1685,7 +1710,7 @@ export async function shownPromptText(pane: HerdrPane, panes: HerdrPane[], optio
 const WAITING_RESPONDERS: ReadonlySet<string> = new Set([
   "claude-approval", "claude-confirm", "claude-plan", "claude-question", "claude-submit", "cmd-question",
   "codex-approval", "codex-question", "codex-async-question", "codex-queued-question", "codex-menu",
-  "agy-question", "agy-approval", "agy-trust", "devin-trust", "hermes-approval", "hermes-question", "hermes-input", "kiro-approval", "omo-question", "omo-review", "omo-pending",
+  "agy-question", "agy-text-question", "agy-approval", "agy-trust", "devin-trust", "hermes-approval", "hermes-question", "hermes-input", "kiro-approval", "omo-question", "omo-review", "omo-pending",
   "omp-approval", "omp-form", "omp-question", "omp-submit", "opencode-v1-question", "opencode-question", "opencode-permission",
 ]);
 

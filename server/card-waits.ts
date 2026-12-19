@@ -65,6 +65,16 @@ export function changedHands(before: Pick<HerdrPane, "agent" | "agent_session">,
   return ran !== null && (runs === null || !sameAsker(ran, runs));
 }
 
+/**
+ * Whether a pane is read for a card: its agent works or has reported nothing (Codex's question, Claude Code's folder
+ * trust), or it is Antigravity at rest, whose [QUESTION] block ends its turn (dialogs/agy-text-question.ts). Never another
+ * agent at rest, nor one that reports blocked itself.
+ */
+export function readsCard(pane: Pick<HerdrPane, "agent" | "agent_status">): boolean {
+  return pane.agent_status === "working" || pane.agent_status === "unknown"
+    || (pane.agent === "agy" && (pane.agent_status === "idle" || pane.agent_status === "done"));
+}
+
 export class CardWaits {
   private readonly waits = new Map<string, Wait>();
   /** panes a card's answer went to since their last read that found no card */

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CardWaits, type CardRead, type Roster } from "./card-waits.ts";
+import { CardWaits, readsCard, type CardRead, type Roster } from "./card-waits.ts";
 import { codexQueuedPrompt } from "./codex-queue.ts";
 import { finishPrompt, publicPrompt } from "./dialogs/shared.ts";
 import * as service from "./opencode-service.ts";
@@ -253,5 +253,37 @@ describe("a wait on a card", () => {
     // a pane that waits is read whatever its agent says now, so that its wait can end
     await cards.tick(listed(() => [pane("codex", "idle")]), atRest);
     expect(read).toEqual(["t1", "t1"]);
+  });
+
+  // Antigravity 1.6.1 at rest under its [QUESTION] block (dialogs/agy-text-question.ts), then the same pane after `1` was sent
+  it("reads Antigravity at rest, blocked on its [QUESTION] block until it is answered or a turn begins", async () => {
+    const agy = (name: string) => readFileSync(join(import.meta.dir, "fixtures", `agy-1.6.1-text-question${name}.txt`), "utf8");
+    expect(readsCard(pane("agy", "idle"))).toBe(true);
+    expect(readsCard(pane("agy", "done"))).toBe(true);
+    expect(readsCard(pane("agy", "blocked"))).toBe(false);
+    expect(readsCard(pane("claude", "idle"))).toBe(false);
+    let screen = agy("");
+    const told: [string, boolean][] = [];
+    const cards = new CardWaits(async () => {
+      const prompt = parseInteractivePrompt("agy", screen);
+      return prompt ? { kind: waitingKindOf(prompt)!, id: prompt.id } : null;
+    }, (paneId, waiting) => { told.push([paneId, waiting]); });
+    const snapshot = (panes: HerdrPane[]) => ({ panes, agents: panes.map(({ pane_id, agent, agent_status }) => ({ pane_id, agent, agent_status })) }) as unknown as SessionSnapshot;
+    await cards.tick(listed(() => [pane("agy", "idle")]), readsCard);
+    expect(cards.apply(snapshot([pane("agy", "idle")])).panes[0]).toMatchObject({ agent_status: "blocked", agent_kind: "question" });
+    // answered from its card: the first read without the block ends the wait
+    cards.answer("t1", cards.generation("t1")!);
+    screen = agy("-answered");
+    await cards.tick(listed(() => [pane("agy", "working")]), readsCard);
+    expect(told).toEqual([["t1", true], ["t1", false]]);
+    expect(cards.apply(snapshot([pane("agy", "idle")])).panes[0]).toMatchObject({ agent_status: "idle" });
+    // asked again, then answered in its terminal: a turn begins, and two reads without the block end the wait
+    screen = agy("");
+    await cards.tick(listed(() => [pane("agy", "done")]), readsCard);
+    screen = agy("-answered");
+    await cards.tick(listed(() => [pane("agy", "working")]), readsCard);
+    expect(cards.waiting("t1")).toBe(true);
+    await cards.tick(listed(() => [pane("agy", "idle")]), readsCard);
+    expect(told).toEqual([["t1", true], ["t1", false], ["t1", true], ["t1", false]]);
   });
 });
