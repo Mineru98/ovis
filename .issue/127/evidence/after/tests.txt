@@ -1,8 +1,44 @@
- 62 pass
+commit: 921baa98e
+ 622 pass
  0 fail
-Ran 62 tests across 4 files. [113.00ms]
+Ran 622 tests across 28 files. [14.94s]
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [246.00ms]
  13 pass
  0 fail
-Ran 13 tests across 1 file. [1.84s]
-$ bun scripts/typecheck.ts
+Ran 13 tests across 1 file. [1.93s]
 typecheck exit 0
+
+## Full suite: files that fail when run alone (main vs this branch, OVIS_PTY_SIDECAR_BIN set)
+server/machine-profile-api.contract.test.ts | 63 pass 1 fail | 63 pass 1 fail
+server/claude-session.contract.test.ts | 3 pass 15 fail | 3 pass 15 fail
+server/api.contract.test.ts | 199 pass 1 fail | 199 pass 1 fail
+
+## Files that failed only inside the one-process full run, run alone (main | branch)
+server/agent-tools/drivers/claude-model.test.ts | 6 pass 0 fail | 6 pass 0 fail
+server/core/agent-input-send.test.ts | 40 pass 0 fail | 40 pass 0 fail
+server/core/claude-dialog-send.test.ts | 8 pass 0 fail | 8 pass 0 fail
+server/core/claude-draft-send.test.ts | 4 pass 0 fail | 4 pass 0 fail
+server/core/closed-pane-alert.test.ts | 16 pass 0 fail | 16 pass 0 fail
+server/core/codex-reconciliation.test.ts | 17 pass 0 fail | 17 pass 0 fail
+server/core/input-receipt.test.ts | 8 pass 0 fail | 8 pass 0 fail
+server/core/omp-submit.test.ts | 26 pass 0 fail | 26 pass 0 fail
+server/core/outcome-delivery.test.ts | 28 pass 0 fail | 28 pass 0 fail
+server/core/pending-agent-only.test.ts | 36 pass 0 fail | 36 pass 0 fail
+server/core/pending-agy-send-now.test.ts | 7 pass 0 fail | 7 pass 0 fail
+server/core/pending-omp-start.test.ts | 76 pass 0 fail | 76 pass 0 fail
+server/core/status.test.ts | 201 pass 0 fail | 201 pass 0 fail
+server/core/terminal-mirror.test.ts | 10 pass 0 fail | 10 pass 0 fail
+server/dialogs/hermes-outcome.test.ts | 11 pass 0 fail | 11 pass 0 fail
+server/dialogs/pi-ask-enter-guard.test.ts | 1 pass 0 fail | 1 pass 0 fail
+server/dialogs/pi-ask-route.test.ts | 40 pass 0 fail | 40 pass 0 fail
+server/dialogs/pi-questionnaire-route.test.ts | 34 pass 0 fail | 34 pass 0 fail
+server/herdr/client.test.ts | 16 pass 0 fail | 16 pass 0 fail
+server/herdr-core/runtime.test.ts | 16 pass 0 fail | 16 pass 0 fail
+server/herdr/rpc-write.test.ts | 5 pass 0 fail | 5 pass 0 fail
+server/pending-input.contract.test.ts | 132 pass 0 fail | 132 pass 0 fail
+shared/ghostty/engine.test.ts | 38 pass 0 fail | 38 pass 0 fail
+server/dsh-http.test.ts | 10 pass 0 fail | 10 pass 0 fail
+server/opencode-prompt-wake.contract.test.ts | 6 pass 0 fail | 6 pass 0 fail
+server/opencode-result-events.contract.test.ts | 4 pass 0 fail | 4 pass 0 fail
