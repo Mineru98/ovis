@@ -75,10 +75,17 @@ test("reads unnumbered choices, by bullet or under the question, and answers the
   expect(answerKeys(bullets, { option_index: 0 })).toEqual([{ text: "Bun test (Recommended)" }, { keys: ["enter"] }]);
   expect(() => answerKeys(bullets, { custom_text: "Jest" })).toThrow("This prompt does not accept a custom answer.");
 
-  const plain = parseInteractivePrompt("agy", screenOf("[QUESTION]\nShip it now?\nYes\nNo — wait for review\nOther: type an answer\n[/QUESTION]"))!;
+  // choices with no mark are the ledger's: a row the screen wrapped would read as a choice of its own
+  const block = "[QUESTION]\nShip it now?\nYes\nNo — wait for review\nOther: type an answer\n[/QUESTION]";
+  expect(parseInteractivePrompt("agy", screenOf(block))).toBeNull();
+  const plain = publicPrompt(agyTextQuestionFromReply(screenOf(block), block)!);
   expect(plain).toMatchObject({ title: "Question", question: "Ship it now?", custom_option_index: 2 });
   expect(plain.options).toEqual([{ label: "Yes", description: null }, { label: "No", description: "wait for review" }]);
   expect(answerKeys(plain, { option_index: 1 })).toEqual([{ text: "No" }, { keys: ["enter"] }]);
+  const wrapped = "[QUESTION]\nShip it?\nYes, ship it to production right away\nNo\n[/QUESTION]";
+  const narrowScreen = screenOf(wrapped.replace("right away", "right\naway"));
+  expect(parseInteractivePrompt("agy", narrowScreen)).toBeNull();
+  expect(agyTextQuestionFromReply(narrowScreen, wrapped)!.options.map((option) => option.label)).toEqual(["Yes, ship it to production right away", "No"]);
 });
 
 test("reads no card from a block it cannot tell the choices of", () => {

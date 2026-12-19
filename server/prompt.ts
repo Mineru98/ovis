@@ -1355,8 +1355,9 @@ async function readKnownPrompt(
   };
   let prompt = piNative ? publicPrompt(piNative) : parseDrawn(screen);
   if ((agent === "letta" || agent === "agy" || agent === "devin" || agent === "kiro") && prompt && !parsedByPublicPrompt.get(prompt)?.responder.startsWith(`${agent}-`)) prompt = null;
-  // Antigravity's [QUESTION] block whose first rows a narrow pane or its scrollback cut off: its words are its ledger's
-  if (agent === "agy" && prompt === null && agyTextQuestionTail(screen)?.opened === false) {
+  // Antigravity's [QUESTION] block whose first rows a narrow pane or its scrollback cut off, or whose choices have no mark
+  // the screen's wrapping could split: its words are its ledger's
+  if (agent === "agy" && prompt === null && agyTextQuestionTail(screen) !== null) {
     agyReply = await agyLastReply(paneId);
     if (agyReply !== null) prompt = parseDrawn(screen);
   }

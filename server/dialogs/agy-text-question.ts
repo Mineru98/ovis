@@ -41,7 +41,8 @@ type Choice = { label: string; description: string | null; answer: string };
 /**
  * The block's rows (between its markers, the `[QUESTION]` row first) made a card: a choice row starts with its number, a
  * bullet, or, where neither shows, is any row under the last one asking (`?`); a row that starts none is the one above it
- * wrapped. `width`: the pane's, for joining a choice wrapped on the screen; 0 for the ledger's rows, which are whole.
+ * wrapped. `width`: the pane's, for joining a choice wrapped on the screen; 0 for the ledger's rows, which are whole. Choices
+ * with no mark are read from the ledger alone: on the screen a choice wrapped onto a second row would read as two.
  */
 export function agyTextQuestion(rows: readonly string[], width: number, source: string): ParsedPrompt | null {
   const header = OPEN_RE.exec(cleanLine(rows[0] ?? ""));
@@ -54,7 +55,7 @@ export function agyTextQuestion(rows: readonly string[], width: number, source: 
   const lastAsking = findLastIndex(asked, (row) => /[?？]$/u.test(row));
   const start = numbered >= 0 ? numbered : bulleted >= 0 ? bulleted : lastAsking + 1;
   // no question above the choices, or none asked where the choices have no mark
-  if (start <= 0) return null;
+  if (start <= 0 || (numbered < 0 && bulleted < 0 && width > 0)) return null;
 
   const groups: { number: number | null; rows: string[] }[] = [];
   for (const row of asked.slice(start)) {
@@ -148,7 +149,8 @@ export function parseAgyTextQuestion(screen: string): ParsedPrompt | null {
 
 /**
  * The question of the reply the ledger holds last (`reply`, its text), while the screen ends with that block: the screen's
- * rows of it, however many a narrow pane or its scrollback leaves, are the end of its words. A reply answered since, or
+ * rows of it, however many a narrow pane or its scrollback leaves, or all of them where its choices have no mark, are the
+ * end of its words. A reply answered since, or
  * another one, is not on the screen's end, and no card comes of it.
  */
 export function agyTextQuestionFromReply(screen: string, reply: string): ParsedPrompt | null {
