@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "issue": 127,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "a4b50e0cd2546b20fd0d7843dc3a70d4b997686f",
+  "reviewedSha": "ac6c1e652b2cd5d35bb857fd57a88ab2af1cb2be",
+  "coverage": {
+    "total_files": 7,
+    "reviewed_files": 7,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 97,
+      "end_line": 98,
+      "category": "bug",
+      "severity": "medium",
+      "content": "The custom answer (and an unnumbered choice's label) goes into Antigravity's main composer as raw typed text, followed by Enter about 30 ms later (prompt.ts sendStep). The chat's own path into that same kind of composer (server/core/pending.ts:973) sends a bracketed paste through closeMention, with a settle wait before Enter, because a TUI composer reads some text as commands: a leading `/` opens the slash-command palette, a trailing `@word` opens file suggestions that the Enter then accepts (composer.ts:54-65 documents this), and an Enter that arrives with a fast raw run can be read as a newline. Here the text is not wrapped and closeMention is not applied. So a typed answer like `/compact later` or `use @src/app.ts` can run a command or pick a suggestion instead of sending the answer, and a long answer can stay in the composer unsent. The control-character check at prompt.ts:536 does not cover this. Consider sending `\\u001b[200~${closeMention(typed(text))}\\u001b[201~`, the way the chat send does, or rejecting answers that start with `/`, `!` or `@`."
+    },
+    {
+      "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 60,
+      "end_line": 70,
+      "category": "bug",
+      "severity": "low",
+      "content": "When choices are numbered or bulleted, every unmarked row after the first choice is joined to the previous choice (line 69). That includes a closing sentence the model writes after the list and before `Other:` or `[/QUESTION]`. I confirmed with a probe: `[QUESTION] T / Pick? / 1. A / 2. B / Reply with the number. / [/QUESTION]` gives options [\"A\", \"B Reply with the number.\"]. The typed answer (\"2\") is still correct, but the card shows a wrong label, and on the screen path the joined text also changes the card id. A row that is not indented under a wrapped choice could end the list instead, or the trailing rows could be kept as body text."
+    },
+    {
+      "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 156,
+      "end_line": 163,
+      "category": "bug",
+      "severity": "low",
+      "content": "agyTextQuestionFromReply accepts an empty screen tail as evidence: `words(block).endsWith(\"\")` is always true. agyTextQuestionTail returns `rows: []` (opened false) whenever the row right above `[/QUESTION]` is a rule, a `> ` echo or another `[/QUESTION]`, or when `[/QUESTION]` is the first visible row. A probe with the screen `rule / [/QUESTION] / composer / status` matched an unrelated ledger block (`[QUESTION] Old ...`) and returned its card. Then nothing on the screen ties the card to the ledger's words, and the stale check rests only on the ledger's last part ending with a block. Requiring at least one screen row of the block (`tail.rows.some(Boolean)`) would close this."
+    },
+    {
+      "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 53,
+      "end_line": 58,
+      "category": "bug",
+      "severity": "low",
+      "content": "For unmarked choices (the ledger path, width 0), the choices start below the last row that ends in `?`. If a choice itself ends in `?` (for example `Ship it?` / `Wait`), every choice above it is read as part of the question. A probe of `[QUESTION] / What now? / Ship it? / Wait` gave question \"What now?\\nShip it?\" and only one option, `Wait`. Then the card offers a different set of answers than the model asked. This form is rare, but the result is silently wrong, not null."
+    },
+    {
+      "path": "server/prompt.ts",
+      "start_line": 1056,
+      "end_line": 1066,
+      "category": "performance",
+      "severity": "low",
+      "content": "agyLastReply runs on every readKnownPrompt of an agy pane whose screen ends with `[/QUESTION]` but does not parse from the screen. By design that includes every block with unmarked choices and every clipped block. card-waits now reads idle and done agy panes (readsCard), so it runs on each card tick (CARD_READ_MS 1 s for shown panes, every third tick for all) and on each verifyThenSend look during an answer. Each call is `paneTranscript(paneId)` with no snapshot, which takes a fresh `sessionSnapshot()` herdr RPC plus the transcript lookup, followed by an `agyTranscriptPage` ledger read. The answer could be cached per pane, keyed by the ledger's version or mtime and the screen tail, or the snapshot the caller already has could be passed in."
+    },
+    {
+      "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 150,
+      "end_line": 155,
+      "category": "documentation",
+      "severity": "low",
+      "content": "The doc comment is broken mid-sentence: \"... are the end of its words. A reply answered since, or\" ends line 153 and \"another one, is not on the screen's end\" goes on at line 154. It reads like a leftover from re-wrapping; join the lines."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+commit: ac6c1e652
+## agy-1.6.1-text-question.txt
+responder: agy-text-question
+kind: question
+title: issue-create 성숙도 게이트
+question: 저장소를 확인했습니다.
+GitHub 이슈를 먼저 등록하고 진행할까요?
+option 0: 이슈를 먼저 등록하고 진행 (권장) | 작업을 나누어 등록한 뒤 착수합니다.
+option 1: 이슈 등록 없이 바로 진행 | 현재 브랜치에서 바로 구현합니다.
+custom_option_index: 2
+waiting kind: question
+answer option 0: [{"text":"1"},{"keys":["enter"]}]
+answer custom: [{"text":"둘 다 해 주세요"},{"keys":["enter"]}]
+
+## agy-1.6.1-text-question-narrow.txt
+responder: agy-text-question
+kind: question
+title: issue-create 성숙도 게이트
+question: 저장소를 확인했습니다.
+GitHub 이슈를 먼저 등록하고 진행할까요?
+option 0: 이슈를 먼저 등록하고 진행 (권장) | 작업을 나누어 등록한 뒤 착수합니다.
+option 1: 이슈 등록 없이 바로 진행 | 현재 브랜치에서 바로 구현합니다.
+custom_option_index: 2
+waiting kind: question
+answer option 0: [{"text":"1"},{"keys":["enter"]}]
+answer custom: [{"text":"둘 다 해 주세요"},{"keys":["enter"]}]
+

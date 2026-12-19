@@ -1,0 +1,8 @@
+ 62 pass
+ 0 fail
+Ran 62 tests across 4 files. [113.00ms]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [1.84s]
+$ bun scripts/typecheck.ts
+typecheck exit 0
