@@ -24,6 +24,7 @@ Typing `1` and Enter into agy 1.6.1's composer under the block was also tried by
 - `server/prompt.ts`: falls back to the ledger's last reply (`paneTranscript` + `agyTranscriptPage`) when the screen ends with a block it cannot read whole, adds the responder to `WAITING_RESPONDERS`, and adds it to the control-character check for typed answers.
 - `server/card-waits.ts`, `server/core/status.ts`: `readsCard` now picks agy panes that are `idle`/`done` as well as working or unknown panes.
 - Tests: `server/dialogs/agy-text-question.test.ts` (new), `server/card-waits.test.ts`, `server/prompt.test.ts`, `server/dialogs/registry.test.ts` (the reader snapshot and agy's reader order now list `agy-text-question`), and four agy 1.6.1 fixtures (account and paths replaced with example values).
+- `changelog.d/agy-text-question.md` (new): the `### Added` entry for the release notes.
 
 ## Verification
 
@@ -45,13 +46,19 @@ Typing `1` and Enter into agy 1.6.1's composer under the block was also tried by
 - Code review (`issue-review`, independent subagent):
   - First pass: critical 0 / high 0 / medium 1 / low 2. The medium finding was fixed in `ac6c1e652`: an unmarked choice wrapped on a narrow screen read as two choices. Unmarked choices are now read from the ledger only.
   - Second pass: critical 0 / high 0 / medium 1 / low 5.
-  - Third pass, on `921baa98e` after the registry fix: critical 0 / high 0 / medium 2 / low 5. Its findings and the second pass's are listed below.
+  - Third pass, on `921baa98e` after the registry fix: critical 0 / high 0 / medium 2 / low 5.
+  - Fourth pass, on `5304808f2` with the changelog fragment: critical 0 / high 0 / medium 2 / low 7. It found that the fragment overstated custom answers, and the wording was fixed in `090939a9c`.
+  - Fifth pass, on `090939a9c` (the final code): critical 0 / high 0 / medium 0 / low 6. It found that the changelog now matches the code.
+  - Every finding still open from any pass is listed below, with the severity the pass that found it gave.
 
 ## Remaining issues
 
 - (medium) A typed custom answer, and an unnumbered choice's words, go into agy's composer as raw text with Enter about 30 ms later. The chat's own send uses a bracketed paste and `closeMention`. So an answer that starts with `/` or ends with an `@mention` could run a command or pick a suggestion.
 - (medium) A block whose question sits only on the `[QUESTION]` header row, such as `[QUESTION] Which branch?` followed by numbered choices, gives no card. Nothing is typed, but the pane does not show as waiting.
 - (low) When the question text itself holds a numbered list, choices are taken to start at that list, the real choices break the numbering, and the block gives no card.
+- (low) For a block read from the conversation history (clipped, or with unmarked choices), the chat-send guard holds queued messages only once the card check has begun its wait. In the short gap between agy going idle and that check, a queued chat message could be typed in as the answer.
+- (low) On the screen path the question keeps the pane's line breaks: wrapped choices are re-joined, the question is not. A numbered `3. Other:` row is not taken as the custom-answer row.
+- (low) After the answer's text is typed, Enter is sent without re-reading the composer: `agy-text-question` is not in the responder lists that check the composer before Enter, as the native `agy-question` does. Anything typed into the composer in between would be submitted with the answer.
 - (low) With numbered or bulleted choices, a closing sentence after the last choice is joined to that choice's label.
 - (low) `agyTextQuestionFromReply` accepts a screen tail with no visible rows: an empty suffix always matches.
 - (low) Among unmarked choices, a choice that ends in `?` is read as part of the question, together with every choice above it.
