@@ -6,7 +6,7 @@ Ovis now reads Antigravity's text fallback question, `[QUESTION] ... [/QUESTION]
 
 This change is backend-only, so the evidence is text measured with a probe rather than screenshots. The probe feeds real Antigravity 1.6.1 screens, recorded in an isolated tmux (not herdr, not the user's session), to `parseInteractivePrompt("agy", …)` and `answerKeys`. The parser is deterministic, so one run per state is enough: the same input always gives the same output.
 
-| Screen | Before (`a4b50e0cd`) | After (`921baa98e`) |
+| Screen | Before (`a4b50e0cd`) | After (`63c4aeb4c`) |
 | --- | --- | --- |
 | 120 columns, whole block | `prompt: null` | `agy-text-question`, `kind: question`, two options + custom (`custom_option_index: 2`), waiting kind `question` |
 | 48 columns, choices wrapped | `prompt: null` | the same card, with wrapped choices joined |
@@ -30,7 +30,7 @@ Typing `1` and Enter into agy 1.6.1's composer under the block was also tried by
 
 - `bun test server/dialogs`: 622 pass, 0 fail.
   - The first report did not run this directory. The merge check later found that `registry.test.ts` failed 3 tests on this branch, because its reader snapshot did not list the new reader.
-  - Fixed in `921baa98e`.
+  - Fixed in `75cf779a2`.
 - `bun test server/card-waits.test.ts`: 26 pass, 0 fail.
 - `bun test server/prompt.test.ts -t Antigravity`: 13 pass, 0 fail. This covers the answer route:
   - A number or typed text goes out, followed by Enter.
@@ -46,9 +46,10 @@ Typing `1` and Enter into agy 1.6.1's composer under the block was also tried by
 - Code review (`issue-review`, independent subagent):
   - First pass: critical 0 / high 0 / medium 1 / low 2. The medium finding was fixed in `ac6c1e652`: an unmarked choice wrapped on a narrow screen read as two choices. Unmarked choices are now read from the ledger only.
   - Second pass: critical 0 / high 0 / medium 1 / low 5.
-  - Third pass, on `921baa98e` after the registry fix: critical 0 / high 0 / medium 2 / low 5.
-  - Fourth pass, on `5304808f2` with the changelog fragment: critical 0 / high 0 / medium 2 / low 7. It found that the fragment overstated custom answers, and the wording was fixed in `090939a9c`.
-  - Fifth pass, on `090939a9c` (the final code): critical 0 / high 0 / medium 0 / low 6. It found that the changelog now matches the code.
+  - Third pass, on `75cf779a2` after the registry fix: critical 0 / high 0 / medium 2 / low 5.
+  - Fourth pass, on `ce7e3aa45` with the changelog fragment: critical 0 / high 0 / medium 2 / low 7. It found that the fragment overstated custom answers, and the wording was fixed in `54015c038`.
+  - Fifth pass, on `54015c038` (the final code): critical 0 / high 0 / medium 0 / low 6. It found that the changelog now matches the code.
+  - The branch history was then rewritten only to put three evidence commits' subjects in English (the trees are unchanged), so the hashes above are the rewritten ones. A sixth pass recorded the review again on `54015c038`: critical 0 / high 0 / medium 1 / low 5. Its result is in `review.json`.
   - Every finding still open from any pass is listed below, with the severity the pass that found it gave.
 
 ## Remaining issues
@@ -59,6 +60,7 @@ Typing `1` and Enter into agy 1.6.1's composer under the block was also tried by
 - (low) For a block read from the conversation history (clipped, or with unmarked choices), the chat-send guard holds queued messages only once the card check has begun its wait. In the short gap between agy going idle and that check, a queued chat message could be typed in as the answer.
 - (low) On the screen path the question keeps the pane's line breaks: wrapped choices are re-joined, the question is not. A numbered `3. Other:` row is not taken as the custom-answer row.
 - (low) After the answer's text is typed, Enter is sent without re-reading the composer: `agy-text-question` is not in the responder lists that check the composer before Enter, as the native `agy-question` does. Anything typed into the composer in between would be submitted with the answer.
+- (low) The upward scan stops at any row starting with `> `. A quoted line inside the question block is read as the user's own message, and a fully visible block is then treated as cut off and read from the ledger.
 - (low) With numbered or bulleted choices, a closing sentence after the last choice is joined to that choice's label.
 - (low) `agyTextQuestionFromReply` accepts a screen tail with no visible rows: an empty suffix always matches.
 - (low) Among unmarked choices, a choice that ends in `?` is read as part of the question, together with every choice above it.

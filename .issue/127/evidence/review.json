@@ -5,7 +5,7 @@
   "status": "reviewed",
   "base": "main",
   "mergeBase": "a4b50e0cd2546b20fd0d7843dc3a70d4b997686f",
-  "reviewedSha": "090939a9c3039939146a06bdff1196ea31f5b4fc",
+  "reviewedSha": "54015c038867ab9da66866963bc8c5f222084b9c",
   "coverage": {
     "total_files": 7,
     "reviewed_files": 7,
@@ -14,51 +14,51 @@
   "findings": [
     {
       "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 97,
+      "end_line": 98,
+      "category": "bug",
+      "severity": "medium",
+      "content": "The answer is typed raw into Antigravity's main composer ({ text } followed at once by Enter). That composer is the agent's normal chat input. A custom answer that starts with `/` or `!`, or ends with an `@mention`, can open the slash-command palette, run a shell command or leave file suggestions open, so the Enter picks a suggestion or runs a command instead of sending the answer. An unnumbered choice's label typed as the answer has the same risk. The normal chat path for the same composer (server/core/pending.ts ~973) sends a bracketed paste through closeMention() and waits SUBMIT_DELAY_MS before the Enter, because a TUI can read an Enter that arrives with the text as a newline. The fallback-gjc-menu answer in prompt.ts:564 also uses a bracketed paste for this reason. Use a bracketed paste plus closeMention here, or reject custom text that starts with a command prefix, so the answer cannot run something the user did not mean."
+    },
+    {
+      "path": "server/dialogs/agy-text-question.ts",
       "start_line": 156,
       "end_line": 162,
       "category": "bug",
       "severity": "low",
-      "content": "agyTextQuestionFromReply accepts a screen tail that shows none of the block's words. agyTextQuestionTail breaks its upward scan at the first row that is `[/QUESTION]`, a solid rule or a `> ` row. When that row sits directly above the closing `[/QUESTION]`, tail.rows is [] and words(tail.rows) is \"\". `words(block).endsWith(\"\")` is always true, so whatever block the ledger's last reply ends with becomes a card, with nothing on screen to back it. The case is rare (for example, a wrapped user echo whose last row is exactly `[/QUESTION]` above an at-rest composer). Still, the ledger path is meant to bind the card to what the screen ends with, so it should fail closed: require words(tail.rows) to be non-empty, ideally at least one choice row."
+      "content": "agyTextQuestionFromReply accepts the ledger's block whenever words(block).endsWith(words(tail.rows)). When agyTextQuestionTail returns no rows (`[/QUESTION]` sits right under a rule, a `> ` row or the screen's top row, so the loop at lines 126-131 stops at once), the check is `endsWith(\"\")`. That is always true, so any last reply in the ledger that ends with a [QUESTION] block becomes a card, with nothing on the screen to tie it to that reply. Require at least one non-empty tail row (or an opened tail) before trusting the ledger, so the stale-block check fails closed."
     },
     {
       "path": "server/dialogs/agy-text-question.ts",
-      "start_line": 53,
-      "end_line": 69,
+      "start_line": 126,
+      "end_line": 131,
       "category": "bug",
       "severity": "low",
-      "content": "The choice heuristics can turn prose into choices. (1) With unmarked choices (ledger only), every row under the last row ending in `?` becomes a choice. A question followed by an explanatory row (\"Ship it now?\\nThis deploys to production.\\nYes\\nNo\") offers \"This deploys to production.\" as an answer, and picking it types that sentence into the composer. (2) In bullet mode, the first bullet anywhere in the body starts the choices, so a bulleted context list above the real choices becomes options. (3) In numbered mode, any closing row after the last choice and before `Other:`/`[/QUESTION]` (e.g. \"번호로 답해 주세요.\") is appended to the last choice's description (line 69). These keep the parse permissive rather than failing closed on ambiguous blocks. Consider requiring the choice rows to run contiguously up to Other/close, and refusing unmarked blocks where a non-choice-looking row follows the asking row."
+      "content": "The upward scan stops at any row that, after cleanLine's trim, starts with `> ` or is a solid rule. This is meant to find the user's echoed message above the reply. But the reply itself is indented two columns and then trimmed, so a markdown blockquote line (`> note`) inside the question block also stops the scan. The tail then looks clipped (opened: false) even though the screen shows the whole block, and the card depends on the ledger read alone. To tell the user's echo apart, check the raw line's indentation (the echo starts in column 0, the reply in column 2) instead of the trimmed row."
     },
     {
       "path": "server/dialogs/agy-text-question.ts",
-      "start_line": 56,
-      "end_line": 56,
-      "category": "style",
+      "start_line": 61,
+      "end_line": 70,
+      "category": "bug",
       "severity": "low",
-      "content": "Nested ternary (`numbered >= 0 ? numbered : bulleted >= 0 ? bulleted : lastAsking + 1`), which the review rules prohibit. Split it into an if/else or a small helper."
+      "content": "With numbered (or bulleted) choices, every unmarked row after the first choice is added to the choice above it (line 69). A trailing sentence before `Other:` or `[/QUESTION]`, such as `Reply with the number.`, therefore becomes part of the last choice's description. The card then shows text the model never meant as part of that choice. Stopping the last group at a blank source line in the ledger, or at a row with the reply's original indentation, would keep such a line out of the choice."
     },
     {
-      "path": "server/prompt.ts",
-      "start_line": 1056,
-      "end_line": 1062,
+      "path": "server/dialogs/agy-text-question.ts",
+      "start_line": 79,
+      "end_line": 79,
+      "category": "bug",
+      "severity": "low",
+      "content": "When the block is read from the screen (width > 0), the question is built as asked.slice(0, start).join(\"\\n\"), not with joinWrapped. A question row that a narrow pane wrapped is shown with line breaks in the middle of the sentence, and the same block read from the ledger shows different question text. The id stays the same because it removes whitespace. Join the screen's wrapped question rows with joinWrapped(…, width), as the choices are joined at line 72."
+    },
+    {
+      "path": "server/card-waits.ts",
+      "start_line": 73,
+      "end_line": 76,
       "category": "performance",
       "severity": "low",
-      "content": "agyLastReply calls paneTranscript(paneId) with no snapshot, so each call makes a fresh herdr session.snapshot RPC and then reads the Agy history projection (agyTranscriptPage). It runs on every readKnownPrompt where the screen ends with an at-rest `[/QUESTION]` tail that the screen alone cannot parse (lines 1360-1362): a clipped block or unmarked choices. With readsCard now selecting idle/done agy panes, that is every card tick (CARD_READ_MS = 1000 for watched panes) plus every verifying read during an answer, for as long as the card stays up. Pass the snapshot or panes already at hand, or cache the reply by transcript version, so a waiting card does not cost a snapshot RPC and a history read every second."
-    },
-    {
-      "path": "server/prompt.ts",
-      "start_line": 2409,
-      "end_line": 2415,
-      "category": "bug",
-      "severity": "low",
-      "content": "`agy-text-question` is in neither checkBeforeText nor the editorAnswer responder list. Its steps are [{text}, Enter]: only the first (text) step goes through verifyThenSend. Once that write commits, the Enter goes through the else branch at lines 2583-2590 with only guardKey, and nothing checks the composer. Anything else that lands in the composer between the paste and the Enter (another client, a key typed in the terminal) is submitted with the answer. The native agy-question checks its write-in contents before the Enter (agyCustomEditorMatches). Consider checking that the composer row reads `> <answer>` before sending the Enter for this responder, at least for custom_text."
-    },
-    {
-      "path": "server/dialogs/agy-text-question.ts",
-      "start_line": 18,
-      "end_line": 19,
-      "category": "documentation",
-      "severity": "low",
-      "content": "The header comment says the screen \"wraps a long row with no indent\", but the committed 1.6.1 fixtures (agy-1.6.1-text-question-narrow.txt, -clipped.txt) show wrapped continuation rows with the same two-column indent as the reply (e.g. \"  작업을 나누어 등록한 뒤 착수합니다.\"). Reword it (for example: no hanging indent under the choice's text). Also, the agyTextQuestionFromReply comment at lines 150-155 has a stray line break mid-sentence (\"A reply answered since, or\\n * another one\")."
+      "content": "readsCard now picks every idle or done agy pane on every card tick, not only the ones whose screen ends with a [QUESTION] block. Each such tick runs readKnownPrompt: liveScreen, idleShellHoldsInput process lookups (prompt.ts:840/1406) and the other agy readers. When the tail matches but the screen parse fails (a clipped or unmarked block), prompt.ts:1360-1363 also re-reads and pages the agy transcript (agyLastReply) on every tick. Idle agy panes were not read before this change. Consider caching agyLastReply by transcript mtime or by the tail's text, so a resting pane does not re-parse its ledger every tick."
     }
   ]
 }
