@@ -6,7 +6,7 @@ Ovis now reads Antigravity's text fallback question, `[QUESTION] ... [/QUESTION]
 
 This change is backend-only, so the evidence is text measured with a probe rather than screenshots. The probe feeds real Antigravity 1.6.1 screens, recorded in an isolated tmux (not herdr, not the user's session), to `parseInteractivePrompt("agy", …)` and `answerKeys`. The parser is deterministic, so one run per state is enough: the same input always gives the same output.
 
-| Screen | Before (`a4b50e0cd`) | After (`ac6c1e652`) |
+| Screen | Before (`a4b50e0cd`) | After (`921baa98e`) |
 | --- | --- | --- |
 | 120 columns, whole block | `prompt: null` | `agy-text-question`, `kind: question`, two options + custom (`custom_option_index: 2`), waiting kind `question` |
 | 48 columns, choices wrapped | `prompt: null` | the same card, with wrapped choices joined |
@@ -23,21 +23,35 @@ Typing `1` and Enter into agy 1.6.1's composer under the block was also tried by
 - `server/dialogs/index.ts`, `server/dialogs/shared.ts`, `server/dialogs/live.ts`: registers the reader, adds the `agy-text-question` responder, and adds the active-tail check.
 - `server/prompt.ts`: falls back to the ledger's last reply (`paneTranscript` + `agyTranscriptPage`) when the screen ends with a block it cannot read whole, adds the responder to `WAITING_RESPONDERS`, and adds it to the control-character check for typed answers.
 - `server/card-waits.ts`, `server/core/status.ts`: `readsCard` now picks agy panes that are `idle`/`done` as well as working or unknown panes.
-- Tests: `server/dialogs/agy-text-question.test.ts` (new), `server/card-waits.test.ts`, `server/prompt.test.ts`, and four agy 1.6.1 fixtures (account and paths replaced with example values).
+- Tests: `server/dialogs/agy-text-question.test.ts` (new), `server/card-waits.test.ts`, `server/prompt.test.ts`, `server/dialogs/registry.test.ts` (the reader snapshot and agy's reader order now list `agy-text-question`), and four agy 1.6.1 fixtures (account and paths replaced with example values).
 
 ## Verification
 
-- `bun test server/dialogs/agy-text-question.test.ts server/card-waits.test.ts server/dialogs/agy-question.test.ts server/dialogs/agy-approval.test.ts`: 62 pass, 0 fail.
-- `bun test server/prompt.test.ts -t Antigravity`: 13 pass, 0 fail. This covers the answer route: a number or typed text goes out followed by Enter, and it returns 409 `prompt_changed` with nothing typed once the block is answered or an idle shell holds the input.
+- `bun test server/dialogs`: 622 pass, 0 fail.
+  - The first report did not run this directory. The merge check later found that `registry.test.ts` failed 3 tests on this branch, because its reader snapshot did not list the new reader.
+  - Fixed in `921baa98e`.
+- `bun test server/card-waits.test.ts`: 26 pass, 0 fail.
+- `bun test server/prompt.test.ts -t Antigravity`: 13 pass, 0 fail. This covers the answer route:
+  - A number or typed text goes out, followed by Enter.
+  - Once the block is answered, or an idle shell holds the input, the route returns 409 `prompt_changed` and types nothing.
 - `bun run typecheck`: pass.
-- Full server suite: contract and usage tests failed only in the fresh worktree. It had no built Rust PTY host (`crates/pty-sidecar/target/`) and no `dist/`, which `main`'s checkout has. With `OVIS_PTY_SIDECAR_BIN` pointing at `main`'s host and `dist/` built, these files pass the same as on `main`: `attach-held`, `reattach`, `output`, `secret`, `request-log`, `usage-login-private`, `usage-account-list`, `usage-login-outcome` and `codex`. The other contract files that failed the same way were not re-run one by one.
-- Code review (`issue-review`, independent subagent), twice:
+- Full suite `bun test server shared`, with `OVIS_PTY_SIDECAR_BIN` set:
+  - Run as one process, about 260 tests fail across 29 files.
+  - Every one of those 29 files was then run alone on `main` and on this branch.
+  - The results match file by file (table in [after/tests.txt](https://github.com/Mineru98/ovis/blob/main/.issue/127/evidence/after/tests.txt)).
+  - Run alone, only three files fail, and they fail the same tests on `main`: `claude-session.contract` (15), `api.contract` (1) and `machine-profile-api.contract` (1).
+  - Every other file passes alone on both sides, including `server/core/status.test.ts` (201 pass).
+  - This branch adds no failing test.
+- Code review (`issue-review`, independent subagent):
   - First pass: critical 0 / high 0 / medium 1 / low 2. The medium finding was fixed in `ac6c1e652`: an unmarked choice wrapped on a narrow screen read as two choices. Unmarked choices are now read from the ledger only.
-  - Second pass: critical 0 / high 0 / medium 1 / low 5. These findings are listed below.
+  - Second pass: critical 0 / high 0 / medium 1 / low 5.
+  - Third pass, on `921baa98e` after the registry fix: critical 0 / high 0 / medium 2 / low 5. Its findings and the second pass's are listed below.
 
 ## Remaining issues
 
 - (medium) A typed custom answer, and an unnumbered choice's words, go into agy's composer as raw text with Enter about 30 ms later. The chat's own send uses a bracketed paste and `closeMention`. So an answer that starts with `/` or ends with an `@mention` could run a command or pick a suggestion.
+- (medium) A block whose question sits only on the `[QUESTION]` header row, such as `[QUESTION] Which branch?` followed by numbered choices, gives no card. Nothing is typed, but the pane does not show as waiting.
+- (low) When the question text itself holds a numbered list, choices are taken to start at that list, the real choices break the numbering, and the block gives no card.
 - (low) With numbered or bulleted choices, a closing sentence after the last choice is joined to that choice's label.
 - (low) `agyTextQuestionFromReply` accepts a screen tail with no visible rows: an empty suffix always matches.
 - (low) Among unmarked choices, a choice that ends in `?` is read as part of the question, together with every choice above it.
