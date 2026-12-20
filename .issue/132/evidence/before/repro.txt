@@ -1,0 +1,7 @@
+{"case":"baseline-120","footer":"? for shortcuts                                                                              auto · Gemini Neon · medium","metadata":{"model":"Gemini Neon","reasoning_effort":"medium"},"screenCard":{"kind":"question","title":"issue-create 성숙도 게이트","options":2,"id":"4920c961ea4a"},"ledgerCard":{"kind":"question","title":"issue-create 성숙도 게이트","options":2,"id":"4920c961ea4a"}}
+{"case":"narrow-47-bare","footer":"? for shortcuts","metadata":{"model":null,"reasoning_effort":null},"screenCard":null,"ledgerCard":null}
+{"case":"narrow-69-bare","footer":"? for shortcuts","metadata":{"model":null,"reasoning_effort":null},"screenCard":null,"ledgerCard":null}
+{"case":"clipped-47-bare","footer":"? for shortcuts","metadata":{"model":null,"reasoning_effort":null},"screenCard":null,"ledgerCard":null}
+{"case":"narrow-47-working","footer":"esc to cancel","metadata":{"model":null,"reasoning_effort":null},"screenCard":null,"ledgerCard":null}
+{"case":"narrow-47-composer-words","footer":"? for shortcuts","metadata":{"model":null,"reasoning_effort":null},"screenCard":null,"ledgerCard":null}
+{"case":"narrow-47-malformed-footer","footer":"? for shortcuts   not a model","metadata":{"model":null,"reasoning_effort":null},"screenCard":null,"ledgerCard":null}
