@@ -35,6 +35,7 @@ const OTHER_RE = /^(?:[-*•]\s+)?Other\s*[:：]/iu;
 const DESCRIPTION_RE = /\s+[—–-]\s+/u;
 const COMPOSER_RE = /^>\s*$/u;
 const AT_REST_RE = /^\s*\? for shortcuts\s{2,}\S/u;
+const BARE_AT_REST_RE = /^\s*\? for shortcuts\s*$/u;
 
 type Choice = { label: string; description: string | null; answer: string };
 
@@ -112,7 +113,9 @@ export function agyTextQuestionTail(screen: string): { rows: string[]; opened: b
   const skipBlank = (): void => { while (at >= 0 && !cleanLine(lines[at]!)) at -= 1; };
   skipBlank();
   const footer = lines[at] ?? "";
-  if (!AT_REST_RE.test(footer) || startScreenMetadata("agy-transcript", footer).model === null) return null;
+  const atRest = BARE_AT_REST_RE.test(footer)
+    || (AT_REST_RE.test(footer) && startScreenMetadata("agy-transcript", footer).model !== null);
+  if (!atRest) return null;
   at -= 1;
   if (!SOLID_RULE_RE.test(cleanLine(lines[at] ?? ""))) return null;
   at -= 1;

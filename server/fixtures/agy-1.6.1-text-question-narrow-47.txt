@@ -1,0 +1,30 @@
+───────────────────────────────────────────────
+> Do not use any tools. Reply with exactly the
+  following text block verbatim and nothing
+  else, then end your turn: [QUESTION]
+  issue-create 성숙도 게이트 / 저장소를
+  확인했습니다. / GitHub 이슈를 먼저 등록하고
+  진행할까요? / 1. 이슈를 먼저 등록하고 진행
+  (권장) — 작업을 나누어 등록한 뒤 착수합니다.
+  / 2. 이슈 등록 없이 바로 진행 — 현재
+  브랜치에서 바로 구현합니다. / Other: 번호
+  대신 원하는 답을 문장으로 입력 / [/QUESTION]
+  (Each " / " means a line break.)
+
+▸ Thought for 5s, 385 tokens
+
+  [QUESTION] issue-create 성숙도 게이트
+  저장소를 확인했습니다.
+  GitHub 이슈를 먼저 등록하고 진행할까요?
+
+  1. 이슈를 먼저 등록하고 진행 (권장) —
+  작업을 나누어 등록한 뒤 착수합니다.
+  2. 이슈 등록 없이 바로 진행 — 현재
+  브랜치에서 바로 구현합니다.
+  Other: 번호 대신 원하는 답을 문장으로 입력
+  [/QUESTION]
+
+───────────────────────────────────────────────
+>
+───────────────────────────────────────────────
+? for shortcuts
