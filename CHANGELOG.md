@@ -10,6 +10,33 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.21] - 2026-12-20
+
+### Added
+- When Antigravity asks a question as a `[QUESTION] ... [/QUESTION]` block in its reply, Ovis now
+  shows it as a question card, and the pane shows as waiting on you until you answer or a new turn
+  starts. Pick a choice, or type your own answer when the block offers an `Other:` row, and Ovis
+  types it into Antigravity followed by Enter. Nothing is typed once the question has been
+  answered or a shell holds the input. A block cut off at the top of a narrow pane, or one whose
+  choices carry no number or bullet, is read from the conversation history.
+  ([#128](https://github.com/Mineru98/ovis/pull/128))
+
+### Fixed
+- Saved prompts are kept apart from the shared preferences, one prompt at a time, so prompts of
+  tens of KB each save and reach every device instead of being refused once the 64 KB settings were
+  full. A prompt the server refuses or cannot take yet says so in the Saved prompts dialog with
+  Retry, survives a reload, and is sent once the server takes it; an edit another device made to the
+  same prompt first lets you keep yours or take theirs. A theme change no longer resends every
+  prompt to every device, and an existing list moves over on its own when the server starts. An
+  older Ovis you go back to still shows the list, and what you change there comes along when you
+  update again; a page left open from before the update asks to be reloaded instead of dropping a
+  prompt edit, and one it had not sent yet is sent after the reload.
+  ([#120](https://github.com/Mineru98/ovis/pull/120))
+- After going back to an older Ovis and updating again, a saved prompt edited both before and
+  after the rollback keeps both versions instead of the older Ovis's edit replacing the newer one,
+  and a prompt deleted there that was edited since is kept.
+  ([#124](https://github.com/Mineru98/ovis/pull/124))
+
 ## [0.5.20] - 2026-12-11
 
 ### Changed
@@ -14999,7 +15026,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.20...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.21...HEAD
+[0.5.21]: https://github.com/Mineru98/ovis/compare/v0.5.20...v0.5.21
 [0.5.20]: https://github.com/Mineru98/ovis/compare/v0.5.19...v0.5.20
 [0.5.19]: https://github.com/Mineru98/ovis/compare/v0.5.18...v0.5.19
 [0.5.18]: https://github.com/Mineru98/ovis/compare/v0.5.17...v0.5.18

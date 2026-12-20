@@ -1,4 +1,22 @@
 {
+  "0.5.21": {
+    "en": {
+      "new": ["Antigravity's text questions show as question cards you can answer."],
+      "fixed": ["Large saved prompts save and reach every device.", "Saved prompts edited across a rollback keep both versions."]
+    },
+    "ko": {
+      "new": ["Antigravity가 텍스트로 묻는 질문을 질문 카드로 보고 답할 수 있습니다."],
+      "fixed": ["큰 저장된 프롬프트도 저장되고 모든 기기에 전달됩니다.", "롤백 전후에 수정한 저장된 프롬프트는 두 버전이 모두 남습니다."]
+    },
+    "ja": {
+      "new": ["Antigravity のテキストの質問が質問カードとして表示され、回答できます。"],
+      "fixed": ["大きな保存済みプロンプトも保存され、すべてのデバイスに届きます。", "ロールバックの前後で編集した保存済みプロンプトは両方のバージョンが残ります。"]
+    },
+    "zh": {
+      "new": ["Antigravity 以文本提出的问题现在显示为可回答的问题卡片。"],
+      "fixed": ["较大的已保存提示词也能保存并同步到所有设备。", "回滚前后都编辑过的已保存提示词会保留两个版本。"]
+    }
+  },
   "0.5.20": {
     "en": {
       "improved": ["Question cards show Enter and Esc as key buttons apart from the numbered answers."],
