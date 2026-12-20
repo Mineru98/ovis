@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { answerKeys, parseInteractivePrompt, waitingKindOf } from "../prompt.ts";
+import { startScreenMetadata } from "../start-screen.ts";
 import { parsedByPublicPrompt, publicPrompt } from "./shared.ts";
 import { agyTextQuestionFromReply, agyTextQuestionTail } from "./agy-text-question.ts";
 
@@ -9,6 +10,7 @@ import { agyTextQuestionFromReply, agyTextQuestionTail } from "./agy-text-questi
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/agy-1.6.1-text-question${name}.txt`, import.meta.url), "utf8");
 const wide = fixture(""), narrow = fixture("-narrow"), clipped = fixture("-clipped"), answered = fixture("-answered");
 const customAgentMode = fixture("-custom-agent-mode"), customAgent = fixture("-custom-agent");
+const narrow47 = fixture("-narrow-47"), narrow69 = fixture("-narrow-69");
 /** the block as Antigravity 1.6.1's ledger holds the reply (PLANNER_RESPONSE content) */
 const reply = [
   "[QUESTION] issue-create 성숙도 게이트",
@@ -77,12 +79,35 @@ test("reads the [QUESTION] card when a custom agent is named in Antigravity's st
   }
 });
 
+test("reads the [QUESTION] card on narrow panes where Antigravity cuts its status row to a bare '? for shortcuts'", () => {
+  const expected = parseInteractivePrompt("agy", wide)!;
+  for (const screen of [narrow47, narrow69]) {
+    expect(startScreenMetadata("agy-transcript", screen)).toEqual({ model: null, reasoning_effort: null });
+    const fromScreen = parseInteractivePrompt("agy", screen)!;
+    expect(parsedByPublicPrompt.get(fromScreen)?.responder).toBe("agy-text-question");
+    expect(fromScreen.options).toEqual(expected.options);
+    expect(fromScreen.id).toBe(expected.id);
+    const fromLedger = publicPrompt(agyTextQuestionFromReply(screen, reply)!);
+    expect(fromLedger.options).toEqual(expected.options);
+    expect(fromLedger.id).toBe(expected.id);
+  }
+  const clippedBare = clipped.replace(/^\? for shortcuts.*$/mu, "? for shortcuts");
+  expect(parseInteractivePrompt("agy", clippedBare)).toBeNull();
+  const fromClippedLedger = publicPrompt(agyTextQuestionFromReply(clippedBare, reply)!);
+  expect(fromClippedLedger.options).toEqual(expected.options);
+  expect(fromClippedLedger.id).toBe(expected.id);
+});
+
 test("reads no question once it was answered, the composer holds words, a turn runs or a shell has the pane", () => {
   expect(parseInteractivePrompt("agy", answered)).toBeNull();
   expect(agyTextQuestionTail(answered)).toBeNull();
   expect(agyTextQuestionFromReply(answered, reply)).toBeNull();
+  expect(parseInteractivePrompt("agy", answered.replace(/^\? for shortcuts.*$/mu, "? for shortcuts"))).toBeNull();
   expect(parseInteractivePrompt("agy", wide.replace(/^>\s*$/mu, "> 1"))).toBeNull();
+  expect(parseInteractivePrompt("agy", narrow47.replace(/^>\s*$/mu, "> 1"))).toBeNull();
   expect(parseInteractivePrompt("agy", wide.replace("? for shortcuts", "esc to cancel  "))).toBeNull();
+  expect(parseInteractivePrompt("agy", narrow47.replace("? for shortcuts", "esc to cancel"))).toBeNull();
+  expect(parseInteractivePrompt("agy", narrow47.replace("? for shortcuts", "? for shortcuts   not a model"))).toBeNull();
   expect(parseInteractivePrompt("agy", `${wide.trimEnd()}\nuser@host:~$ \n`)).toBeNull();
   // the block quoted in the user's own message above is no reply of Antigravity's
   expect(parseInteractivePrompt("agy", `> ${reply.replaceAll("\n", " / ")}\n${rest}`)).toBeNull();
