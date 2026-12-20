@@ -196,6 +196,28 @@ describe("startScreenMetadata", () => {
     expect(startScreenMetadata("agy-transcript", AGY.replace("? for shortcuts   Gemini 3.8 Flash · high", "Switch Model\n> Gemini 3.1 Pro (Low)"))).toEqual({ model: null, reasoning_effort: null });
   });
 
+  it("reads Antigravity's status row when a custom agent is active", () => {
+    const withMode = AGY.replace("Gemini 3.8 Flash · high", "auto · mineru-mode-dev (Gemini Neon · xhigh)  /agents");
+    expect(startScreenMetadata("agy-transcript", withMode)).toEqual({ model: "Gemini Neon", reasoning_effort: "xhigh" });
+    const withoutMode = AGY.replace("Gemini 3.8 Flash · high", "mineru-mode-dev (Gemini Neon · high)  /agents");
+    expect(startScreenMetadata("agy-transcript", withoutMode)).toEqual({ model: "Gemini Neon", reasoning_effort: "high" });
+    const working = AGY.replace("? for shortcuts   Gemini 3.8 Flash · high", "esc to cancel          auto · mineru-mode-dev (Gemini Neon · xhigh)  /agents");
+    expect(startScreenMetadata("agy-transcript", working)).toEqual({ model: "Gemini Neon", reasoning_effort: "xhigh" });
+    const panel = AGY.replace("? for shortcuts   Gemini 3.8 Flash · high", "                       mineru-mode-dev (Gemini Neon · high)  /agents");
+    expect(startScreenMetadata("agy-transcript", panel)).toEqual({ model: "Gemini Neon", reasoning_effort: "high" });
+    // cut-off or malformed custom-agent rows still name no model
+    for (const bad of [
+      "auto · mineru-mode-dev (Gemini Neon · xhigh)  /age",
+      "auto · mineru-mode-dev (Gemini Neon · xhigh)",
+      "auto · mineru-mode-dev (Gemini Neon · xhi",
+      "auto · mineru-mode-dev (Gemini Neon · bogus)  /agents",
+      "two words · mineru-mode-dev (Gemini Neon · high)  /agents",
+      "auto ·  (Gemini Neon · high)  /agents",
+    ]) {
+      expect(startScreenMetadata("agy-transcript", AGY.replace("Gemini 3.8 Flash · high", bad))).toEqual({ model: null, reasoning_effort: null });
+    }
+  });
+
   it("reads gjc's status line, keeping a model it has no id for as gjc wrote it", () => {
     expect(startScreenMetadata("gjc-transcript", GJC)).toEqual({ model: "claude-opus-5-5", reasoning_effort: "xhigh" });
     expect(startScreenMetadata("gjc-transcript", GJC.replace("opus-5.5", "kimi-k3"))).toEqual({ model: "kimi-k3", reasoning_effort: "xhigh" });

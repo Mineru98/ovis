@@ -156,10 +156,12 @@ function gjcScreen(lines: string[]): Screen {
  * `? for shortcuts          Gemini 3.8 Flash · high`, the status row under the composer. The left
  * is `? for shortcuts`, `esc to cancel` while a turn or question is up, or blank while a panel is
  * open. The right is the display name and the effort word. A mode word may sit in front
- * (`auto · Gemini 4 Hydrogen · medium`). The banner's `Gemini 3.8 Flash (High)` is not this row,
- * and a missing or cut-off row names none.
+ * (`auto · Gemini 4 Hydrogen · medium`), or a custom agent may wrap them in parentheses with
+ * `/agents` at the end (`auto · mineru-mode-dev (Gemini Neon · xhigh)  /agents`). The banner's
+ * `Gemini 3.8 Flash (High)` is not this row, and a missing or cut-off row names none.
  */
 const AGY_EFFORT = new RegExp(`^(?:${EFFORT}|extra-low)$`, "u");
+const AGY_CUSTOM_AGENT = /^(?:([^\s·]+) · )?([^()·]+) \(([^()·]+) · ([^()·]+)\)\s+\/agents$/u;
 
 function agyScreen(lines: string[]): Screen {
   let end = lines.length - 1;
@@ -168,6 +170,12 @@ function agyScreen(lines: string[]): Screen {
   const hinted = /^\s*(?:\? for shortcuts|esc to cancel)\s{2,}(\S(?:.*\S)?)\s*$/u.exec(lines[end]!);
   const aligned = hinted ?? /^\s{2,}(\S(?:.*\S)?)\s*$/u.exec(lines[end]!);
   if (!aligned) return NOTHING;
+  const custom = AGY_CUSTOM_AGENT.exec(aligned[1]!);
+  if (custom) {
+    const [, , agent, model, effort] = custom;
+    if (!agent || agent !== agent.trim() || !model || model !== model.trim() || !AGY_EFFORT.test(effort!)) return NOTHING;
+    return { model, reasoning_effort: effort! };
+  }
   const parts = aligned[1]!.split(" · ");
   if (parts.length < 2 || parts.length > 3 || !AGY_EFFORT.test(parts[parts.length - 1]!)) return NOTHING;
   if (parts.length === 3 && /\s/u.test(parts[0]!)) return NOTHING;
