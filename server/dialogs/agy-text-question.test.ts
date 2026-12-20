@@ -8,6 +8,7 @@ import { agyTextQuestionFromReply, agyTextQuestionTail } from "./agy-text-questi
 // answered: `1` typed and sent in its composer, its reply under the block
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/agy-1.6.1-text-question${name}.txt`, import.meta.url), "utf8");
 const wide = fixture(""), narrow = fixture("-narrow"), clipped = fixture("-clipped"), answered = fixture("-answered");
+const customAgentMode = fixture("-custom-agent-mode"), customAgent = fixture("-custom-agent");
 /** the block as Antigravity 1.6.1's ledger holds the reply (PLANNER_RESPONSE content) */
 const reply = [
   "[QUESTION] issue-create 성숙도 게이트",
@@ -55,6 +56,25 @@ test("reads a block whose first rows are off the screen from the ledger's reply,
   // another reply, or one that says more after its block, is not what the screen ends with
   expect(agyTextQuestionFromReply(clipped, reply.replace("2. 이슈 등록 없이", "2. 다른 답"))).toBeNull();
   expect(agyTextQuestionFromReply(clipped, `${reply}\n추가 설명`)).toBeNull();
+});
+
+test("reads the [QUESTION] card when a custom agent is named in Antigravity's status row", () => {
+  const expected = parseInteractivePrompt("agy", wide)!;
+  for (const screen of [customAgentMode, customAgent]) {
+    const fromScreen = parseInteractivePrompt("agy", screen)!;
+    expect(parsedByPublicPrompt.get(fromScreen)?.responder).toBe("agy-text-question");
+    expect(fromScreen.options).toEqual(expected.options);
+    expect(fromScreen.id).toBe(expected.id);
+    const fromLedger = publicPrompt(agyTextQuestionFromReply(screen, reply)!);
+    expect(fromLedger.options).toEqual(expected.options);
+    expect(fromLedger.id).toBe(expected.id);
+    const footer = screen.trimEnd().split("\n").at(-1)!;
+    const clippedCustom = clipped.replace(/^\? for shortcuts.*$/mu, footer);
+    expect(parseInteractivePrompt("agy", clippedCustom)).toBeNull();
+    const fromClippedLedger = publicPrompt(agyTextQuestionFromReply(clippedCustom, reply)!);
+    expect(fromClippedLedger.options).toEqual(expected.options);
+    expect(fromClippedLedger.id).toBe(expected.id);
+  }
 });
 
 test("reads no question once it was answered, the composer holds words, a turn runs or a shell has the pane", () => {
