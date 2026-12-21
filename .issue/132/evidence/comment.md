@@ -4,7 +4,17 @@ Updated `agyTextQuestionTail()` in `server/dialogs/agy-text-question.ts` to trea
 
 ## Before / After
 
-Backend parser fix (no UI screenshots). Offline reproduction logs are stored in `.issue/132/evidence/before/repro.txt` and `.issue/132/evidence/after/repro.txt`.
+### Frontend Rendering (390x844 Phone Chat View, 47-col Bare-Footer Backend Response)
+
+| Before | After |
+| --- | --- |
+| ![Narrow pane Chat view (390x844) - Before](https://raw.githubusercontent.com/Mineru98/ovis/main/.issue/132/evidence/before/narrow-chat-390.webp) | ![Narrow pane Chat view (390x844) - After](https://raw.githubusercontent.com/Mineru98/ovis/main/.issue/132/evidence/after/narrow-chat-390.webp) |
+
+Red boxes mark the changed area: before the fix, the backend returns `prompt: null` for the 47-column bare `? for shortcuts` screen so the `[QUESTION]` block stays plain text in Chat; after the fix, the backend returns the parsed `InteractivePrompt` and the frontend renders the interactive `[QUESTION]` card with choices and custom input.
+
+### Backend Parser Offline Reproduction
+
+Offline reproduction logs are stored in `.issue/132/evidence/before/repro.txt` and `.issue/132/evidence/after/repro.txt`.
 
 | Case | Footer | Before (`model` / screen card / ledger card) | After (`model` / screen card / ledger card) |
 | --- | --- | --- | --- |
@@ -28,6 +38,7 @@ Backend parser fix (no UI screenshots). Offline reproduction logs are stored in 
 - `bun test server/dialogs/agy-text-question.test.ts server/start-screen.test.ts server/card-waits.test.ts` — 51 pass, 0 fail
 - `bun run check fast` — generated types/themes fresh, `typecheck` pass, `build` pass, unit tests 27,498 pass / 0 fail
 - Code review (`issue-review`): `reviewed` (critical 0 / high 0 / medium 0 / low 0)
+- Frontend rendering capture at 390x844 phone viewport verified with before (`prompt: null`) and after (`parseInteractivePrompt("agy", narrow47)`)
 
 ## Remaining Issues
 
