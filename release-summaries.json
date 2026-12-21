@@ -1,4 +1,18 @@
 {
+  "0.5.22": {
+    "en": {
+      "fixed": ["Antigravity questions show as cards with a custom agent and on a narrow pane."]
+    },
+    "ko": {
+      "fixed": ["커스텀 에이전트를 쓰거나 패널이 좁아도 Antigravity의 질문이 질문 카드로 표시됩니다."]
+    },
+    "ja": {
+      "fixed": ["カスタムエージェント使用時や狭いペインでも、Antigravity の質問が質問カードとして表示されます。"]
+    },
+    "zh": {
+      "fixed": ["使用自定义代理或窗格较窄时，Antigravity 的问题也会显示为问题卡片。"]
+    }
+  },
   "0.5.21": {
     "en": {
       "new": ["Antigravity's text questions show as question cards you can answer."],

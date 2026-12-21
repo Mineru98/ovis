@@ -10,6 +10,15 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.22] - 2026-12-21
+
+### Fixed
+- Antigravity's `[QUESTION]` blocks now show as question cards when Antigravity runs a custom agent, whose status row
+  names the agent and its model (`auto · my-agent (Gemini Neon · high)  /agents`), and the pane's chat names that model.
+  ([#131](https://github.com/Mineru98/ovis/pull/131))
+- They also show on a narrow pane, such as a phone's, where Antigravity cuts its status row down to `? for shortcuts`.
+  ([#133](https://github.com/Mineru98/ovis/pull/133))
+
 ## [0.5.21] - 2026-12-20
 
 ### Added
@@ -15026,7 +15035,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.21...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.22...HEAD
+[0.5.22]: https://github.com/Mineru98/ovis/compare/v0.5.21...v0.5.22
 [0.5.21]: https://github.com/Mineru98/ovis/compare/v0.5.20...v0.5.21
 [0.5.20]: https://github.com/Mineru98/ovis/compare/v0.5.19...v0.5.20
 [0.5.19]: https://github.com/Mineru98/ovis/compare/v0.5.18...v0.5.19
