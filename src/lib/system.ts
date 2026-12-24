@@ -25,6 +25,14 @@ export interface SystemState {
   unavailable: boolean;
 }
 
+const lastAnswers = new Map<string, { report: SystemReport; at: number }>();
+
+/** What a PC last said on this page, its report null once it is too old to show as now; null for one that never said, or cannot any more. */
+export function lastSystemAnswer(machineId: string): { report: SystemReport | null } | null {
+  const last = lastAnswers.get(machineId);
+  return last === undefined ? null : { report: Date.now() - last.at > SYSTEM_STALE_MS ? null : last.report };
+}
+
 export function useSystemStats(machineId: string, enabled: boolean, retryKey: string): SystemState {
   const [state, setState] = useState<SystemState>({ report: null, unavailable: false });
   const visible = usePageVisible();
@@ -42,11 +50,13 @@ export function useSystemStats(machineId: string, enabled: boolean, retryKey: st
         if (abort.signal.aborted) return;
         missing.current = null;
         answeredAt.current = Date.now();
+        lastAnswers.set(machineId, { report, at: answeredAt.current });
         setState({ report, unavailable: false });
       } catch (error) {
         if (abort.signal.aborted) return;
         if (systemUnavailable(error, machineId)) {
           missing.current = retryKey;
+          lastAnswers.delete(machineId);
           setState({ report: null, unavailable: true });
           return;
         }

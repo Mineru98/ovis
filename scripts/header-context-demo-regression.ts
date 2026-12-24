@@ -39,7 +39,7 @@ await withDemoBrowser({ tempPrefix: "ovis-header-context-", prefix: "/" }, async
           const centres = await page.locator("header.app-header").evaluate((header) => {
             const box = header.getBoundingClientRect();
             const style = getComputedStyle(header);
-            const line = (box.top + parseFloat(style.paddingTop) + box.bottom - parseFloat(style.borderBottomWidth)) / 2;
+            const line = (box.top + parseFloat(style.paddingTop) + box.bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth)) / 2;
             return [...header.querySelectorAll(".context-title .agent-mark svg, .header-side .icon-button")]
               .filter((element) => element.getClientRects().length > 0)
               .map((element) => {

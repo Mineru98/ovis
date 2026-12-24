@@ -908,6 +908,7 @@ export function App() {
   // from 769px with a mouse the pane column ends in the Herdr app's status bar: where the pane is, its branch,
   // the connection.
   const statusBarShown = wideScreen && keyboardLikely && selectedPane !== null && crumb !== null && !guideShown && !inMode;
+  const headerLoadShown = !wideScreen && selectedPane !== null && !guideShown && !inbox.shown && pcLoadOn(settings, machines);
   // one count per screen: the sidebar foot's Inbox badge while it shows (a phone's open drawer too), else More's dot or the status bar
   const waitingDot = waitingInMore && !statusBarShown && !inboxWide && !footShown && !drawerModal;
   const moreLabel = waitingDot ? `${moreBase} · ${t("{count} waiting for you", { count: moreWaiting })}` : moreBase;
@@ -1148,6 +1149,7 @@ export function App() {
                 : <span className="pill pill-offline" title={t("Start herdr on this PC, or check HERDR_SOCKET.")}>{t("herdr unavailable")}</span>)}
           {moreButton(false)}
         </div>
+        {headerLoadShown && <PcLoadStatus key={selectedMachine?.id ?? ""} machine={selectedMachine ?? null} header />}
       </header>}
         {more && (
           <RowMenu
