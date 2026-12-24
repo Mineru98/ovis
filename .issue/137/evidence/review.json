@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issue": 137,
+  "mode": "delegate",
+  "status": "reviewed",
+  "base": "main",
+  "mergeBase": "b829df42e1c7f66d091051789400d6e27906ec67",
+  "reviewedSha": "575379c5dd5f290ca78f44ec1544fa913ca8472b",
+  "coverage": {
+    "total_files": 11,
+    "reviewed_files": 11,
+    "skipped_files": []
+  },
+  "findings": [
+    {
+      "path": "scripts/header-context-demo-regression.ts",
+      "start_line": 42,
+      "end_line": 42,
+      "category": "test",
+      "severity": "low",
+      "content": "This correction subtracts the header padding-bottom because the PC load line now makes a phone header 26px taller than its control row. The same assumption was left unchanged in scripts/header-lens-switch-regression.ts: lines 45 and 78 still take the bar bottom as header.getBoundingClientRect().bottom, at 412px, 720px and 740px widths where the load line is drawn. Once the line is up, the checks that the lens button and touch targets stay inside the bar, and that the switch has at least 6px clearance below it (line 79), all gain 26px of slack, so a control running down over the load line would still pass. Subtract the header padding-bottom there too."
+    }
+  ]
+}
