@@ -5,7 +5,7 @@ import type { SystemDisk, SystemReport } from "../../shared/system.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { pcLoadOn, useSettings } from "../lib/settings.ts";
 import { SettingsRow, Toggle } from "./SettingsControls.tsx";
-import { lastSystemAnswer, useSystemStats } from "../lib/system.ts";
+import { hasSaidLoad, useSystemStats } from "../lib/system.ts";
 import { formatBytes, formatPercentValue, formatUptime, fullestDisk, SYSTEM_HIGH_PERCENT } from "../lib/systemReport.ts";
 import "./MachineStats.css";
 
@@ -73,12 +73,10 @@ export function PcLoadStatus({ machine, active = true, header = false }: { machi
   const t = useT();
   const enabled = active && machine !== null && machine.state === "connected" && machine.kind !== "hc";
   const retryKey = machine ? `${machine.state}:${machine.source_boot_id ?? ""}:${machine.herdr?.version ?? ""}` : "";
-  const { report, unavailable } = useSystemStats(machine?.id ?? "local", enabled, retryKey);
+  const { report, unavailable } = useSystemStats(machine?.id ?? "local", enabled, retryKey, header);
   if (!enabled || unavailable) return null;
-  const last = header && report === null ? lastSystemAnswer(machine.id) : null;
-  const shown = report ?? last?.report ?? null;
-  if (shown === null) return last === null ? null : <span className="header-load" />;
-  const line = formatPcLoad(t, shown);
+  if (report === null) return header && hasSaidLoad(machine.id) ? <span className="header-load" /> : null;
+  const line = formatPcLoad(t, report);
   if (line === null) return null;
   return <span className={header ? "header-load" : "status-bar-item status-bar-text status-bar-load"}>{line}</span>;
 }

@@ -176,7 +176,10 @@ await withDemoBrowser({ tempPrefix: "ovis-pc-load-demo-", prefix: "/", afterTran
           }
         }
         await page.setViewportSize({ width: 390, height: 844 });
+        await pickPhonePane(page, "local", "Laptop");
         await page.evaluate(() => { Reflect.set(window, "__systemDown", true); });
+        await pickPhonePane(page, "work", "Work PC");
+        assert.equal(await page.locator(".header-load").textContent(), FULL_LINE, `${label}: coming back to a PC shows what it last said`);
         await page.clock.runFor(75_000);
         await page.waitForFunction(() => document.querySelector(".header-load")?.textContent === "");
         assert.equal(await headerHeight(page), withLoad, `${label}: figures over a minute old go, the line's room stays`);

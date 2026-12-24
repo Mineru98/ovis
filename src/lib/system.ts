@@ -27,17 +27,19 @@ export interface SystemState {
 
 const lastAnswers = new Map<string, { report: SystemReport; at: number }>();
 
-/** What a PC last said on this page, its report null once it is too old to show as now; null for one that never said, or cannot any more. */
-export function lastSystemAnswer(machineId: string): { report: SystemReport | null } | null {
-  const last = lastAnswers.get(machineId);
-  return last === undefined ? null : { report: Date.now() - last.at > SYSTEM_STALE_MS ? null : last.report };
-}
+/** Whether a PC has said its load on this page and, as far as we know, still can. */
+export const hasSaidLoad = (machineId: string): boolean => lastAnswers.has(machineId);
 
-export function useSystemStats(machineId: string, enabled: boolean, retryKey: string): SystemState {
-  const [state, setState] = useState<SystemState>({ report: null, unavailable: false });
+/** `resume` starts from what the PC last said on this page, while that is not too old to show as now. */
+export function useSystemStats(machineId: string, enabled: boolean, retryKey: string, resume = false): SystemState {
+  const [first] = useState(() => {
+    const last = resume ? lastAnswers.get(machineId) : undefined;
+    return last !== undefined && Date.now() - last.at <= SYSTEM_STALE_MS ? last : null;
+  });
+  const [state, setState] = useState<SystemState>({ report: first?.report ?? null, unavailable: false });
   const visible = usePageVisible();
   const missing = useRef<string | null>(null);
-  const answeredAt = useRef(0);
+  const answeredAt = useRef(first?.at ?? 0);
 
   useEffect(() => {
     if (!enabled || !visible || missing.current === retryKey) return;
