@@ -1274,11 +1274,22 @@ async function readKnownPrompt(
     || /^\s*←.*✓ Submit\s*→$/m.test(screen) && /Enter to select · ↑\/↓ to navigate/.test(screen));
   // Claude's question tabs, whole (2.1.345: `Ask  Scope \u2714   Checks   Submit`): only the bar's colors say which
   // tab is shown (dialogs/claude.ts)
-  const claudeTabs = agent === "claude" && /^\s*(?:\u2190\s+[\u2610\u2612\u2611\u2714].*\u2192|Ask {2,}\S.* {2,}Submit)\s*$/m.test(screen);
+  const claudeBar = /^\s*(?:\u2190\s+[\u2610\u2612\u2611\u2714].*\u2192|Ask {2,}\S.* {2,}Submit)\s*$/;
+  const claudeTabs = agent === "claude" && screen.split(/\r?\n/).some((line) => claudeBar.test(line));
   let inputUnverified: true | undefined;
   const ompTabs = agent === "omp" && (OMP_TABS_HINT_RE.test(screen) || OMP_REVIEW_HINT_RE.test(screen));
   const plain = (value: string): string => value.replace(ANSI_RE, "").replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, "")
     .split(/\r?\n/).map(line => line.trimEnd()).join("\n").trimEnd();
+  /** `live` with the colors of a colored read of the same screen; null when they show different ones. */
+  const withColors = (live: string, colors: string): string | null => {
+    if (plain(colors) === plain(live)) return colors;
+    if (!claudeTabs) return null;
+    // with history above the pane the two reads can start some rows apart (2.1.357): Claude's bar and what is under it decide
+    const barDown = (text: string): number => findLastIndex(plain(text).split("\n"), (line) => claudeBar.test(line));
+    const under = (text: string): string => plain(text).split("\n").slice(barDown(text)).join("\n");
+    if (barDown(live) < 0 || barDown(colors) < 0 || under(live) !== under(colors)) return null;
+    return [...live.split(/\r?\n/).slice(0, barDown(live)), ...colors.split(/\r?\n/).slice(barDown(colors))].join("\n");
+  };
   if (piTabs || claudeTabs || ompTabs) {
     // Detection text has no styles. Background or neutral-vs-dim/green text identifies
     // the active tab, not answered boxes: verify the viewport before authorizing moves.
@@ -1287,8 +1298,8 @@ async function readKnownPrompt(
     const colors = await paneRead({ paneId, source: "visible", format: "ansi", timeoutMs: SUGGESTION_READ_MS }).then(read => read.text, () => null);
     const scrollAfter = await paneScrollInfo(paneId).catch(() => null);
     screen = await liveScreen(paneId);
-    if (colors !== null && viewportShowsLive(scrollBefore, scrollAfter, colors, before, screen)
-      && plain(colors) === plain(screen)) screen = colors;
+    const colored = colors !== null && viewportShowsLive(scrollBefore, scrollAfter, colors, before, screen) ? withColors(screen, colors) : null;
+    if (colored !== null) screen = colored;
     // Plain-text labels remain readable, but authorize no input.
     else if (piTabs) inputUnverified = true;
   }
@@ -1473,8 +1484,9 @@ async function readKnownPrompt(
     // Typing can change the card's ID or replace the menu with its editor. Compare the editor
     // on this last screen, after the other lookups, using the same parser context as the read.
     if (settle === "editor") {
-      if (styled && drawn !== null && plain(drawn) !== plain(await liveScreen(paneId))) return { prompt: null, inputUnverified: true };
-      return { prompt: drawn === null ? null : parseDrawn(drawn), screen: drawn ?? undefined, inputUnverified };
+      const now = styled && drawn !== null ? withColors(await liveScreen(paneId), drawn) : drawn;
+      if (now === null && drawn !== null) return { prompt: null, inputUnverified: true };
+      return { prompt: now === null ? null : parseDrawn(now), screen: now ?? undefined, inputUnverified };
     }
     if (prompt) {
       const again = drawn === null ? null : parseDrawn(drawn);

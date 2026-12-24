@@ -1,0 +1,12 @@
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [0m[1mAsk [0m Targets ✔   Checks ✔  [0m[1m[7m Submit [0m
+
+  [0m[1mTargets:[0m  Server, Docs
+  [0m[1mChecks:[0m   "a rather long typed answer that goes on and on so that the review has to wrap it over more than one row
+            of this pane, 한국어도 조금 섞어서 폭 계산까지 확인하는 문장"
+   
+  [0m[38;2;177;185;249m❯ [0m[38;2;168;168;168m1. [0m[38;2;177;185;249mSubmit answers[0m
+    [0m[38;2;168;168;168m2. [0mCancel
+           
+  [0m[38;2;168;168;168m↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel[0m
+           

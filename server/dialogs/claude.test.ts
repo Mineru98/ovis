@@ -700,7 +700,82 @@ describe("Claude Code 2.1.345's question dialog (#114)", () => {
     expect(drafted.customEditorMatches?.({ prompt: drafted, text: "abc" }, "editor")).toBe(true);
   });
 
-  test("does not read the review of several answers as a question", () => {
-    expect(internal(parseInteractivePrompt("claude", asked345("review")))?.responder).not.toBe("claude-question");
+  test("reads the review of several answers as the review, not as a question (#135)", () => {
+    const review = parseInteractivePrompt("claude", asked345("review"));
+    expect(internal(review)?.responder).toBe("claude-submit");
+    expect(review).toMatchObject({ kind: "menu", title: "Review your answers", question: "Submit these answers?", body: null, can_step_back: true });
+    expect(review?.answers).toEqual([{ question: "Scope", answer: "Server" }, { question: "Checks", answer: "lint, test, extra" }]);
+  });
+});
+
+/** Claude Code 2.1.357's AskUserQuestion, recorded as above from the dialog's rule down, its pty at the width in the name (#135) */
+const asked357 = (state: string): string =>
+  readFileSync(new URL(`../fixtures/claude-question-2.1.357-${state}.txt`, import.meta.url), "utf8");
+
+describe("Claude Code 2.1.357's multiple choices, answered to the end (#135)", () => {
+  const internal = (prompt: InteractivePrompt | null) => prompt === null ? undefined : parsedByPublicPrompt.get(prompt);
+
+  test("sends one question's choice with Enter on its Submit row, where → only moves the cursor", () => {
+    const one = parseInteractivePrompt("claude", asked345("multi-one"));
+    expect(internal(one)).toMatchObject({ checkedOptionIndices: [0], selectedIndex: 0 });
+    expect(answerKeys(one!, { option_indices: [0, 2] }).flatMap((step) => step.keys)).toEqual(["down", "down", "space", "down", "down", "enter"]);
+    expect(answerKeys(one!, { option_indices: [0] }).flatMap((step) => step.keys)).toEqual(["down", "down", "down", "down", "enter"]);
+  });
+
+  test("reads the review's answers, a wrapped one whole and an unanswered one as none", () => {
+    const review = parseInteractivePrompt("claude", asked357("review-119"));
+    expect(internal(review)?.responder).toBe("claude-submit");
+    expect(review?.answers).toEqual([{ question: "Targets", answer: "Server, Docs" }, { question: "Checks", answer: "lint, test" }]);
+    expect(review?.steps?.map(({ label, current }) => [label, current])).toEqual([["Targets", false], ["Checks", false], ["Submit", true]]);
+    expect(answerKeys(review!, { option_index: 0 })).toEqual([{ keys: ["enter"] }]);
+    expect(parseInteractivePrompt("claude", asked357("review-typed-119"))?.answers?.[1]?.answer)
+      .toBe('"a rather long typed answer that goes on and on so that the review has to wrap it over more than one row of this pane, 한국어도 조금 섞어서 폭 계산까지 확인하는 문장"');
+    // 30 columns: the bar, the names and their answers each on rows of their own, the hint cut to its Esc
+    expect(parseInteractivePrompt("claude", asked357("review-30"))).toMatchObject({
+      title: "Review your answers", answers: [{ question: "Build target", answer: null }, { question: "Check kinds", answer: null }],
+    });
+  });
+
+  test("reads a phone-width pane's questions under the hint Claude cuts short there", () => {
+    expect(parseInteractivePrompt("claude", asked357("tabs-multi-47"))).toMatchObject({ title: "Check kinds · 2 of 2", question: "Which checks?", multi_select: true, custom_option_index: 3 });
+    expect(parseInteractivePrompt("claude", asked357("multi-one-47"))).toMatchObject({ title: "Targets", question: "Which targets?", multi_select: true, custom_option_index: 3 });
+    // the same words end other dialogs: without the Ask header they make no question
+    expect(internal(parseInteractivePrompt("claude", asked357("multi-one-47").replace("Ask", "Run")))?.responder).not.toBe("claude-question");
+  });
+
+  test("keeps a command approval an approval when its command says Ask", () => {
+    const approval = readFileSync(new URL("../fixtures/claude-bash-requires-approval-2.1.330-121.txt", import.meta.url), "utf8");
+    const command = approval.split(/\r?\n/).find((line) => /^\s*│/.test(line.replace(ANSI_RE, "")))!;
+    expect(command).toBeDefined();
+    for (const said of [" │ Ask  the user", " │ Ask · Merge", "   Ask  the user"]) {
+      expect(internal(parseInteractivePrompt("claude", approval.replace(command, said)))?.responder).toBe("claude-approval");
+    }
+  });
+
+  test("reads a whole hint wrapped before its Esc, in the older layout and under a typed answer", () => {
+    const older = "\u2610 Dataset\n\nWhich dataset?\n\n❯ 1. Train\n  2. Test\n  3. Type something.\n────────────────\n  4. Chat about this\n\nEnter to select · ↑/↓ to navigate ·\nEsc to cancel\n";
+    expect(parseInteractivePrompt("claude", older)).toMatchObject({ kind: "question", question: "Which dataset?", custom_option_index: 2 });
+    const drafted = internal(parseInteractivePrompt("claude", asked345("multi-one-drafted").replace(/ · (esc to cancel)/, " ·\n  $1")))!;
+    expect(drafted.customEditorMatches?.({ prompt: drafted, text: "abc" }, "editor")).toBe(true);
+  });
+
+  test("keeps an answer's wrapped row that starts like the next question's name with its own answer", () => {
+    const review = asked357("review-typed-119").replace("            of this pane", "            Checks: of this pane").replace("Server, Docs", "Server,\n            Checks: Docs");
+    expect(parseInteractivePrompt("claude", review)?.answers?.[0]).toEqual({ question: "Targets", answer: "Server, Checks: Docs" });
+  });
+
+  test("empties every row of a wrapped answer before another is typed", () => {
+    const typed = parseInteractivePrompt("claude", asked357("tabs-multi-drafted-119"))!;
+    expect(answerKeys(typed, { custom_text: "short" })).toEqual([
+      ...Array(3).fill({ keys: ["ctrl+k"] }), ...Array(3).fill({ keys: ["ctrl+u"] }), { text: "short" }, { keys: ["down"] }, { keys: ["enter"] },
+    ]);
+  });
+
+  test("takes its own typed answer's tick on the tab for the same question, not another tab's", () => {
+    const typed = internal(parseInteractivePrompt("claude", asked357("tabs-multi-drafted-119")))!;
+    const text = "a rather long typed answer that goes on and on so that the review has to wrap it over more than one row of this pane, 한국어도 조금 섞어서 폭 계산까지 확인하는 문장";
+    const before = (targets: boolean) => ({ ...typed, claudeTabs: { index: 1, identity: JSON.stringify([["Targets", targets], ["Checks", false]]) } });
+    expect(typed.customEditorMatches?.({ prompt: before(true), text }, "editor")).toBe(true);
+    expect(typed.customEditorMatches?.({ prompt: before(false), text }, "editor")).toBe(false);
   });
 });
