@@ -1,0 +1,15 @@
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [0m[1mAsk [0m Targets ✔  [0m[1m[7m Checks ✔ [0m  Submit
+
+  Which checks?
+    [0m[38;2;168;168;168m1.[0m [ ] lint
+           [0m[38;2;168;168;168mLinter.[0m
+    [0m[38;2;168;168;168m2.[0m [ ] test
+           [0m[38;2;168;168;168mTests.[0m
+    [0m[38;2;168;168;168m3. [0m[ ] build
+           [0m[38;2;168;168;168mBuild.[0m
+  [0m[38;2;177;185;249m❯ [0m[38;2;168;168;168m4. [0m[38;2;78;186;101m[✔] [0ma rather long typed answer that goes on and on so that the review has to wrap it over more than one row
+           of this pane, 한국어도 조금 섞어서 폭 계산까지 확인하는 문장
+       [0m[1mNext[0m
+
+  [0m[38;2;168;168;168m↑/↓ to navigate · enter to confirm · ctrl+g to edit in VS Code · esc to cancel[0m

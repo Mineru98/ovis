@@ -2,13 +2,33 @@ import type { DialogReader } from "./registry.ts";
 import { pickerPlan } from "./interaction-plan.ts";
 import { type InteractivePromptAnswer, type InteractivePromptStep } from "../../shared/protocol.ts";
 import { piActiveTab } from "./pi-ask-tabs.ts";
-import { ANSI_RE, onePerPass, type CardWords, KEY, NUMBERED_OPTION_RE, type NumberedRow, type ParsedPrompt, SELECTED_RE, SOLID_RULE_RE, cleanLine, editorRowsMatch, englishOf, findLastIndex, finishPrompt, own, isDivider, joinWrapped, keySteps, listNames, listRows, menuRows, navigationKeys, nearestQuestion, normalizeText, parseNumberedRows, screenWidth, sequentialRows, sliderKeys, wrapped } from "./shared.ts";
+import { ANSI_RE, onePerPass, type CardWords, KEY, NUMBERED_OPTION_RE, type NumberedRow, type ParsedPrompt, SELECTED_RE, SOLID_RULE_RE, cleanLine, editorRowsMatch, englishOf, findLastIndex, finishPrompt, own, isDivider, joinWrapped, keySteps, listNames, listRows, menuRows, navigationKeys, nearestQuestion, normalizeText, parseNumberedRows, screenWidth, sequentialRows, sliderKeys, toggleMultiSelectKeys, wrapped } from "./shared.ts";
 
 // several questions navigate between tabs: "Tab/Arrow keys to navigate". Claude Code 2.1.345 leads
 // with the arrows: `↑/↓ to navigate · enter to select · esc to cancel`, `· ←/→ to switch ·` between
 // several questions, `space to toggle` on a multiple choice, `enter to submit` (one question) or
 // `enter to confirm` (a multiple choice) on the typed-answer row and on the multiple choice's Next row
 export const CLAUDE_ASK_HINT_RE = /(?:enter to select.*(?:↑\/↓|tab\/arrow keys) to navigate|↑\/↓ to navigate(?:\s*·\s*←\/→ to switch)?\s*·\s*(?:enter to (?:select|submit|confirm)|space to toggle)).*esc to cancel/i;
+
+// the same hints as 2.1.357 draws them on a pane too narrow for the whole line (about 60 columns):
+// it leaves parts out from the left, down to `esc to cancel` alone. Other dialogs of Claude's end in
+// the same words, so it counts only under the `Ask` header (parseClaudeQuestion, parseClaudeAskReview)
+export const CLAUDE_ASK_SHORT_HINT_RE = /^(?:←\/→ to switch\s*·\s*)?(?:(?:enter to (?:select|submit|confirm)|space to toggle)\s*·\s*)?(?:ctrl\+g to edit in [^·]+·\s*)?esc to cancel(?!\s*·|\S)/i;
+
+/** The row the last hint starts on: a whole hint wrapped before its `esc to cancel` is no short one on its last row. */
+function claudeAskHintIndex(lines: string[]): number {
+  const whole = findLastIndex(lines, (_, index) => CLAUDE_ASK_HINT_RE.test(wrapped(lines, index)));
+  let short = findLastIndex(lines, (_, index) => CLAUDE_ASK_SHORT_HINT_RE.test(wrapped(lines, index)));
+  while (short > 0 && cleanLine(lines[short - 1]!) !== "" && CLAUDE_ASK_SHORT_HINT_RE.test(wrapped(lines, short - 1))) short -= 1;
+  return whole >= 0 && short - whole < 3 ? whole : short;
+}
+
+/** The `Ask` header opens the panel, right under its rule (or the screen's top): the same word in a command or a file is none. */
+function opensClaudeAsk(lines: string[], index: number): boolean {
+  if (!/^\s*Ask\s/.test(lines[index]!.replace(ANSI_RE, ""))) return false;
+  const above = findLastIndex(lines.slice(0, index), (line) => line.replace(ANSI_RE, "").trim() !== "");
+  return above < 0 || SOLID_RULE_RE.test(cleanLine(lines[above]!));
+}
 
 // question tabs, whole (`←  ☒ Route  ☐ Author  ✔ Submit  →`) or cut off by a narrow pane; from
 // 2.1.345 `Ask  Scope ✔   Checks   Submit`, an answered question marked ✔ after its name
@@ -213,7 +233,7 @@ function withoutPreview(lines: string[], from: number, to: number): string[] {
 function parseClaudeQuestion(screen: string): ParsedPrompt | null {
   const colored = screen.split(/\r?\n/);
   const raw = screen.replace(ANSI_RE, "").split(/\r?\n/);
-  const hintIndex = findLastIndex(raw, (_, index) => CLAUDE_ASK_HINT_RE.test(wrapped(raw, index)));
+  const hintIndex = claudeAskHintIndex(raw);
   if (hintIndex < 0) return null;
   const preview = CLAUDE_PREVIEW_HINT_RE.test(wrapped(raw, hintIndex));
   const lines = preview ? withoutPreview(raw, Math.max(0, hintIndex - 64), hintIndex) : raw;
@@ -226,6 +246,7 @@ function parseClaudeQuestion(screen: string): ParsedPrompt | null {
   // 2.1.345 heads the question with `Ask`, draws the typed-answer row last with no "Chat about this"
   // under it, and a multiple choice's unnumbered Next (several questions) or Submit (one) under that
   const asked = !preview && (tabs?.ask ?? chip?.ask ?? false);
+  if (!asked && !CLAUDE_ASK_HINT_RE.test(wrapped(raw, hintIndex))) return null;
   // its review of several answers draws the same bar over these two rows alone, no typed-answer row
   if (asked && rows.map((row) => row.label).join("\n") === "Submit answers\nCancel") return null;
   const last = rows.at(-1)!;
@@ -270,6 +291,10 @@ function parseClaudeQuestion(screen: string): ParsedPrompt | null {
   const nav = shown !== null && shown.index < tabs!.tabs.length ? shown : null;
   const title = titleOf(nav?.index ?? open);
   const words = claudeWordsAbove(raw, rows[0]!.lineIndex);
+  const underDraft = lines.slice(rows[customIndex]?.lineIndex ?? end, end).findIndex((line, at) => at > 0
+    && (cleanLine(line) === "" || isDivider(line) || /^(?:[›>❯]\s*)?(?:Submit|Next)$/.test(cleanLine(line))));
+  const clears = Math.max(1, 2 * underDraft - 1);
+  const checkedOptionIndices = optionRows.flatMap((row, index) => row.checked ? [index] : []);
   const parsed = finishPrompt("claude", {
     kind: "question", title, question, body: null,
     options: optionRows.map((row) => ({ label: row.label, description: row.description ?? null })),
@@ -287,13 +312,22 @@ function parseClaudeQuestion(screen: string): ParsedPrompt | null {
       : asked ? [...rows.map((row) => row.label), submitLine!.replace(SELECTED_RE, "")]
         : [...rows.slice(0, -1).map((row) => row.label), "Submit", rows.at(-1)!.label],
     selectedIndex,
-    checkedOptionIndices: optionRows.flatMap((row, index) => row.checked ? [index] : []),
+    checkedOptionIndices,
     customMenuIndex: preview ? null : customIndex, rejectWithEscapeIndex: null,
+    // one question has no tab for → to go to: its answer is sent with Enter on its Submit row
+    ...(submit && asked && tabs === null ? {
+      multiSteps: (picked: number[]) => {
+        const { keys, cursor } = toggleMultiSelectKeys(optionRows.length, selectedIndex, checkedOptionIndices, picked);
+        return keySteps([...keys, ...navigationKeys(rows.length - cursor), KEY.enter]);
+      },
+    } : {}),
     // an answer typed into the draft would join it, so once the cursor is in the row it is
-    // emptied first, after the cursor and before it (ctrl+k, ctrl+u; measured on 2.1.295)
+    // emptied first, after the cursor and before it (ctrl+k, ctrl+u; measured on 2.1.295), one
+    // press for each row the draft wraps over and one for each break between them, which a full row
+    // needs (2.1.357; a press on the empty row does nothing)
     ...(drafted ? {
       customSteps: (text: string) => [
-        ...keySteps([...navigationKeys(customIndex - selectedIndex), "ctrl+k", "ctrl+u"]),
+        ...keySteps([...navigationKeys(customIndex - selectedIndex), ...Array<string>(clears).fill("ctrl+k"), ...Array<string>(clears).fill("ctrl+u")]),
         { text }, ...keySteps(multiSelect ? [KEY.down, KEY.enter] : [KEY.enter]),
       ],
     } : {}),
@@ -307,8 +341,8 @@ function parseClaudeQuestion(screen: string): ParsedPrompt | null {
     ...(editor && drafted && (!multiSelect || editor.checked) ? {
       customEditorMatches: ({ prompt, text }, cursor) => {
         if ((multiSelect && cursor === "submit" ? !onSubmit : !editor.selected)
-          || parsed.id !== prompt.id || parsed.claudeTabs?.index !== prompt.claudeTabs?.index
-          || parsed.claudeTabs?.identity !== prompt.claudeTabs?.identity
+          || !sameClaudeQuestion(parsed, prompt) || parsed.claudeTabs?.index !== prompt.claudeTabs?.index
+          || otherTabs(parsed.claudeTabs) !== otherTabs(prompt.claudeTabs)
           || parsed.checkedOptionIndices.join() !== prompt.checkedOptionIndices.join()) return false;
         const first = raw[editor.lineIndex]?.match(/^(\s*(?:[›>❯]\s*)?\d+\. (?:\[[ xX✓✔]\] )?)(.*)$/u);
         if (!first) return false;
@@ -444,7 +478,7 @@ function claudeChip(lines: string[], firstRow: number): { label: string; ask: bo
     const line = cleanLine(lines[index]!);
     if (isDivider(line) || CLAUDE_TABS_RE.test(line)) return null;
     const ask = CLAUDE_ASK_HEADER_RE.exec(line);
-    if (ask !== null) return { label: ask[1]!.trim(), ask: true };
+    if (ask !== null && opensClaudeAsk(lines, index)) return { label: ask[1]!.trim(), ask: true };
     const chip = /^[☐☒☑✔]\s+(\S.*)$/.exec(line);
     if (chip !== null) return { label: chip[1]!.trim(), ask: false };
   }
@@ -461,19 +495,35 @@ function claudeTabs(lines: string[], beforeIndex: number): { index: number; whol
     const line = cleanLine(lines[index]!);
     if (SOLID_RULE_RE.test(line)) return null;
     if (!CLAUDE_TABS_RE.test(line)) continue;
-    if (line.startsWith("Ask")) {
-      // 2.1.345: the names apart by two spaces or more, the last one Submit
-      const names = line.slice(3).trim().split(/\s{2,}/);
-      const tabs = names.filter((name, at) => at < names.length - 1 || name !== "Submit")
-        .map((name) => ({ label: name.replace(/\s*✔$/, ""), answered: /\s✔$/.test(name) }));
-      return { index, whole: names.at(-1) === "Submit", ask: true, tabs };
-    }
+    if (line.startsWith("Ask") && !opensClaudeAsk(lines, index)) continue;
+    if (line.startsWith("Ask")) return { index, ask: true, ...claudeAskTabs(line) };
     const tabs = [...line.replace(/^←/, "").replace(/→$/, "").matchAll(/([☐☒☑✔])\s+(.+?)(?=\s{2,}|\s*$)/g)]
       .filter((match) => match[1] !== "✔")
       .map((match) => ({ label: match[2]!.trim(), answered: match[1] !== "☐" }));
     return { index, whole: /→$/.test(line), ask: false, tabs };
   }
   return null;
+}
+
+/** 2.1.345's tab bar: the names apart by two spaces or more, the last one Submit */
+function claudeAskTabs(bar: string): { whole: boolean; tabs: { label: string; answered: boolean }[] } {
+  const names = bar.slice(3).trim().split(/\s{2,}/);
+  const tabs = names.filter((name, at) => at < names.length - 1 || name !== "Submit")
+    .map((name) => ({ label: name.replace(/\s*✔$/, ""), answered: /\s✔$/.test(name) }));
+  return { whole: names.at(-1) === "Submit", tabs };
+}
+
+/** By what it asks: without the bar's colors the title names the first open tab, which a typed answer's own mark moves on. */
+function sameClaudeQuestion(shown: ParsedPrompt, asked: ParsedPrompt): boolean {
+  return shown.id === asked.id || (shown.claudeTabs === undefined && asked.claudeTabs === undefined
+    && shown.question === asked.question && JSON.stringify(shown.options) === JSON.stringify(asked.options));
+}
+
+/** The tabs without the shown one's own mark: typing into its answer row marks it answered (2.1.357). */
+function otherTabs(shown: { identity: string; index: number } | undefined): string | undefined {
+  if (shown === undefined) return undefined;
+  const tabs = JSON.parse(shown.identity) as [string, boolean][];
+  return JSON.stringify(tabs.map(([label, answered], at) => at === shown.index ? [label] : [label, answered]));
 }
 
 /**
@@ -599,13 +649,16 @@ function parseClaudeSubmit(screen: string): ParsedPrompt | null {
   const answers = review?.answers;
   const body = review ? review.notes.join("\n") : panel.map(cleanLine)
     .filter((line) => line && !isDivider(line) && !/^Review your answers$/i.test(line)).join("\n");
-  const bar = tabsIndex >= 0 ? claudeTabs(lines, tabsIndex + 1) : null;
-  const shown = bar ? claudeTabSteps(screen.split(/\r?\n/)[tabsIndex] ?? "", bar) : null;
+  return claudeReviewCard(screen, rows, tabsIndex >= 0 ? claudeTabs(lines, tabsIndex + 1) : null,
+    { question: cleanLine(lines[questionIndex]!), body: body || null, ...(answers ? { answers } : {}) });
+}
+
+function claudeReviewCard(screen: string, rows: NumberedRow[], bar: ReturnType<typeof claudeTabs>, says: { question: CardWords; body: string | null; answers?: InteractivePromptAnswer[] }): ParsedPrompt {
+  const shown = bar ? claudeTabSteps(screen.split(/\r?\n/)[bar.index] ?? "", bar) : null;
   const nav = shown !== null && shown.index === bar!.tabs.length ? shown : null;
   return finishPrompt("claude", {
     // a menu, not a question: a typed pick submits every answer at once, so it waits for Confirm
-    kind: "menu", title: own("Review your answers"), question: cleanLine(lines[questionIndex]!), body: body || null,
-    ...(answers ? { answers } : {}),
+    kind: "menu", title: own("Review your answers"), ...says,
     options: rows.map((row) => ({ label: row.label, description: null })), multi_select: false, custom_option_index: null,
     ...(nav ? { steps: nav.steps, can_step_back: true } : {}),
   }, {
@@ -613,6 +666,44 @@ function parseClaudeSubmit(screen: string): ParsedPrompt | null {
     checkedOptionIndices: [], customMenuIndex: null, rejectWithEscapeIndex: null,
     ...(nav ? { claudeTabs: { identity: nav.identity, index: nav.index } } : {}),
   }, { steps: undefined, can_step_back: undefined });
+}
+
+/**
+ * The review from 2.1.345 on: under the `Ask` tab bar each question's name over or before its answer
+ * (`Checks:   lint, test`), a longer answer going on indented, then the two rows and the question's own
+ * hint. Nothing asks "Ready to submit your answers?" any more.
+ */
+function parseClaudeAskReview(screen: string): ParsedPrompt | null {
+  const lines = screen.replace(ANSI_RE, "").split(/\r?\n/);
+  const hintIndex = claudeAskHintIndex(lines);
+  if (hintIndex < 0) return null;
+  const rows = menuRows(lines, Math.max(0, hintIndex - 64), hintIndex);
+  if (!sequentialRows(rows) || rows.filter((row) => row.selected).length !== 1
+    || rows.map((row) => row.label).join("\n") !== "Submit answers\nCancel") return null;
+  const bar = claudeTabs(lines, rows[0]!.lineIndex);
+  if (!bar?.ask) return null;
+  // a narrow pane wraps the bar: it ends at the blank line under it
+  const barEnd = lines.findIndex((line, index) => index > bar.index && cleanLine(line) === "");
+  const panel = lines.slice(barEnd, rows[0]!.lineIndex).filter((line) => cleanLine(line) !== "");
+  const answers = claudeAskAnswers(panel, claudeAskTabs(lines.slice(bar.index, barEnd).map(cleanLine).join("  ")).tabs, screenWidth(lines));
+  return claudeReviewCard(screen, rows, bar, {
+    question: own("Submit these answers?"), body: answers ? null : panel.map(cleanLine).join("\n") || null, ...(answers ? { answers } : {}),
+  });
+}
+
+/** The answers under the tabs' own names in their order; null when the panel does not name every tab. */
+function claudeAskAnswers(panel: string[], tabs: { label: string; answered: boolean }[], width: number): InteractivePromptAnswer[] | null {
+  const items: string[][] = [];
+  const indent = (raw: string | undefined): number => raw?.search(/\S/) ?? -1;
+  for (const raw of panel) {
+    const next = tabs[items.length];
+    // an answer's own next row is indented further than the names
+    if (next !== undefined && indent(raw) === indent(panel[0]) && cleanLine(raw).startsWith(`${next.label}:`)) items.push([raw.replace(`${next.label}:`, "")]);
+    else if (items.length > 0) items.at(-1)!.push(raw);
+    else return null;
+  }
+  if (items.length !== tabs.length) return null;
+  return tabs.map(({ label, answered }, at) => ({ question: label, answer: answered ? joinWrapped(items[at]!, width) || null : null }));
 }
 
 function parseClaudeApproval(screen: string): ParsedPrompt | null {
@@ -1302,7 +1393,7 @@ export const readers: readonly DialogReader[] = [
     id: "claude-submit", agents: ["claude"], priority: 20,
     reread: "none", list: "none",
     parse: (screen) => {
-      const parsed = parseClaudeSubmit(screen);
+      const parsed = parseClaudeSubmit(screen) ?? parseClaudeAskReview(screen);
       return parsed?.responder === "claude-submit" ? parsed : null;
     },
   },

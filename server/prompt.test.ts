@@ -4768,6 +4768,8 @@ describe("an answer and the menu it was made for", () => {
     /** what an ANSI read shows instead of `screen`: the pane's viewport, scrolled off its live screen */
     viewport?: string;
     visibleScreen?: string;
+    /** the viewport's scroll as herdr tells it; none, as herdr-core */
+    scroll?: { offset_from_bottom: number; max_offset_from_bottom: number; viewport_rows: number };
     nextRead?: { text: string; delay: number };
     replyLostOn?: string;
     holdSend?: Promise<unknown>;
@@ -4831,7 +4833,7 @@ describe("an answer and the menu it was made for", () => {
           : pane.agent === "hermes" ? [pane.hermesStopped ? { pid: 4100, argv: ["/bin/zsh"] } : { pid: 4444, argv: pane.hermesArgv ?? ["/usr/local/bin/hermes"] }]
           // a Codex pane runs Codex: its rollout is read only while one does
           : pane.agent === "codex" ? [{ pid: 2147483647, argv: ["/usr/bin/codex"] }] : [] } });
-        if (request.method === "pane.get") return answer({ pane: { pane_id: "p_1" } });
+        if (request.method === "pane.get") return answer({ pane: { pane_id: "p_1", ...(pane.scroll ? { scroll: pane.scroll } : {}) } });
         if (request.method === "agent.get" && pane.agentUnanswered) return;
         if (request.method === "agent.get") return answer({ agent: pane.rollout ? { agent_session: { kind: "path", value: pane.rollout } } : {} });
         if (request.method !== "pane.send_keys" && request.method !== "pane.send_text") throw new Error(`unexpected fixture RPC: ${request.method}`);
@@ -7030,6 +7032,37 @@ Enter to select · ↑/↓ to navigate · Esc to cancel
       expect(pane.sent).toEqual(["left"]);
       expect(await card()).toMatchObject({ title: "Scope · 1 of 2", question: "Which scope?" });
     });
+  });
+
+  test("sends an answer typed into one of Claude's several questions, with history above the pane or without colors (#135)", async () => {
+    const recorded = (state: string) => readFileSync(new URL(`./fixtures/claude-question-2.1.${state}-119.txt`, import.meta.url), "utf8");
+    const text = "a rather long typed answer that goes on and on so that the review has to wrap it over more than one row of this pane, 한국어도 조금 섞어서 폭 계산까지 확인하는 문장";
+    const drafted = recorded("357-tabs-multi-drafted");
+    for (const colored of [true, false]) {
+      await withPane("claude", "blocked", "", async (pane) => {
+        pane.scroll = { offset_from_bottom: 0, max_offset_from_bottom: 9, viewport_rows: 40 };
+        // herdr's text read starts a row above its colored one
+        const show = (panel: string) => {
+          pane.screen = `● an older answer\n  its second row\n${panel.replace(ANSI_RE, "")}`;
+          pane.viewport = colored ? `  its second row\n${panel}` : pane.screen;
+        };
+        const before = drafted.replace("Checks ✔", "Checks  ").split("\n");
+        const row = before.findIndex((line) => line.replace(ANSI_RE, "").includes("4. "));
+        before.splice(row, 2, "  ❯ 4. [ ] Type something else");
+        show(before.join("\n"));
+        const asked = (await card())!;
+        expect(asked).toMatchObject({ question: "Which checks?", multi_select: true });
+        expect(asked.steps?.map((step) => [step.label, step.current])).toEqual(colored ? [["Targets", false], ["Checks", true], ["Submit", false]] : undefined);
+        pane.onSent = (sent) => {
+          if (sent.startsWith("text:")) show(drafted);
+          if (sent === "down") show(drafted.replace("❯", " ").replace(/ {2}( +(?:\u001b\[[\d;]*m)*Next)/, "❯ $1"));
+          if (sent === "enter") show(recorded("357-review"));
+        };
+        expect(await answer(asked.id, { custom_text: text })).toEqual({ status: 200, code: undefined });
+        expect(pane.sent).toEqual([`text:${text}`, "down", "enter"]);
+        expect(await card()).toMatchObject({ title: "Review your answers" });
+      });
+    }
   });
 
   // Esc closes Claude's question there: the card offers it apart from the agent's numbered rows, and sends only Esc (#112)
