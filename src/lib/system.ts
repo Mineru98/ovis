@@ -25,11 +25,21 @@ export interface SystemState {
   unavailable: boolean;
 }
 
-export function useSystemStats(machineId: string, enabled: boolean, retryKey: string): SystemState {
-  const [state, setState] = useState<SystemState>({ report: null, unavailable: false });
+const lastAnswers = new Map<string, { report: SystemReport; at: number }>();
+
+/** Whether a PC has said its load on this page and, as far as we know, still can. */
+export const hasSaidLoad = (machineId: string): boolean => lastAnswers.has(machineId);
+
+/** `resume` starts from what the PC last said on this page, while that is not too old to show as now. */
+export function useSystemStats(machineId: string, enabled: boolean, retryKey: string, resume = false): SystemState {
+  const [first] = useState(() => {
+    const last = resume ? lastAnswers.get(machineId) : undefined;
+    return last !== undefined && Date.now() - last.at <= SYSTEM_STALE_MS ? last : null;
+  });
+  const [state, setState] = useState<SystemState>({ report: first?.report ?? null, unavailable: false });
   const visible = usePageVisible();
   const missing = useRef<string | null>(null);
-  const answeredAt = useRef(0);
+  const answeredAt = useRef(first?.at ?? 0);
 
   useEffect(() => {
     if (!enabled || !visible || missing.current === retryKey) return;
@@ -42,11 +52,13 @@ export function useSystemStats(machineId: string, enabled: boolean, retryKey: st
         if (abort.signal.aborted) return;
         missing.current = null;
         answeredAt.current = Date.now();
+        lastAnswers.set(machineId, { report, at: answeredAt.current });
         setState({ report, unavailable: false });
       } catch (error) {
         if (abort.signal.aborted) return;
         if (systemUnavailable(error, machineId)) {
           missing.current = retryKey;
+          lastAnswers.delete(machineId);
           setState({ report: null, unavailable: true });
           return;
         }

@@ -5,7 +5,7 @@ import type { SystemDisk, SystemReport } from "../../shared/system.ts";
 import { useT, type Translate } from "../lib/i18n.ts";
 import { pcLoadOn, useSettings } from "../lib/settings.ts";
 import { SettingsRow, Toggle } from "./SettingsControls.tsx";
-import { useSystemStats } from "../lib/system.ts";
+import { hasSaidLoad, useSystemStats } from "../lib/system.ts";
 import { formatBytes, formatPercentValue, formatUptime, fullestDisk, SYSTEM_HIGH_PERCENT } from "../lib/systemReport.ts";
 import "./MachineStats.css";
 
@@ -66,16 +66,19 @@ export function formatPcLoad(t: Translate, report: SystemReport): string | null 
 /**
  * Asks only while `active` (lib/system.ts), and draws nothing for a herdr-core PC (whose server runs
  * on this PC and cannot read that machine's load: server/system-stats.ts) or a PC that cannot say.
+ * `header` is a phone's line under the header. It keeps its room while a PC that has answered is asked again, so
+ * coming back to a pane does not resize its pty twice.
  */
-export function PcLoadStatus({ machine, active = true }: { machine: Machine | null; active?: boolean }) {
+export function PcLoadStatus({ machine, active = true, header = false }: { machine: Machine | null; active?: boolean; header?: boolean }) {
   const t = useT();
   const enabled = active && machine !== null && machine.state === "connected" && machine.kind !== "hc";
   const retryKey = machine ? `${machine.state}:${machine.source_boot_id ?? ""}:${machine.herdr?.version ?? ""}` : "";
-  const { report, unavailable } = useSystemStats(machine?.id ?? "local", enabled, retryKey);
-  if (!enabled || unavailable || report === null) return null;
+  const { report, unavailable } = useSystemStats(machine?.id ?? "local", enabled, retryKey, header);
+  if (!enabled || unavailable) return null;
+  if (report === null) return header && hasSaidLoad(machine.id) ? <span className="header-load" /> : null;
   const line = formatPcLoad(t, report);
   if (line === null) return null;
-  return <span className="status-bar-item status-bar-text status-bar-load">{line}</span>;
+  return <span className={header ? "header-load" : "status-bar-item status-bar-text status-bar-load"}>{line}</span>;
 }
 
 export function MachineStats({ machine, active }: { machine: Machine; active: boolean }) {
@@ -104,7 +107,7 @@ export function MachineStats({ machine, active }: { machine: Machine; active: bo
 export function PcLoadSetting({ machines }: { machines: readonly Machine[] }) {
   const t = useT();
   const { settings, update } = useSettings();
-  return <SettingsRow label={t("PC load in the status bar")} description={t("The selected PC's CPU, memory and fullest disk in the status bar, on this device only.")}>
-    <Toggle label={t("PC load in the status bar")} checked={pcLoadOn(settings, machines)} onChange={(pcLoad) => update({ pcLoad })} />
+  return <SettingsRow label={t("Show PC load")} description={t("The selected PC's CPU, memory and fullest disk, in the status bar or under a phone's header. On this device only.")}>
+    <Toggle label={t("Show PC load")} checked={pcLoadOn(settings, machines)} onChange={(pcLoad) => update({ pcLoad })} />
   </SettingsRow>;
 }

@@ -317,6 +317,7 @@
   --tab-max-w: 220px;
   --tab-more-w: 52px;
   --status-bar-h: 28px;
+  --header-load-h: 26px;
   --pane-bar-h: 30px;
   --split-hit-w: 8px;
   --menu-w-sm: 208px;
@@ -1874,6 +1875,40 @@ button {
      status-bar layout is controlled by index.html; see docs/ios-home-screen-testing.md. */
   position: sticky;
   top: 0;
+}
+
+/* a phone's PC load: a second line of the header's own surface, there only while a PC has a load to say */
+.app-header:has(> .header-load) {
+  height: calc(var(--header-h) + var(--header-load-h) + env(safe-area-inset-top, 0px));
+  padding-bottom: var(--header-load-h);
+}
+
+.header-load {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--header-load-h);
+  padding: 0 calc(var(--space-3) + env(safe-area-inset-right, 0px)) 0 calc(var(--space-3) + env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-meta);
+  font-variant-numeric: var(--font-numeric);
+  line-height: var(--header-load-h);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A question to answer in a short chat takes the line's room back: at the largest chat text its options would end up
+   behind the card's Confirm row. An iPhone's keyboard leaves the media height alone, so it is asked for by name. */
+:root[data-keyboard] .app:has(.pane-column.is-chat .prompt-card) {
+  --header-load-h: 0px;
+}
+
+@media (max-height: 500px) {
+  .app:has(.pane-column.is-chat .prompt-card) {
+    --header-load-h: 0px;
+  }
 }
 
 .app-body {
@@ -3825,6 +3860,10 @@ button {
 @media (max-width: 768px) {
   .app:has(> .app-body > .pane-column.is-chat > .pane-split:first-child > .pane-slot > .terminal-host:first-child) {
     --header-over: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  }
+
+  .app:has(> .app-header > .header-load):has(> .app-body > .pane-column.is-chat > .pane-split:first-child > .pane-slot > .terminal-host:first-child) {
+    --header-over: calc(var(--header-h) + var(--header-load-h) + env(safe-area-inset-top, 0px));
   }
 
   .app:has(> .app-body > .pane-column.is-chat > .pane-split:first-child > .pane-slot > .terminal-host:first-child) > .app-header {

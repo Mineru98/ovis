@@ -45,7 +45,8 @@ export function Droplet({ onOpen }: { onOpen: (machineId: string, paneId: string
     };
     measure();
     const observer = new ResizeObserver(measure);
-    if (header) observer.observe(header);
+    // the border box: a phone's PC load line grows the header by its padding
+    if (header) observer.observe(header, { box: "border-box" });
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
     return () => {

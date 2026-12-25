@@ -25,6 +25,10 @@ async function box(page: Page, selector: string): Promise<Box> {
   return found;
 }
 
+/** The header's height without a phone's PC load line, which joins it as soon as this PC has said its load. */
+const headerRowHeight = (page: Page): Promise<number> => page.locator(".app-header").evaluate((header) =>
+  header.getBoundingClientRect().height - (header.querySelector(".header-load")?.getBoundingClientRect().height ?? 0));
+
 async function assertShell(page: Page, label: string, rowRoom = 60): Promise<void> {
   assert.equal(await page.locator(".app-header").getByRole("button", { name: "New tab" }).count(), 0, `${label}: the header has no New tab button of its own`);
   assert.equal(await page.locator(".app-header .header-more-button").isVisible(), true, `${label}: the header keeps its More menu`);
@@ -40,7 +44,7 @@ async function assertShell(page: Page, label: string, rowRoom = 60): Promise<voi
     return !!strip && !!open && open.left >= strip.left - 1 && open.right <= strip.right + 1;
   }, null, { timeout: 5_000 }).catch((cause) => { throw new Error(`${label}: the open tab is in the header's row`, { cause }); });
   assert.equal(await page.locator(".app-header .header-tabs-sheet").isVisible(), true, `${label}: the chevron opens the tabs`);
-  assert.ok((await box(page, ".app-header")).height <= 56, `${label}: the header is one row`);
+  assert.ok(await headerRowHeight(page) <= 56, `${label}: the header is one row`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `${label}: nothing overflows sideways`);
 }
 
@@ -96,9 +100,11 @@ async function checkPhoneRow(browser: Browser, origin: string, first: string, se
       await page.locator(".conn-live").waitFor();
       const label = `the row at ${width}px`;
       await page.locator(".pane-slot .tab-strip").waitFor();
+      // the load line can come between two reads: wait for it, so the header and the row are measured under it alike
+      await page.locator(".app-header > .header-load").waitFor();
       const header = await box(page, ".app-header");
       const strip = await box(page, ".pane-slot .tab-strip");
-      assert.ok(header.height <= 56, `${label}: the header is one row`);
+      assert.ok(await headerRowHeight(page) <= 56, `${label}: the header is one row`);
       assert.ok(strip.top >= header.bottom - 1 && strip.height >= 44, `${label}: the row is under the header, a touch target tall (${strip.top}, ${strip.height})`);
       assert.equal(await page.locator(".app-header .header-tabs-sheet, .app-header .context-tabs").count(), 0, `${label}: no chevron lists the tabs`);
       const small = await page.locator('.pane-slot .tab-strip [role="tab"], .pane-slot .tab-strip-menu, .pane-slot .tab-strip-add').evaluateAll((nodes) => nodes

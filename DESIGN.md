@@ -1001,6 +1001,7 @@ Comfortable values are `:root`; the final column is the complete compact overrid
 | `--tab-max-w` | `220px` | — | Maximum tab width in the header strip |
 | `--tab-more-w` | `52px` | — | Tab overflow button width |
 | `--status-bar-h` | `28px` | — | Desktop status bar height |
+| `--header-load-h` | `26px` | — | A phone's PC load line, the header's second line |
 | `--pane-bar-h` | `30px` | — | Split pane header bar height |
 | `--split-hit-w` | `8px` | — | Split divider hit band |
 | `--segmented-inset` | `6px` | — | What the segmented track takes from `--control-h` above and below an option (its `2px` padding and the hairline, both sides): an option is `--control-h` less this, and on a coarse pointer so is the pill inside its `--touch-target` hit box |
@@ -2910,14 +2911,22 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   Codex's `/status` (its "Credits" row), whose own readings these are; no code is borrowed.
 
 ### PC load (`.machine-stats`)
-- Shown while Settings → PCs & devices → **PC load in the status bar** is on, for this device
+- Shown while Settings → PCs & devices → **Show PC load** is on, for this device
   only. It is on until it is turned off: the reading is one small ask every 5 s for the selected PC
   while the page is visible, read from counters the kernel keeps anyway.
 - In the desktop status bar (a `.status-bar-text` item), as one line of plain text for the selected PC:
   `CPU 4% · Memory 22% · Disk 50%`, memory without the file cache and the disk the fullest of
   those that hold the root and home folder. It is text only: no bar, no colour at a high figure
-  and nothing to open. Selecting another PC shows that PC's load. A phone has no status bar and
-  shows none; the sidebar draws no load.
+  and nothing to open. Selecting another PC shows that PC's load. The sidebar draws no load.
+- Below `769px`, where no status bar shows, the same text is the header's second line
+  (`.header-load`, `--header-load-h`, `--fs-meta` `--text-dim`) over an open pane, always there and
+  not a control. It is part of the header's surface, so over the chat it is the same glass, and the
+  conversation and terminal give up its height (`--header-over` includes it). With no load to show
+  the header keeps its usual height. Once a PC has answered, the line keeps its room while the PC is
+  asked again (blank when the last figures are over a minute old), so coming back from the inbox
+  list resizes no pty. A prompt card in a chat at most `500px` tall, or with the keyboard up, takes
+  the line's room while it is open, or its options at the largest chat text would sit behind
+  Confirm. The setup guide and the inbox list draw none.
 - It is drawn only for a PC that can say: a PC whose bridge is from before `GET /api/system`
   shows nothing, and so does one that has not answered yet. A figure the PC cannot measure is
   left out of the line, never shown as `0%`.
@@ -5219,7 +5228,7 @@ Alert rows of the table above from the `--droplet-*` roles in `src/styles.css`.
   there) is the released app's Devices and PCs, renamed: the account groups first, then one card
   with this PC (its **This PC** tag), the paired devices, the other PCs (each with a menu: rename,
   connect or disconnect, setup, update bridge, hide, remove) and the account's PCs, then **Add a
-  connection**. Its More settings: Update PC bridges automatically, PC load in the status bar, Show
+  connection**. Its More settings: Update PC bridges automatically, Show PC load, Show
   in sidebar, Devices and access, This device and Ovis relay.
 - Each page shows first what people change (set by the install counts of which settings differ
   from their defaults) and folds the rest under one quiet line at its end, as herdr-app keeps its
