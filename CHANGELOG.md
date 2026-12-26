@@ -10,6 +10,20 @@ not carry.
 
 ## [Unreleased]
 
+## [0.5.23] - 2026-12-26
+
+### Added
+- A phone shows the selected PC's CPU, memory and fullest disk on one line under the header of an
+  open pane. The setting that turns the load off is now called **Show PC load**.
+  ([#138](https://github.com/Mineru98/ovis/pull/138))
+
+### Fixed
+- Claude Code's multiple-choice questions (2.1.345 and later) are answered to the end from Chat: one
+  question is sent by the card's Submit, several end in a "Review your answers" card, and an answer
+  typed into one of several questions no longer stops half way. A phone-width pane shows them as
+  question cards too.
+  ([#136](https://github.com/Mineru98/ovis/pull/136))
+
 ## [0.5.22] - 2026-12-21
 
 ### Fixed
@@ -15035,7 +15049,8 @@ First public version.
 - Installable PWA, a mobile key bar, web push alerts and optional token auth.
 - Distribution as a herdr plugin.
 
-[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.22...HEAD
+[Unreleased]: https://github.com/Mineru98/ovis/compare/v0.5.23...HEAD
+[0.5.23]: https://github.com/Mineru98/ovis/compare/v0.5.22...v0.5.23
 [0.5.22]: https://github.com/Mineru98/ovis/compare/v0.5.21...v0.5.22
 [0.5.21]: https://github.com/Mineru98/ovis/compare/v0.5.20...v0.5.21
 [0.5.20]: https://github.com/Mineru98/ovis/compare/v0.5.19...v0.5.20
